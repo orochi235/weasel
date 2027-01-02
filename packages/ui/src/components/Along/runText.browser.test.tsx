@@ -161,3 +161,21 @@ test('keeps significant spaces on each line of a curved label', async () => {
   expect(second.textContent).toBe('  Two  words');
   expect(second.getNumberOfChars()).toBe('  Two  words'.length);
 });
+
+test('keeps distinct baselines for wrapped text at half its font size', async () => {
+  render(<Straight><span style={{ display: 'inline-block', width: 45, font: '16px/8px monospace' }}>one two</span></Straight>);
+  await settle();
+  const bend = document.querySelector('[data-run-text-bend]')!;
+  expect([...bend.shadowRoot!.querySelectorAll('textPath')].map((el) => el.textContent)).toEqual(['one', 'two']);
+});
+
+test('recovers curved text when a transform opens the row', async () => {
+  const { getByTestId } = render(
+    <div data-testid="panel" style={{ transform: 'scale(0)' }}><Straight>Opening</Straight></div>,
+  );
+  const panel = getByTestId('panel');
+  await frame();
+  expect(panel.querySelector('[data-run-text-bend]')).toBeNull();
+  panel.animate([{ transform: 'scale(0)' }, { transform: 'scale(1)' }], { duration: 100, fill: 'forwards' });
+  await expect.poll(() => panel.querySelector('[data-run-text-bend]')).not.toBeNull();
+});

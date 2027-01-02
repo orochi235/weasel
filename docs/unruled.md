@@ -1548,8 +1548,11 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   and the copy draws the selected part in that color. Where a browser has no custom highlights the old fill mask stays.
 - 2026-12-24 (the ruling's direction, scour fix 1721): a curved label copy computes `text-overflow` truncation itself,
   since a DOM Range reports the whole text: against the nearest block that clips the label's inline overflow, it
-  draws the longest run of whole graphemes that fits with `…` (under `ellipsis`) or without (under `clip`), cut at the
-  line's inline end and centered on what it draws.
+  keeps the whole graphemes inside both clipping edges in their visual positions. An ellipsized row shares one ellipsis
+  across its inline children, at the visual inline end. The copy centers each surviving piece on what it draws.
+- 2027-01-01 (scour fix 2715): vertical and sideways labels keep their straight glyphs along the run's normal.
+  Bending their columns along the tangent would change the writing direction and layout of the label.
+
 ## Audit scour fix 1723 (2026-12-24): labkit's loupe placement and chrome regions
 
 - 2026-12-24 (the ruling's direction, scour fix 1723): a loupe's Pixels source places a canvas through one map
@@ -8777,6 +8780,10 @@ Calls the lanes made without a ruling:
 - 2026-12-22 (the fixer's call, scour fix 1092): An item wider than its curved scroll run keeps its position while it
   covers the run. If it leaves either edge uncovered, reveal aligns that edge. Aligning alternate edges on successive
   focus events within the same item made the row move back and forth.
+- 2027-01-01 (the ruling's direction, scour fix 2715): When the run length or row extent changes, reveal the focused
+  item again if it was wholly on the run. Revealing on every range change would undo the reader's choice to scroll
+  the focused item away.
+
 ## Diagram reorder release
 
 - 2026-12-22 (the fixer's call): Reorder previews check drop permission on each move. Release checks permission again against current state and uses the release point to decide whether it is inside the reorder region.

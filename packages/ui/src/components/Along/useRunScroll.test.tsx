@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
+import { useControlDrags } from '@weasel-js/routing/react';
 import { KitSettingsProvider } from '@weasel-js/react';
 import type { FocusEvent as ReactFocusEvent } from 'react';
-import { arcShape, lineShape, runPlaces, trackRun, type TrackRun } from '@weasel-js/geom';
+import { arcShape, lineShape, pathFromD, pathShape, runPlaces, trackRun, type TrackRun } from '@weasel-js/geom';
 import { createTravelReader, positionAt, useRunScroll, type RunPlacement } from './useRunScroll';
 
 // Five items 20 long with 15 between run to 160 along a run 100 long; jsdom puts every box at (0, 0).
@@ -63,13 +64,13 @@ const press = (on: HTMLElement, x: number, mods: { metaKey?: boolean; ctrlKey?: 
 const pointer = (type: string, x: number) => new PointerEvent(type, { pointerId: 1, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: 0, bubbles: true });
 
 /** Whether a click dispatched on `el` reaches a listener on it. */
-function clickReaches(el: HTMLElement): boolean {
+function clickReaches(el: HTMLElement, pointerId = 1): boolean {
   let reached = false;
   const listen = () => {
     reached = true;
   };
   el.addEventListener('click', listen);
-  el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+  el.dispatchEvent(new PointerEvent('click', { bubbles: true, cancelable: true, pointerId }));
   el.removeEventListener('click', listen);
   return reached;
 }
@@ -214,7 +215,49 @@ describe('useRunScroll', () => {
     act(() => {
       document.dispatchEvent(pointer('pointerup', 30));
     });
+    expect(clickReaches(items[1]!, 2)).toBe(true);
     expect(clickReaches(items[1]!)).toBe(false);
+  });
+
+  test('a non-scrolling nested row leaves its drag to the outer row', () => {
+    const { items, hook } = mount(160);
+    const inner = document.createElement('span');
+    inner.setAttribute('data-run-row', '');
+    const chip = inner.appendChild(document.createElement('button'));
+    items[1]!.append(inner);
+    act(() => {
+      press(chip, 50);
+      document.dispatchEvent(pointer('pointermove', 30));
+      document.dispatchEvent(pointer('pointerup', 30));
+    });
+    expect(hook.result.current.offset).toBe(20);
+  });
+
+  test('keeps the focused item visible when its run shrinks', () => {
+    const along = trackRun(lineShape({ x: 0, y: 0 }, { x: 180, y: 0 }));
+    const { items, hook, reroute } = mount(160, { along });
+    items[4]!.focus();
+    reroute(run);
+    settle();
+    expect(hook.result.current.offset).toBe(60);
+  });
+
+  test('a nested control that owns the press keeps its drag', () => {
+    const { items, hook } = mount(160);
+    const inner = document.createElement('span');
+    items[1]!.append(inner);
+    const move = vi.fn();
+    renderHook(() => useControlDrags({ current: inner }, [{
+      id: 'inner.drag', label: 'Drag', opens: 'press',
+      begin: () => ({ move, end() {} }),
+    }]));
+    act(() => {
+      press(inner, 50);
+      document.dispatchEvent(pointer('pointermove', 30));
+      document.dispatchEvent(pointer('pointerup', 30));
+    });
+    expect(move).toHaveBeenCalled();
+    expect(hook.result.current.offset).toBe(0);
   });
 
   test('a drag pressed in a scrolling row nested in this one is left to that row', () => {
@@ -454,6 +497,27 @@ describe('useRunScroll', () => {
     const e = wheel(root, 30);
     expect(hook.result.current.offset).toBe(0);
     expect(e.defaultPrevented).toBe(false);
+  });
+
+  test.each([60, 55])('starts travel at the last pointer position after the frame recovers (%d)', (x) => {
+    const frame = document.createElement('div');
+    Object.defineProperty(frame, 'offsetWidth', { value: 100 });
+    let width = 0;
+    frame.getBoundingClientRect = () => DOMRect.fromRect({ width, height: 20 });
+    const read = createTravelReader(frame, run, { clientX: 60, clientY: 0 });
+    width = 100;
+    expect(read({ clientX: x, clientY: 0 }, run)).toBeCloseTo(x - 60);
+  });
+
+  test.each(['', ' Z'])('follows the same arm through a path crossing (%s)', (close) => {
+    const along = trackRun(pathShape(pathFromD(`M0 0 L100 100 L0 100 L100 0${close}`))!);
+    const frame = document.createElement('div');
+    for (const [start, end] of [[46, 54], [54, 46]] as const) {
+      const read = createTravelReader(frame, along, { clientX: start, clientY: start });
+      const at = read({ clientX: 51, clientY: 49 }, along);
+      expect(Math.abs(at)).toBeLessThan(7);
+      expect(Math.abs(read({ clientX: end, clientY: end }, along))).toBeCloseTo(Math.SQRT2 * Math.abs(end - start), 1);
+    }
   });
 
   test('a drag across the seam of a closed run reads on past it rather than jumping a whole length', () => {

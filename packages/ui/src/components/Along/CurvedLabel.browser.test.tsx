@@ -117,3 +117,48 @@ test('a right-to-left label sets its mirrored brackets left to right, so they ar
     unregister();
   }
 });
+
+function DirectionLabel() {
+  return (
+    <div style={{ position: 'relative', width: SIZE, height: SIZE, fontSize: 20 }}>
+      <Along arc={ARCS.top} align="start"><CurvedLabel text="abc" /></Along>
+    </div>
+  );
+}
+
+function labelSide(label: HTMLElement): number {
+  const span = label.querySelector('span')!;
+  return span.getBoundingClientRect().left - label.getBoundingClientRect().left;
+}
+
+test('a viewport query reverses a curved label in a fixed-size frame', async () => {
+  await page.viewport(1200, 900);
+  const { getByRole } = render(
+    <div className="viewport-direction">
+      <style>{'@media (max-width: 800px) { .viewport-direction { direction: rtl; } }'}</style>
+      <DirectionLabel />
+    </div>,
+  );
+  const label = getByRole('img');
+  await expect.poll(() => labelSide(label)).toBeLessThan(SIZE / 2);
+  await page.viewport(700, 900);
+  try {
+    await expect.poll(() => labelSide(label)).toBeGreaterThan(SIZE / 2);
+  } finally {
+    await page.viewport(1200, 900);
+  }
+});
+
+test('a sibling text edit reverses a curved label under automatic direction', async () => {
+  const { getByRole, getByTestId } = render(
+    <div dir="auto">
+      <span data-testid="direction-text">English</span>
+      <DirectionLabel />
+    </div>,
+  );
+  const label = getByRole('img');
+  await expect.poll(() => labelSide(label)).toBeLessThan(SIZE / 2);
+  const text = getByTestId('direction-text').firstChild as Text;
+  text.data = 'العربية';
+  await expect.poll(() => labelSide(label)).toBeGreaterThan(SIZE / 2);
+});

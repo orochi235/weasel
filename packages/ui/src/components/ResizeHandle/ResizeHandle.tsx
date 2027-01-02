@@ -8,7 +8,7 @@ import s from './ResizeHandle.module.css';
 import { editRun, type ControlDrag } from '@weasel-js/routing';
 import { useControlDrags } from '@weasel-js/routing/react';
 import { useControlEdits } from '../../useControlEdits';
-import { useInlineDirection } from '../Along/useRowRun';
+import { inlineDirection } from '../../useRovingTabIndex';
 
 /**
  * Props for {@link ResizeHandle}. `onInput`, `onChange` and `onCancel` follow
@@ -74,6 +74,14 @@ function settle(n: number, min: number, max: number, step: number): number {
 }
 
 /**
+ * Whether the pane grows toward the axis's start. A right-to-left row starts on the right, which mirrors the sides of
+ * a vertical handle. Read at each input: nothing is drawn by it, and a direction held in state lags the page by a frame.
+ */
+function growsBackward(el: HTMLElement | null, orientation: Orientation, invert = false): boolean {
+  return invert !== (orientation === 'vertical' && el !== null && inlineDirection(el) === 'rtl');
+}
+
+/**
  * Draggable divider for resizing a pane — the "window splitter" pattern.
  * Owns no size of its own: the consumer holds `value` and applies it
  * (typically as a CSS custom property on the pane), which keeps the handle
@@ -93,9 +101,6 @@ export function ResizeHandle(props: ResizeHandleProps) {
   const latest = useLatest(props);
   const { shown, edits } = useControlEdits<number>(value, { onInput, onChange, onCancel });
   const root = useRef<HTMLDivElement | null>(null);
-  // A row's start is on the right in a right-to-left row, so the pane sides a vertical handle reads are mirrored.
-  const rtl = useInlineDirection(root) === 'rtl';
-  const latestRtl = useLatest(rtl);
 
   const [drags] = useState((): ControlDrag[] => [{ id: 'pane.resize', label: 'Resize', opens: 'press', begin: (press) => {
     const edit = edits.begin<number>({
@@ -125,7 +130,7 @@ export function ResizeHandle(props: ResizeHandleProps) {
       }
       last = at;
       const delta = axis === 'vertical' ? at.x - origin.x : at.y - origin.y;
-      const flip = (p.invert ?? false) !== (axis === 'vertical' && latestRtl.current);
+      const flip = growsBackward(root.current, axis, p.invert);
       sent = delta === 0 ? base : settle(base + (flip ? -delta : delta), p.min, p.max, p.step ?? 1);
       return sent;
     });
@@ -135,7 +140,7 @@ export function ResizeHandle(props: ResizeHandleProps) {
   const onKeyDown = useCallback((e: KeyboardEvent<HTMLDivElement>) => {
     const grow = orientation === 'vertical' ? 'ArrowRight' : 'ArrowDown';
     const shrink = orientation === 'vertical' ? 'ArrowLeft' : 'ArrowUp';
-    const flip = (invert ?? false) !== (orientation === 'vertical' && rtl);
+    const flip = growsBackward(e.currentTarget, orientation, invert);
     const amount = step * (e.shiftKey ? COARSE_STEPS : 1) * (flip ? -1 : 1);
     let settled: number | undefined;
     if (e.key === grow) settled = settle(value + amount, min, max, step);
@@ -145,7 +150,7 @@ export function ResizeHandle(props: ResizeHandleProps) {
     if (settled === undefined) return;
     e.preventDefault();
     if (settled !== value) edits.step(settled);
-  }, [edits, invert, max, min, orientation, rtl, step, value]);
+  }, [edits, invert, max, min, orientation, step, value]);
 
   const cls = [s.handle, orientation === 'horizontal' && s.horizontal, className]
     .filter(Boolean).join(' ');

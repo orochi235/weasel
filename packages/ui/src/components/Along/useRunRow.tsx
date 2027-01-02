@@ -5,7 +5,7 @@ import { Icon } from '../Icon/Icon';
 import { placeStyle } from './placeOnRun';
 import type { ControlDrag } from '@weasel-js/routing';
 import type { RunItemsOf, RunKeyOf } from './useItemLengths';
-import { RUN_ROW, SCROLLS, useRunScroll, type RunPlacement } from './useRunScroll';
+import { SCROLLS, useRunScroll, type RunPlacement } from './useRunScroll';
 import { useRunText } from './runText';
 import s from './runRow.module.css';
 
@@ -63,7 +63,6 @@ export interface RunRow {
   place(index: number): RunItemPlace;
   /** Spread on the row's root, whose class composes `root` from `runRow.module.css`: the mark and the handler that scroll it. */
   rootProps: {
-    [RUN_ROW]: '';
     'data-scrolls': '' | undefined;
     onFocusCapture: (e: ReactFocusEvent) => void;
   };
@@ -86,13 +85,13 @@ export function useRunRow({ root, keyOf, keys, itemsOf, run, lengths, gap, align
   const full = runLength(lengths, gap);
   // A zero-length run has no direction to carry items along: they all sit at its one point, and scrolling moves none.
   const flat = run.length <= 0;
-  const scrolling = overflow === 'scroll' && !flat && full - run.length > RUN_SLACK;
-  const total = scrolling ? full : 0;
+  const scrolling = overflow === 'scroll' && !flat && full > runRoom(run, gap);
+  const total = scrolling ? full + (run.closed ? gap : 0) : 0;
   const placements = new Map<string, RunPlacement>();
   const scroll = useRunScroll({ root, keyOf, itemsOf, frame: band, run, total, placements, modReorders, ownsPress, drags });
 
   const past = scrolling ? 'hold' : 'extend';
-  const spots = placeAlongRun(run, lengths, { gap, align, offset: scrolling ? scroll.offset : Math.max(0, (full - run.length) / 2), past });
+  const spots = placeAlongRun(run, lengths, { gap, align: scrolling ? 'start' : align, offset: scrolling ? scroll.offset : Math.max(0, (full - run.length) / 2), past });
   for (const [i, key] of keys.entries()) {
     placements.set(key, { center: spots[i]!.center, length: lengths[i]!, past });
   }
@@ -112,7 +111,7 @@ export function useRunRow({ root, keyOf, keys, itemsOf, run, lengths, gap, align
   const scrolls = total > run.length;
   return {
     place,
-    rootProps: { [RUN_ROW]: '', [SCROLLS]: scrolls ? '' : undefined, onFocusCapture: scroll.onFocusCapture },
+    rootProps: { [SCROLLS]: scrolls ? '' : undefined, onFocusCapture: scroll.onFocusCapture },
     scrolls,
     reveal: scroll.reveal,
     past: { start: scroll.offset > 0, end: total - scroll.offset > run.length },

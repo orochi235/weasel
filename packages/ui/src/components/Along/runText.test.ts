@@ -18,7 +18,7 @@ afterEach(() => {
 });
 
 /** The path a label's copy is drawn along, for a 100 × 50 root drawn on screen through `toClient`. */
-function bentPath(toClient: Affine, toRoot: Affine): string | null {
+function bentPath(toClient: Affine, toRoot: Affine, initial?: Affine | null): string | null {
   const root = document.createElement('div');
   const band = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   const item = document.createElement('span');
@@ -46,7 +46,17 @@ function bentPath(toClient: Affine, toRoot: Affine): string | null {
   });
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
   Range.prototype.getBoundingClientRect = () => rectOf(corners(20, 20, 20, 10));
-  renderHook(() => useRunText({ current: root }, trackRun(lineShape({ x: 0, y: 25 }, { x: 100, y: 25 })), { current: band }));
+  const rootRef = { current: root };
+  const run = trackRun(lineShape({ x: 0, y: 25 }, { x: 100, y: 25 }));
+  const frame = { current: band };
+  const earlier = initial && document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  if (earlier) {
+    root.append(earlier);
+    Object.assign(earlier, { getScreenCTM: () => ({ inverse: () => initial }) });
+  }
+  const first = initial === undefined ? frame : earlier ? { current: earlier } : undefined;
+  const hook = renderHook(({ active }: { active?: typeof frame }) => useRunText(rootRef, run, active), { initialProps: { active: first } });
+  if (initial !== undefined) hook.rerender({ active: frame });
   return root.querySelector('[data-run-text-bend]')?.shadowRoot?.querySelector('path')?.getAttribute('d') ?? null;
 }
 
@@ -57,6 +67,16 @@ test('a label under a rotated ancestor is drawn where it would be drawn unrotate
   // Turned a quarter clockwise on screen: client = (50 - y, x).
   const turned = bentPath({ a: 0, b: 1, c: -1, d: 0, e: 50, f: 0 }, { a: 0, b: -1, c: 1, d: 0, e: 0, f: 50 });
   expect(turned).toBe(flat);
+});
+
+test('a curved label follows the current frame ref', () => {
+  const identity = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
+  const scaled = { ...identity, a: 2, d: 2 };
+  const inverse = { ...identity, a: 0.5, d: 0.5 };
+  const expected = bentPath(scaled, inverse);
+  expect(expected).not.toBeNull();
+  expect(bentPath(scaled, inverse, identity)).toBe(expected);
+  expect(bentPath(scaled, inverse, null)).toBe(expected);
 });
 
 test('a text node removed from an element that stays takes the element’s hidden glyphs with it', () => {

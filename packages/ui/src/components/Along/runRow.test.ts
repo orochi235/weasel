@@ -19,7 +19,6 @@ test('an item a scrolling run places under a list inside its root still takes a 
   const nested = document.createElement('button');
   direct.className = nested.className = 'item scrollItem';
   const innerRow = document.createElement('div');
-  innerRow.setAttribute('data-run-row', '');
   const innerItem = innerRow.appendChild(document.createElement('button'));
   innerItem.className = 'item';
   list.append(nested);
