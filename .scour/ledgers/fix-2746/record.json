@@ -1,0 +1,506 @@
+{
+ "run": 2746,
+ "areas": [
+  {
+   "area": "core.canvas.surface",
+   "ledgerCommit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "4fedbda9d3ef70652ba86cc8f27a7f394e75792e",
+     "defects": [
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/surface/Canvas.tsx"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/canvas/surface/Canvas.tsx",
+        "packages/core/src/canvas/SceneCanvas/props.ts",
+        "packages/core/src/canvas/SceneCanvas/canvasPassThrough.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/canvas/surface/Canvas.tsx",
+        "packages/core/src/canvas/SceneCanvas/props.ts",
+        "packages/core/src/canvas/SceneCanvas/workerProps.ts",
+        "packages/core/src/canvas/SceneCanvas/canvasPassThrough.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/surface/Canvas.tsx",
+        "packages/core/src/canvas/SceneCanvas/canvasPassThrough.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/canvas/surface/useSurfaceInput.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/surface/useSurfaceInput.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/surface/useSurfaceInput.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/frame/useCanvasPaint.ts",
+        "packages/core/src/canvas/backend/canvasRenderer.ts",
+        "packages/core/src/canvas/backend/useCanvasRenderer.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/frame/useCanvasPaint.ts",
+        "packages/core/src/canvas/pixelReads/useIdReaders.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/viewWiring/useClientToWorld.ts",
+        "packages/core/src/canvas/SceneCanvas/useSceneStandardActions.ts",
+        "packages/core/src/canvas/deps/surface.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/layers/useToolCursor.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/surface/useCanvasElements.ts",
+        "packages/core/src/canvas/renderWorker/stack/WorkerCanvasStack.tsx"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/backend/useCanvasSurface.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/surface/useCanvasHandle.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/surface/useSurfaceSize.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] scour | Focus taken from a ref callback | fixed 14afbcf2af",
+       "sha": "14afbcf2af"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] scour | Incomplete coordinate overrides | fixed 3256394dc0",
+       "sha": "3256394dc0"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] scour | Incomplete detached pane props | fixed 3256394dc0",
+       "sha": "3256394dc0"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] scour | Worker painting on detached panes | fixed 3256394dc0",
+       "sha": "3256394dc0"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] scour | Canvas presses blur descendant controls | fixed 38e242d5d5",
+       "sha": "38e242d5d5"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] scour | Nested canvas moves trigger outer hover | fixed 38e242d5d5. Hover checks the composed event path and walks its ancestors.",
+       "sha": "38e242d5d5"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] scour | External drags trigger hover | fixed 38e242d5d5",
+       "sha": "38e242d5d5"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] scour | Removed targets retain renderers | fixed fa8afe272a",
+       "sha": "fa8afe272a"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] scour | Removed targets retain stale IDs | fixed fa8afe272a",
+       "sha": "fa8afe272a"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] scour | CSS stretching misaligns input | fixed 49ac0ac20d. Conversion scales the measured CSS axes, and inverse callers read the painted size from the handle.",
+       "sha": "49ac0ac20d"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] scour | Detached panes overwrite the caller’s cursor | fixed df7a11a670",
+       "sha": "df7a11a670"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] scour | Adopted canvases lose their CSS rules | fixed ed094849a0. Each mounted canvas and detached input tracks its root until detach.",
+       "sha": "ed094849a0"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] scour | Switching to fill clears the buffer | fixed 2c3bb2b59b",
+       "sha": "2c3bb2b59b"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] scour | Shared-surface ID coordinates are misdocumented | fixed f73ad97bc8",
+       "sha": "f73ad97bc8"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] scour | Axis changes report mixed dimensions | fixed bbda836ee0. A canvas with a filling axis refreshes its measurement and resize subscription when an explicit size changes.",
+       "sha": "bbda836ee0"
+      }
+     ],
+     "commits": 33,
+     "branch": "scour2746-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 103,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5426,
+       "total": 5426
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 3.9901271250000003,
+     "minutes": 20.225437499999998
+    }
+   ]
+  },
+  {
+   "area": "core.canvas.bounds",
+   "ledgerCommit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "4fedbda9d3ef70652ba86cc8f27a7f394e75792e",
+     "defects": [
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/bounds/contentBounds.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/bounds/contentBounds.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/bounds/contentLevels.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/bounds/drawnBounds.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/canvas/bounds/drawnBounds.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/bounds/contentLevels.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/bounds/drawnBounds.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/bounds/drawnBounds.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/bounds/drawnBounds.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/bounds/drawnBounds.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/bounds/drawnBounds.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/bounds/drawnBounds.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/bounds/drawnBounds.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/bounds/adapterWorldPose.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/bounds/adapterWorldPose.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/nodeDraw/sceneOutlineClip.ts",
+        "packages/core/src/canvas/nodeDraw/derivedPath.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/canvas/bounds/copiesAbove.ts",
+        "packages/editing/src/actions/insert/action.ts",
+        "packages/core/src/canvas/previews/ghostTree.ts",
+        "packages/core/src/canvas/SceneCanvas/usePreviewGhostLayer.ts",
+        "packages/core/src/barrel/editingSeams.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] scour | Clips drop nested copies from whole-box bounds | fixed fd7e10a9d7. Whole-box reads visit descendants beneath clipping containers to measure their copies.",
+       "sha": "fd7e10a9d7"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] scour | Rotated copies widen empty gaps | fixed 1fe4a8e9c3. Copies that mix axes can measure and carry individual members up to the 4,096-placement limit.",
+       "sha": "1fe4a8e9c3"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] scour | Copies widen boxes before canceling their turn | fixed 1fe4a8e9c3. Turned boxes compose frames per placement.",
+       "sha": "1fe4a8e9c3"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] scour | Stroke opt-out drops children | fixed 2d6562d12c. Stroke-free container reads now visit painted members.",
+       "sha": "2d6562d12c"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] scour | Derived strokes disappear from ink extents | fixed cdc4cabfde. Ink-only reads resolve the derived path and measure its stroke and members.",
+       "sha": "cdc4cabfde"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] scour | Omitted scale bypasses parallax clip scaling | fixed a6ac212ecb. Omitted scale now converts into the layer’s plane.",
+       "sha": "a6ac212ecb"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] scour | Scalar zoom mismeasures transformed pixel strokes | fixed a6ac212ecb. Scalar and default zoom build a screen transform for transformed poses.",
+       "sha": "a6ac212ecb"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] scour | Missing child poses throw | fixed 307d724081",
+       "sha": "307d724081"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] scour | Nonfinite members erase valid bounds | fixed 307d724081. The corner pass checks two coordinates per member corner. A temporary regression test passed and was removed.",
+       "sha": "307d724081"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] scour | Singular containers lose world-space children | fixed a13e2d6878. Upright reads keep world-space coverage while traversing painted members.",
+       "sha": "a13e2d6878"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] scour | Empty derived paths drop export labels | fixed 5074521136. Content reads measure remaining paint when the derived result is null.",
+       "sha": "5074521136"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] scour | Clipped export drops visible overlay labels | fixed 5074521136. Content reads measure remaining paint before applying the clip.",
+       "sha": "5074521136"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] scour | Empty derived paths enlarge export bounds | fixed 5074521136. Content reads check each painted member’s derived result.",
+       "sha": "5074521136"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] scour | Dependency reads disagree with the painted hierarchy | fixed 22d9bed67b. Parent hints are checked against the current child list when the adapter lacks `getParent`.",
+       "sha": "22d9bed67b"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] scour | Derived paths scroll with fixed children | fixed 22d9bed67b. Custom child frames read the child’s scroll opt-out.",
+       "sha": "22d9bed67b"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] scour | Outline clips ignore supplied dependency poses | fixed 99e7c676e2. Custom drawing poses use a separate memo when resolving an outline clip.",
+       "sha": "99e7c676e2"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] scour | Insert previews expand nested copy products | fixed cda93e5255",
+       "sha": "cda93e5255"
+      }
+     ],
+     "commits": 33,
+     "branch": "scour2746-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 103,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5426,
+       "total": 5426
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 4.522144075,
+     "minutes": 22.922162499999995
+    }
+   ]
+  }
+ ],
+ "commit": "4fedbda9d3ef70652ba86cc8f27a7f394e75792e",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-02T10:14:49.809Z",
+ "queuedAt": "2027-01-02T11:41:12.875Z",
+ "finished": "2027-01-02T11:41:16.746Z"
+}

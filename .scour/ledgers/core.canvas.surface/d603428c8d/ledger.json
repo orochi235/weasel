@@ -1,0 +1,1252 @@
+{
+ "area": "core.canvas.surface",
+ "commit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+ "files": [
+  "packages/core/src/canvas/surface/Canvas.tsx",
+  "packages/core/src/canvas/surface/DrawCanvas.tsx",
+  "packages/core/src/canvas/surface/SurfaceCanvas.tsx",
+  "packages/core/src/canvas/surface/canvasProps.ts",
+  "packages/core/src/canvas/surface/useCanvasElements.ts",
+  "packages/core/src/canvas/surface/useCanvasHandle.ts",
+  "packages/core/src/canvas/surface/useSurfaceInput.ts",
+  "packages/core/src/canvas/surface/useSurfaceSize.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.45781400000000005,
+   "minutes": 1.9965833333333334,
+   "at": "2027-01-02T10:00:56.548Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.5018419000000001,
+   "minutes": 2.164016666666667,
+   "at": "2027-01-02T10:03:08.836Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.532381,
+   "minutes": 2.592966666666667,
+   "at": "2027-01-02T10:05:46.921Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4856646,
+   "minutes": 2.4995,
+   "at": "2027-01-02T10:08:19.226Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5102049,
+   "minutes": 2.3834,
+   "at": "2027-01-02T10:10:44.584Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Explicit width 0 is treated as unresolved, so neither the collapse nor the restore fires onResize",
+   "where": "packages/core/src/canvas/useSurfaceSize.ts:37",
+   "severity": "low",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D84",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part4",
+     "commit": "58ff86832764692058c8b6c62a2c2208dd0513d1",
+     "id": "D2",
+     "sightings": [],
+     "from": {
+      "area": "core.canvas.viewHooks",
+      "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+      "id": "D20",
+      "sightings": [],
+      "from": {
+       "area": "core.canvas.part4",
+       "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+       "id": "D2",
+       "sightings": [
+        1
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A fill-sized canvas skips resize notification when it collapses to zero",
+   "where": "packages/core/src/canvas/useSurfaceSize.ts:40 (useSurfaceSize)",
+   "severity": "medium",
+   "scenario": "A parent collapses a measured 400 px fill axis to zero, then reopens it at 400 px. onResize hears neither transition because the measured zero is treated as unmeasured and the reopened size is compared with the old report.",
+   "fix": [
+    "packages/routing/src/viewport/useElementSize.ts",
+    "packages/core/src/canvas/useSurfaceSize.ts"
+   ],
+   "size": "design",
+   "cause": "measured zero doubles as the unmeasured sentinel",
+   "confidence": "sure",
+   "recurs": "D2",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D88",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part4",
+     "commit": "58ff86832764692058c8b6c62a2c2208dd0513d1",
+     "id": "D27",
+     "sightings": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A detached input element can leave hover state behind when replaced",
+   "where": "packages/core/src/canvas/useSurfaceInput.ts:39 (useSurfaceInput)",
+   "severity": "medium",
+   "scenario": "Hover a layer on a paintInto canvas, then replace its inputElement while the pointer stays still → the old listeners are detached without calling onLeave, and the unchanged painted stack leaves its hover state set until another pointer event reaches the new element.",
+   "size": "function",
+   "cause": "input detachment silently removes the leave listener",
+   "confidence": "sure",
+   "fix": [
+    "packages/core/src/canvas/useSurfaceInput.ts",
+    "packages/core/src/canvas/layerHover.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D98",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part4",
+     "commit": "58ff86832764692058c8b6c62a2c2208dd0513d1",
+     "id": "D55",
+     "sightings": [
+      6,
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Canvas leaves its helpers and debug sink in the caller's refs after it unmounts",
+   "where": "packages/core/src/canvas/Canvas.tsx:139 (CanvasInner, insertion effect)",
+   "severity": "low",
+   "scenario": "the insertion effect writes `helpersRef.current = helpersForLayers` and `debugSinkRef.current = debugSink` on every commit, but has no cleanup. After the `<Canvas>` unmounts (or remounts under a new key), the caller's refs still hold helpers closed over the dead canvas's `viewRef`, `gateRef` and layers, so a reader that checks `helpersRef.current` for \"is a canvas mounted\" gets a stale yes and reads torn-down state. Teardown should null both refs.",
+   "size": "line",
+   "cause": "missing effect cleanup",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D123",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.views",
+     "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+     "id": "D10",
+     "sightings": [
+      9
+     ]
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "DrawCanvas defines its own IDENTITY_VIEW next to the exported one, so the same constant is defined twice",
+   "where": "packages/core/src/canvas/DrawCanvas.tsx:60",
+   "severity": "low",
+   "scenario": "`viewRegistry.tsx:291` exports `IDENTITY_VIEW`, and `core/layers/render.ts:19` keeps a third private copy. These are three definitions of one value, so if the `View` shape changes (a rotation field, say), the copies can drift apart.",
+   "fix": [
+    "packages/core/src/canvas/DrawCanvas.tsx",
+    "packages/core/src/core/layers/render.ts"
+   ],
+   "size": "line",
+   "cause": "duplicated constant",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D127",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.views",
+     "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+     "id": "D22",
+     "sightings": [
+      22
+     ]
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Replacing or removing helpersRef leaves the old ref holding the pre-change helpers, because the cleanup's equality check runs against the already updated lastRef",
+   "where": "packages/core/src/canvas/Canvas.tsx:199",
+   "severity": "medium",
+   "scenario": "A consumer swaps or removes its helpersRef after mount: the retired ref still points to the previous helpers object, even after the canvas unmounts",
+   "cause": "insertion effect overwrites lastRef before the previous layout effect's cleanup compares against it",
+   "size": "function",
+   "confidence": "sure",
+   "fix": [
+    "packages/core/src/canvas/Canvas.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D131",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.views",
+     "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+     "id": "D34",
+     "sightings": [
+      42,
+      43,
+      44,
+      45,
+      46
+     ]
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Strict Mode's effect replay clears the published canvas refs on mount, leaving them empty",
+   "where": "packages/core/src/canvas/Canvas.tsx:219 (usePublishedRefs)",
+   "severity": "medium",
+   "scenario": "Mount a SceneCanvas with a helpersRef under React Strict Mode in development. The layout effect's simulated teardown clears the ref. React replays the layout effect, which only installs cleanup, while the insertion effect that wrote the ref is not replayed. Consumers read null until another render commits.",
+   "size": "function",
+   "cause": "publication and teardown use different effect lifecycles",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D135",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.views",
+     "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+     "id": "D45",
+     "sightings": [
+      44
+     ]
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Supplying only one coordinate override throws during render",
+   "where": "packages/core/src/canvas/surface/canvasProps.ts:142 (CanvasProps)",
+   "severity": "high",
+   "scenario": "A typed SceneCanvas supplies `clientToWorld` alone. Both override fields are independently optional, so the call type-checks. CanvasInner throws before mounting. The props should require the two overrides as a pair.",
+   "fix": [
+    "packages/core/src/canvas/surface/Canvas.tsx",
+    "packages/core/src/canvas/SceneCanvas/props.ts",
+    "packages/core/src/canvas/SceneCanvas/canvasPassThrough.ts"
+   ],
+   "size": "design",
+   "cause": "independent optionals for a required pair",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A detached pane type-checks without the dimensions or input prop it needs",
+   "where": "packages/core/src/canvas/surface/canvasProps.ts:160 (CanvasProps)",
+   "severity": "high",
+   "scenario": "A typed SceneCanvas receives `paintInto` and a mounted `inputElement` but omits height as it could for an attached canvas. There is no ownCanvasRef element to measure, so height stays zero and the pane never paints. Omitting inputElement entirely also type-checks and prevents painting. The detached variant should require width, height and the input prop, while allowing a null input during mounting.",
+   "fix": [
+    "packages/core/src/canvas/surface/Canvas.tsx",
+    "packages/core/src/canvas/SceneCanvas/props.ts",
+    "packages/core/src/canvas/SceneCanvas/workerProps.ts",
+    "packages/core/src/canvas/SceneCanvas/canvasPassThrough.ts"
+   ],
+   "size": "design",
+   "cause": "attached and detached canvases share optional props",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "CSS resizing an explicitly sized canvas puts pointer input off the artwork",
+   "where": "packages/core/src/canvas/surface/Canvas.tsx:110 (CanvasInner)",
+   "severity": "medium",
+   "scenario": "Render a SceneCanvas with width 400, height 200, an identity view and a class that sets the element's CSS width to 200px. SurfaceCanvas allows that class to override its size rule, while Canvas still paints a 400-unit-wide frame. A mark at world x=200 appears 100 CSS pixels from the left edge, but the default conversion maps a pointer there to world x=100. Hover and picks through the handle miss the displayed mark.",
+   "fix": [
+    "packages/core/src/canvas/viewWiring/useClientToWorld.ts",
+    "packages/core/src/canvas/SceneCanvas/useSceneStandardActions.ts",
+    "packages/core/src/canvas/deps/surface.ts"
+   ],
+   "size": "design",
+   "cause": "input mapping omits the ratio between the layout box and the painted frame",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Detached canvases apply the canvas style's cursor to the caller-owned input element",
+   "where": "packages/core/src/canvas/surface/Canvas.tsx:191 (CanvasInner)",
+   "severity": "low",
+   "scenario": "Switch an attached canvas with `style={{ cursor: 'crosshair' }}` to `paintInto` with an input element styled with `cursor: text` and an active tool that declares no cursor. The canvas writes the crosshair to the input element as the cursor sink's fallback. The style contract says the caller owns that element's styling and only the tool cursor is written there.",
+   "size": "function",
+   "cause": "attached canvas's cursor fallback passed in detached mode",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/layers/useToolCursor.ts"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "ID reads return the old target's IDs after the paint target is removed",
+   "where": "packages/core/src/canvas/surface/useCanvasHandle.ts:53 (useCanvasHandle)",
+   "severity": "medium",
+   "scenario": "Paint a detached pane with a pickable mark in an untiled frame, then set `paintInto.canvas` to null while keeping the input element and size. The handle reports `surface === null`, but `pickAt` or `readIdsSync` still reads that mark from the previous renderer. The paint exits before replacing the ID frame, and the read guard checks only dimensions. The read should return null while there is no target.",
+   "fix": [
+    "packages/core/src/canvas/frame/useCanvasPaint.ts",
+    "packages/core/src/canvas/pixelReads/useIdReaders.ts"
+   ],
+   "size": "function",
+   "cause": "frame readers are not invalidated or gated by paint target",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A press inside a focused input can blur it through the canvas host",
+   "where": "packages/core/src/canvas/surface/useSurfaceInput.ts:53 (listen)",
+   "severity": "medium",
+   "scenario": "Use a focusable caller-owned div as `inputElement` and place a text input inside it. Click in that already-focused input to reposition the caret. Its pointerdown bubbles to the div, and the listener synchronously focuses the div, firing the text input's blur handlers before browser click focus can return to it. A blur-to-commit editor can commit and close on that click. The surface should leave focus with the descendant control handling the press.",
+   "size": "function",
+   "cause": "unconditional host focus on bubbled presses",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "An adopted canvas can lose its sizing and touch rules",
+   "where": "packages/core/src/canvas/surface/SurfaceCanvas.tsx:76 (SurfaceCanvas)",
+   "severity": "medium",
+   "scenario": "Mount an interactive canvas at 300 × 200 CSS pixels with DPR 2, then move its containing DOM node into a same-origin pop-out document without remounting React. The stable ref never fires again and the new document has no surface stylesheet. A bare canvas now displays its 600 × 400 backing size, and browser touch panning can cancel canvas gestures. The rules need to follow the element's style root.",
+   "fix": [
+    "packages/core/src/canvas/surface/useCanvasElements.ts",
+    "packages/core/src/canvas/renderWorker/stack/WorkerCanvasStack.tsx"
+   ],
+   "size": "design",
+   "cause": "stylesheet adoption is tied to ref attachment",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A world-unit gradient moves in DrawCanvas's screen-space background",
+   "where": "packages/core/src/canvas/surface/DrawCanvas.tsx:80 (DrawCanvas)",
+   "severity": "medium",
+   "scenario": "Supply a world-unit linear gradient as the background, then pan the view with the draw list unchanged. The background rectangle still covers the surface, but its gradient samples through the inverse camera and shifts with the pan. A screen-space background should stay fixed while the camera moves the draw list.",
+   "size": "function",
+   "cause": "background paint shares the foreground view matrix",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Hover over a nested canvas also drives the enclosing canvas's layer hover",
+   "where": "packages/core/src/canvas/surface/useSurfaceInput.ts:57 (listen)",
+   "severity": "medium",
+   "scenario": "Move an unpressed mouse from a detached pane over an interactive canvas inside its input div. The inner surface handles the move and the outer listener also calls onHover, so an outer custom layer can keep highlighting content beneath the inner surface. The default dispatcher treats this same move as a leave on the outer surface.",
+   "size": "function",
+   "cause": "layer hover gates on held pointers and ignores nested surface ownership",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A detached canvas can select worker painting without mounting the worker canvases",
+   "where": "packages/core/src/canvas/surface/canvasProps.ts:324 (CanvasProps)",
+   "severity": "high",
+   "scenario": "Give the low-level Canvas explicit dimensions, a valid input element, a shared paint target, and a worker surface that selects a scene layer. Canvas creates the worker stack and routes paint and ID reads through it, then renders no DOM because it is detached. The selected scene layer has no worker canvas to paint into and disappears. The low-level props should exclude this combination, as the SceneCanvas worker props already do.",
+   "fix": [
+    "packages/core/src/canvas/surface/Canvas.tsx",
+    "packages/core/src/canvas/SceneCanvas/canvasPassThrough.ts"
+   ],
+   "size": "design",
+   "cause": "worker and detached targets are independently selectable",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A drag that begins outside the canvas is delivered to layers as hover",
+   "where": "packages/core/src/canvas/surface/useSurfaceInput.ts:57 (listen)",
+   "severity": "medium",
+   "scenario": "Start a mouse press outside the canvas on an element without pointer capture, then move onto the canvas while holding the button. The event reports a pressed button but the surface's tracker is empty because it saw no press, so its layers receive a hover. The same move with a button held should be suppressed as it is for a press that began on the canvas.",
+   "size": "line",
+   "cause": "hover gating checks tracked presses only",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Switching from an explicit axis to a filling axis can report a size the canvas never had",
+   "where": "packages/core/src/canvas/surface/useSurfaceSize.ts:30 (useSurfaceSize)",
+   "severity": "medium",
+   "scenario": "In a 300 × 200 parent, render with width 100 and height filling. In one commit remove the width and give height 50. The measured snapshot still contains the old width of 100, so the hook publishes 100 × 50 to painting and onResize before ResizeObserver replaces it with 300 × 50. The new CSS box is 300 × 50 from the commit onward.",
+   "size": "function",
+   "cause": "a previous layout's measurement is combined with newly committed explicit dimensions",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Removing a detached paint target leaves its renderer allocated",
+   "where": "packages/core/src/canvas/surface/Canvas.tsx:188 (CanvasInner)",
+   "severity": "medium",
+   "scenario": "Paint into a shared target, then remove that target and set `paintInto.canvas` to null while keeping the pane mounted for later reuse. The paint returns before binding a replacement, and the lease still retains the old canvas, GPU objects, and context listeners. They are freed only when binding a different target or on unmount.",
+   "fix": [
+    "packages/core/src/canvas/frame/useCanvasPaint.ts",
+    "packages/core/src/canvas/backend/canvasRenderer.ts",
+    "packages/core/src/canvas/backend/useCanvasRenderer.ts"
+   ],
+   "size": "function",
+   "cause": "the lease only releases on rebind or component unmount",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "ID reads interpret shared-canvas coordinates as pane-local coordinates",
+   "where": "packages/core/src/canvas/surface/useCanvasHandle.ts:57 (useCanvasHandle)",
+   "severity": "medium",
+   "scenario": "A 100-pixel-wide pane at x=200 paints a node at pane-local x=20. Pass x=220 to pickAt as documented for a point relative to the surface's top-left. The rect is forwarded unchanged to the pane-sized renderer's ID pass, where x=220 is out of bounds and the result is 0. Both rectangle read methods forward the same unadjusted coordinates.",
+   "size": "function",
+   "cause": "shared surface origin omitted from the readback conversion",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Changing a size prop to fill at the same size clears the drawing buffer",
+   "where": "packages/core/src/canvas/surface/SurfaceCanvas.tsx:88 (SurfaceCanvas)",
+   "severity": "medium",
+   "scenario": "A DrawCanvas paints at width 200 and fills a fixed-height parent vertically. Remove the width prop while its parent is already 200 CSS pixels wide. React removes the native width attribute and resets the drawing buffer. The measured logical width was already 200, so the immediate resize-paint path sees no change and the next scheduled frame is left to restore the pixels. A SceneCanvas using the same sizing arrangement has the same problem.",
+   "fix": [
+    "packages/core/src/canvas/backend/useCanvasSurface.ts"
+   ],
+   "size": "function",
+   "cause": "declarative buffer attributes reset independently of logical paint size",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Focus taken from the initial SceneCanvas ref is missed by onFocus",
+   "where": "packages/core/src/canvas/surface/Canvas.tsx:163 (CanvasInner)",
+   "severity": "medium",
+   "scenario": "Mount a SceneCanvas with onFocus and a callback ref that calls api.element.focus() as soon as it receives the mounted element. useCanvasHandle invokes the callback during its layout effect, before the later useSurfaceInput layout effect installs the focus listener. The canvas is focused but the consumer does not hear the focus event.",
+   "size": "line",
+   "cause": "the imperative handle is published before the focus listeners attach",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "carried": {
+  "area": "core.canvas.views",
+  "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+  "reviewAt": "0612902756e6c6858928e7c10742cb9a50f2cef8",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/01-claude.md",
+    "costUsd": 1.0648875999999998,
+    "minutes": 1.5880166666666666,
+    "at": "2026-11-30T06:51:05.681Z",
+    "findings": 3
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 0.5707892,
+    "minutes": 1.34755,
+    "at": "2026-11-30T06:52:26.734Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.1896074,
+    "minutes": 3.3781166666666667,
+    "at": "2026-11-30T06:55:49.629Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 0.6590212,
+    "minutes": 1.8135666666666665,
+    "at": "2026-11-30T06:57:38.651Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.7783536,
+    "minutes": 2.1125499999999997,
+    "at": "2026-11-30T06:59:45.633Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 0.7576959999999999,
+    "minutes": 2.22125,
+    "at": "2026-11-30T07:01:59.111Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 0.6168049999999999,
+    "minutes": 1.5174833333333333,
+    "at": "2026-11-30T07:03:30.375Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 0.5982886000000001,
+    "minutes": 1.6168500000000001,
+    "at": "2026-11-30T07:05:07.618Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 0.8262571999999999,
+    "minutes": 2.350166666666667,
+    "at": "2026-11-30T07:07:28.827Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 0.5902188,
+    "minutes": 1.5633833333333333,
+    "at": "2026-11-30T07:09:02.852Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 0.566868,
+    "minutes": 1.5115333333333334,
+    "at": "2026-11-30T07:10:33.749Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 0.5156656,
+    "minutes": 1.3271166666666667,
+    "at": "2026-11-30T07:11:53.586Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 0.7053276,
+    "minutes": 1.8869500000000001,
+    "at": "2026-11-30T07:13:47.014Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 14,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/14-claude.md",
+    "costUsd": 0.7018772,
+    "minutes": 2.18385,
+    "at": "2026-11-30T07:15:58.238Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 15,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/15-claude.md",
+    "costUsd": 0.481743,
+    "minutes": 1.2055333333333333,
+    "at": "2026-11-30T07:17:10.804Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 16,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/16-claude.md",
+    "costUsd": 0.5001777999999999,
+    "minutes": 1.4756,
+    "at": "2026-11-30T07:18:39.557Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 17,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/17-claude.md",
+    "costUsd": 0.5908274,
+    "minutes": 1.5400833333333335,
+    "at": "2026-11-30T07:20:12.167Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 18,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/18-claude.md",
+    "costUsd": 0.7145434,
+    "minutes": 1.93095,
+    "at": "2026-11-30T07:22:08.267Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 19,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/19-claude.md",
+    "costUsd": 0.8294250000000001,
+    "minutes": 2.5176666666666665,
+    "at": "2026-11-30T07:24:39.634Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 20,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/20-claude.md",
+    "costUsd": 0.7167851999999999,
+    "minutes": 1.7734833333333333,
+    "at": "2026-11-30T07:26:26.246Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 21,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/21-claude.md",
+    "costUsd": 0.8029492,
+    "minutes": 2.0146333333333333,
+    "at": "2026-11-30T07:28:27.363Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 22,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/22-claude.md",
+    "costUsd": 0.543892,
+    "minutes": 1.5564333333333333,
+    "at": "2026-11-30T07:30:00.968Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 23,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/23-claude.md",
+    "costUsd": 0.723998,
+    "minutes": 2.187533333333333,
+    "at": "2026-11-30T07:32:12.431Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 24,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/24-claude.md",
+    "costUsd": 0.6024828000000001,
+    "minutes": 1.69305,
+    "at": "2026-11-30T07:33:54.338Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 25,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/25-claude.md",
+    "costUsd": 0.6152314000000001,
+    "minutes": 1.4509666666666667,
+    "at": "2026-11-30T07:35:21.727Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 26,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/26-claude.md",
+    "costUsd": 0.490332,
+    "minutes": 1.2659333333333334,
+    "at": "2026-11-30T07:36:37.892Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 27,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/27-claude.md",
+    "costUsd": 0.5474546,
+    "minutes": 1.4956833333333333,
+    "at": "2026-11-30T07:38:07.891Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 28,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/28-claude.md",
+    "costUsd": 0.5924583999999999,
+    "minutes": 1.7656666666666665,
+    "at": "2026-11-30T07:39:54.048Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 29,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/29-claude.md",
+    "costUsd": 0.6372331999999999,
+    "minutes": 1.5857666666666665,
+    "at": "2026-11-30T07:41:29.426Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 30,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/30-claude.md",
+    "costUsd": 0.7032086000000001,
+    "minutes": 1.7777833333333335,
+    "at": "2026-11-30T07:43:16.320Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 31,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/31-claude.md",
+    "costUsd": 1.0953760000000001,
+    "minutes": 2.54595,
+    "at": "2026-11-30T07:45:49.311Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 32,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/32-claude.md",
+    "costUsd": 0.981328,
+    "minutes": 2.741816666666667,
+    "at": "2026-11-30T07:48:34.029Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 33,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/33-claude.md",
+    "costUsd": 1.0447373999999998,
+    "minutes": 2.7652,
+    "at": "2026-11-30T07:51:20.151Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 34,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/34-claude.md",
+    "costUsd": 0.6587008000000001,
+    "minutes": 1.4891166666666669,
+    "at": "2026-11-30T07:52:49.720Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 35,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/35-claude.md",
+    "costUsd": 0.9491768,
+    "minutes": 2.2595333333333336,
+    "at": "2026-11-30T07:55:05.497Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 36,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/36-claude.md",
+    "costUsd": 0.6925436,
+    "minutes": 1.65375,
+    "at": "2026-11-30T07:56:44.930Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 37,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/37-claude.md",
+    "costUsd": 0.6944192,
+    "minutes": 1.9764833333333331,
+    "at": "2026-11-30T07:58:43.739Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 38,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/38-claude.md",
+    "costUsd": 0.7452882000000001,
+    "minutes": 1.9379166666666665,
+    "at": "2026-11-30T08:00:40.206Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 39,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/39-claude.md",
+    "costUsd": 0.6442582000000001,
+    "minutes": 1.6269,
+    "at": "2026-11-30T08:02:18.058Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 40,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/40-claude.md",
+    "costUsd": 0.8751652000000001,
+    "minutes": 2.7262666666666666,
+    "at": "2026-11-30T08:05:01.894Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 41,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/41-codex.md",
+    "costUsd": 0.23907979999999998,
+    "minutes": 0.12718333333333334,
+    "at": "2026-12-04T04:45:38.802Z",
+    "matcher": "claude-opus-5-5",
+    "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+    "findings": 1
+   },
+   {
+    "n": 42,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/42-codex.md",
+    "costUsd": 0.1892452,
+    "minutes": 0.23236666666666667,
+    "at": "2026-12-27T22:20:52.578Z",
+    "matcher": "claude-opus-5-6",
+    "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "findings": 3
+   },
+   {
+    "n": 43,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/43-codex.md",
+    "costUsd": 0.8043243999999999,
+    "minutes": 3.5300333333333334,
+    "at": "2026-12-27T22:24:32.807Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 11
+   },
+   {
+    "n": 44,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/44-codex.md",
+    "costUsd": 0.6525379,
+    "minutes": 2.7744,
+    "at": "2026-12-27T22:27:28.338Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 45,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/45-codex.md",
+    "costUsd": 0.583821,
+    "minutes": 2.4640833333333334,
+    "at": "2026-12-27T22:30:04.083Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 11
+   },
+   {
+    "n": 46,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/46-codex.md",
+    "costUsd": 0.6217108,
+    "minutes": 2.6341666666666663,
+    "at": "2026-12-27T22:32:54.389Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 9
+   }
+  ],
+  "after": 46,
+  "lines": 2629
+ },
+ "reviewAt": "d8039ad9664ec126779db3d79e8346531bb386f2",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "to": "d8039ad9664ec126779db3d79e8346531bb386f2",
+   "kept": 0.977
+  }
+ ],
+ "lines": 1036
+}
