@@ -161,10 +161,18 @@ export function poseSizeOf(pose: unknown): number {
   return Infinity;
 }
 
-/** Where `before` sits in `picks`: by identity, which tells apart two rungs of one name, else by name. */
-function prevIndexIn(picks: readonly LodPick[], before: LodPick): number {
-  const i = picks.indexOf(before);
-  return i >= 0 ? i : picks.findIndex((p) => p.rung === before.rung);
+function prevIndexIn(r: Resolved, before: LodPick, size: number): number {
+  const index = r.picks.indexOf(before);
+  if (index >= 0) return index;
+  let first = -1;
+  for (let i = 0; i < r.picks.length; i++) {
+    if (r.picks[i]!.rung !== before.rung) continue;
+    if (first < 0) first = i;
+    const down = Math.min(r.h.down, r.h.up);
+    if ((i === 0 || !(size < r.from[i]! * down))
+      && (i === r.from.length - 1 || !(size >= r.from[i + 1]! * r.h.up))) return i;
+  }
+  return first;
 }
 
 /** Whether two picks draw a node the same way. */
@@ -248,9 +256,10 @@ export function createLodWalk<TNode extends LadderNode, TPose>(args: {
       if (before === undefined && world === Infinity && finest.rung === 'full' && !finest.skip) return null;
       if (args.pixelsPerUnitAt) pxPerUnit = args.pixelsPerUnitAt(node, pose);
       else if (view && view !== lastView) { lastView = view; pxPerUnit = pixelScaleAt(view, dpr); }
-      const prev = before === undefined ? -1 : prevIndexIn(r.picks, before);
+      const size = world * pxPerUnit;
+      const prev = before === undefined ? -1 : prevIndexIn(r, before, size);
       // Infinity keeps the finest rung even where a zero scale would make its size NaN.
-      const i = Number.isNaN(world) || world === Infinity ? r.picks.length - 1 : rungIndexAt(r.from, world * pxPerUnit, prev, r.h);
+      const i = Number.isNaN(world) || world === Infinity ? r.picks.length - 1 : rungIndexAt(r.from, size, prev, r.h);
       const wanted = r.picks[i]!;
       const ms = clock && rec?.recordFade ? msOf(r) : 0;
       const held = ms > 0 ? rec?.fadeOf?.(node.id) : undefined;
