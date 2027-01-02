@@ -209,6 +209,108 @@
    "at": "2026-12-29T02:28:13.618Z",
    "matcher": "claude-opus-5-6",
    "findings": 10
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.4966267000000001,
+   "minutes": 2.5702333333333334,
+   "at": "2027-01-02T07:08:16.812Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.49579,
+   "minutes": 2.607766666666667,
+   "at": "2027-01-02T07:10:59.258Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.5260777000000001,
+   "minutes": 2.6984166666666667,
+   "at": "2027-01-02T07:13:45.795Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.5306078,
+   "minutes": 3.102883333333333,
+   "at": "2027-01-02T07:16:55.798Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/22-codex.md",
+   "costUsd": 0.5468848,
+   "minutes": 2.5410333333333335,
+   "at": "2027-01-02T07:19:32.603Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 23,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/23-codex.md",
+   "costUsd": 0.5436826,
+   "minutes": 2.6210333333333335,
+   "at": "2027-01-02T07:22:18.400Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -547,14 +649,17 @@
    "firstOccasion": 9,
    "sightings": [
     9,
-    10
+    10,
+    22
    ],
    "sources": {
     "codex": [
      9,
-     10
+     10,
+     22
     ]
-   }
+   },
+   "reach": "occasional"
   },
   {
    "id": "D16",
@@ -1108,10 +1213,508 @@
      17
     ]
    }
+  },
+  {
+   "id": "D41",
+   "claim": "Page lookup can return a page outside the document's run",
+   "where": "packages/core/src/core/pages/pageNodes.ts:115 (pageNodeOf)",
+   "severity": "high",
+   "scenario": "Create a run with a page whose public id is `a` while an ordinary root already has node id `a`. The page gets a substitute node id. Set the root's page field to `{}` with `scene.setPage`. Then `pagesOf` still lists the run's page, but `pageNodeOf(scene, 'a')` returns the root. A rename through `setPages` then writes the root's metadata instead of the page's metadata.",
+   "size": "function",
+   "cause": "direct-id lookup ignores run membership",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A non-finite sheet size poisons the rest of a standalone layout",
+   "where": "packages/core/src/core/pages/pages.ts:67 (layoutPages)",
+   "severity": "medium",
+   "scenario": "Lay out a sheet with width `NaN` followed by a normal sheet in a row. The second sheet gets `x: NaN`, and its position can no longer be used for drawing or hit testing. The node-backed page APIs refuse the same list before placing anything.",
+   "size": "function",
+   "cause": "standalone layout validates options and ids but uses unchecked sizes in cumulative offsets",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19,
+    21,
+    22
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19,
+     21,
+     22
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/pages/pageNodes.ts"
+   ]
+  },
+  {
+   "id": "D43",
+   "claim": "Standalone layout can produce a sheet whose drawn rectangle never hits",
+   "where": "packages/core/src/core/pages/pages.ts:67 (layoutPages)",
+   "severity": "medium",
+   "scenario": "Lay out a 100-unit-high sheet with width `-100`. The result retains the negative width, so its own origin and every point across the rectangle fail `pageAt`. The node-backed page APIs refuse negative dimensions, while the standalone API accepts the same `Page` type and returns that unusable sheet.",
+   "size": "design",
+   "cause": "page dimensions lack a shared nonnegative size contract",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    23
+   ],
+   "sources": {
+    "codex": [
+     18,
+     23
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/pages/pageNodes.ts"
+   ]
+  },
+  {
+   "id": "D44",
+   "claim": "Extra page metadata fields can overwrite a sheet's measured dimensions",
+   "where": "packages/core/src/core/pages/pageNodes.ts:138 (pageFromNode)",
+   "severity": "high",
+   "scenario": "On a 100-unit-wide page call `scene.setPage(id, info)` with `const info = { name: 'Cover', width: 12 }`. This is assignable to `PageInfo`. The scene stores the extra field, and `placedPagesOf` reports a width of 12 while the page pose and clip remain 100 wide. A later rename reads the incorrect width through `pagesOf` and writes it back into the pose.",
+   "size": "line",
+   "cause": "unrestricted spread of page info after pose dimensions",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19,
+    20,
+    21,
+    23
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19,
+     20,
+     21,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Placed pages combine derived positions with authored dimensions",
+   "where": "packages/core/src/core/pages/pageNodes.ts:167 (placedPagesOf)",
+   "severity": "medium",
+   "scenario": "Add an upright page node under the run with a 100-unit-wide stored pose and a derivation that returns a 200-unit-wide pose from a dependency. The page clips at its effective width, but `placedPagesOf` uses the effective position and reports the authored width, so page hit tests and fitting use a smaller rectangle than what is shown.",
+   "size": "function",
+   "cause": "position and dimensions come from different pose readers",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    20
+   ],
+   "sources": {
+    "codex": [
+     18,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Rehoming can put a downstream follower on a page its source never moves to",
+   "where": "packages/core/src/core/pages/pagePlacement.ts:164 (planFollowerHomes)",
+   "severity": "medium",
+   "scenario": "F and G are on A. F was retargeted through `scene.setDependsOn` to a mark on B while G follows F. Now land an unrelated root on another page. The plan resolves both followers to B, then leaves F on A since F and its source did not change pages. It still counts the hypothetical move of F as a source change for G and sends G to B. Neither follower was affected by the root landing.",
+   "size": "design",
+   "cause": "change detection uses proposed follower pages before deciding which proposals will run",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Relayering one follower can lower a separately rehomed descendant",
+   "where": "packages/core/src/core/pages/placeOnPages.ts:186 (raiseOnto)",
+   "severity": "medium",
+   "scenario": "Import a group onto a low-layer page A. Inside it, a low-layer follower F follows a mark on page B on a middle layer, and a high-layer follower G inside F follows a mark on page C on a low layer. The settling pass moves F and G separately. Raising F calls the scene's subtree-wide `setLayer`, which lowers G to the middle layer. Because G was excluded from F's saved subtree and C does not require another raise, G stays on the middle layer instead of retaining its high layer.",
+   "size": "design",
+   "cause": "relayer mutates more descendants than the layer snapshot covers",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    22
+   ],
+   "sources": {
+    "codex": [
+     18,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A derived node can jump when it falls back to its stored pose after placement",
+   "where": "packages/core/src/core/pages/placeOnPages.ts:211 (settleDerivedPoses)",
+   "severity": "medium",
+   "scenario": "Move a root follower with authored world x=160 onto a page whose origin is x=100. It derives its position from a mark already on that page and still displays at x=160 after the move. The equality shortcut leaves its authored x=160 as a local coordinate. If its derivation later returns null, the fallback appears at x=260 instead of x=160.",
+   "size": "function",
+   "cause": "unchanged displayed pose skips rebasing the authored fallback",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A large flat follower subtree can abort a page move",
+   "where": "packages/core/src/core/pages/pagePlacement.ts:114 (rehomedFollowers)",
+   "severity": "medium",
+   "scenario": "Move a group with several hundred thousand direct follower children between pages. Collecting the followers succeeds with shallow recursion, but spreading the array into one `push` exceeds the JavaScript engine's argument limit and throws instead of computing the homes.",
+   "size": "line",
+   "cause": "unbounded spread into a function argument list",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "The page id allocator can reject a generator that has a free id next",
+   "where": "packages/core/src/core/pages/pageNodes.ts:299 (mintOutside)",
+   "severity": "medium",
+   "scenario": "Create a run with one page named `a` and a custom generator that gives `a`, `a`, then `run`. The scene's allocator can retry repeated occupied ids, but this page allocator throws after two reserved results and never reaches the free id.",
+   "size": "function",
+   "cause": "retry budget counts attempts against the number of distinct reservations",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    20
+   ],
+   "sources": {
+    "codex": [
+     18,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Keeping a box on a page can shift a box already on it",
+   "where": "packages/core/src/core/pages/pagePlacement.ts:253 (axisShift)",
+   "severity": "low",
+   "scenario": "With a page starting at x=0, pass a box spanning x=-10 to x=0.5 whose vertical extent is wholly on the page. The box already overlaps the page, but `keepOnPage` moves it 0.5 units. Consequently converting an existing scene to pages with the pasteboard off can shift a mark that was already on a page. The zero-shift promise for an overlapping box conflicts with the one-unit minimum.",
+   "size": "line",
+   "cause": "overlap and minimum-overlap conditions are documented as equivalent",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A long chain of followers can overflow the call stack during page placement",
+   "where": "packages/core/src/core/pages/pagePlacement.ts:84 (followerLandings)",
+   "severity": "high",
+   "scenario": "Convert a flat scene containing one source and a chain of thousands of root followers, supplied in order from the most distant follower to the nearest. The first follower recursively resolves the entire chain before any result can be cached. A sufficiently long chain throws a RangeError instead of placing all followers on the source's page. The scene has no deep nesting and the dependency chain is acyclic.",
+   "size": "function",
+   "cause": "Recursive dependency traversal has no stack depth bound.",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20,
+    22
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Page membership and placement ignore a bounds transform",
+   "where": "packages/core/src/core/pages/pages.ts:128 (pageOfBounds), packages/core/src/core/pages/pages.ts:153 (pageHolding)",
+   "severity": "medium",
+   "scenario": "Use two 100-unit-tall pages covering x=0–20 and x=30–130. Give the page readers a bounds box at (5, 0) with width 10, height 100 and rotation π/2. Its drawn box spans x=-40–60 and y=45–55, overlapping the second page more. Both readers choose the first page because the raw box lies entirely on it. The public Bounds type is FramedRect and carries the rotation.",
+   "fix": [
+    "packages/core/src/core/pages/pagePlacement.ts"
+   ],
+   "size": "design",
+   "cause": "Page overlap and distance use the raw rectangle fields of a framed rectangle.",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20,
+    22
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Page creation violates the scene's declared data and pose types",
+   "where": "packages/core/src/core/pages/pageNodes.ts:270 (createPageRun)",
+   "severity": "high",
+   "scenario": "Create a Scene whose node data type requires a label and whose pose type requires a field beyond RectPose. createPageRun accepts it and inserts both a run and page nodes with undefined data and plain rectangle poses. Typed scene readers can throw when they access the required data or pose field on these nodes. The same invalid node values enter through initial pages and page additions.",
+   "fix": [
+    "packages/core/src/core/pages/pageEdits.ts",
+    "packages/core/src/core/scene/types.ts",
+    "packages/core/src/core/scene/store/useSceneOptions.ts",
+    "packages/core/src/core/pages/legacyPages.ts",
+    "packages/core/src/core/scene/nodeTypes.ts",
+    "packages/core/src/core/scene/scene.ts"
+   ],
+   "size": "design",
+   "cause": "page structure is cast to arbitrary scene data and pose types",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21,
+    23
+   ],
+   "sources": {
+    "codex": [
+     20,
+     21,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Page layout edits drag cross-page followers with the run's bounding corner",
+   "where": "packages/core/src/core/pages/pageNodes.ts:203 (writeRunPlaces)",
+   "severity": "high",
+   "scenario": "In the default composing scene, keep a connector with a stored pose and dependsOn sources on two pages directly under the run. Add a third page that extends the union leftward under a negative gap. The first two pages and the sources keep their world positions, but the run moves left and carries the connector by the same delta. The connector's stored route should stay over its unchanged sources.",
+   "size": "function",
+   "cause": "rebasing pages leaves the run's non-page children in the old frame",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     20,
+     22,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Layout changes through setPageRun rewrite the first run even when a different run was edited",
+   "where": "packages/core/src/core/pages/placeOnPages.ts:154 (placingOnPageRunWrite)",
+   "severity": "high",
+   "scenario": "Use scene.add or scene.setPageRun to mark two root groups as page runs, give each a page, then change the gap on the second run. The wrapper reads pagesOf, which always reads the first run, then passes that list with the second run's ID to writeRunPlaces. It rewrites the first run's page poses and gives the second run a box sized for the first run's pages. The scene should reject the second run at creation as createPageRun already does.",
+   "fix": [
+    "packages/core/src/core/pages/pageNodes.ts",
+    "packages/core/src/core/scene/nodeFields/declaredFieldSetters.ts",
+    "packages/core/src/core/scene/hierarchy/treeRules.ts"
+   ],
+   "size": "design",
+   "cause": "the single-run invariant is enforced only at the page helper entry point",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    23
+   ],
+   "sources": {
+    "codex": [
+     21,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Distinct page nodes can claim one page ID and break page reads and edits",
+   "where": "packages/core/src/core/pages/pageNodes.ts:147 (pagesOf)",
+   "severity": "high",
+   "scenario": "Create pages a and b, then call scene.setPage on node b with { id: 'a' }. This accepted write leaves placedPagesOf returning two entries for a, pageNodeOf('a') returning only a's node, and pagesOf throwing from layoutPages on duplicate IDs. Calls such as renamePage now throw before they can change either page. The write should preserve unique page IDs as setPages does.",
+   "fix": [
+    "packages/core/src/core/scene/nodeFields/declaredFieldSetters.ts",
+    "packages/core/src/core/scene/hierarchy/treeRules.ts"
+   ],
+   "size": "design",
+   "cause": "page identity is validated on page lists alone",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Locked artwork prevents a page from moving in a world-pose scene",
+   "where": "packages/core/src/core/pages/pageNodes.ts:213 (writePagePose)",
+   "severity": "medium",
+   "scenario": "Use IDENTITY_POSE_COMPOSITION, make two pages, and lock a mark on the second page. Resize the first page so the second must shift. writePagePose tries to carry the mark by calling setPose on it under the ordinary lock guard, which throws. In a composing scene the same edit succeeds and the locked artwork rides with its page. Carrying the artwork should work in both storage modes.",
+   "size": "function",
+   "cause": "manual page carry uses guarded pose writes",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    22
+   ],
+   "sources": {
+    "codex": [
+     21,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Moving a page can bake a derived pose into its authored inputs",
+   "where": "packages/core/src/core/pages/pageNodes.ts:211 (writePagePose)",
+   "severity": "high",
+   "scenario": "Use IDENTITY_POSE_COMPOSITION with a mark on the second page whose authored x is 160. Give it an explicit dependency and a derivePose that returns its authored pose with 5 added to x. Resize the first page to shift the second by 10. carriedDescendants reads the shown x of 165 and writes 175 as the authored x, so the mark is shown at 180 instead of 175. Repeated page moves keep folding the derived offset into the stored pose.",
+   "size": "design",
+   "cause": "page carry translates effective poses and stores them as authored poses",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    22
+   ],
+   "sources": {
+    "codex": [
+     21,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "A raw page resize leaves the page run's bounds stale",
+   "where": "packages/core/src/core/pages/pageRunLayout.ts:17 (PAGE_RUN_LAYOUT.childPoses)",
+   "severity": "medium",
+   "scenario": "Create two 100-wide pages with the default gap and use the public scene `setPose` to make the second page 200 wide. The layout pass keeps it at x=140 and leaves the run 240 wide even though the pages now extend to x=340. A fit using the run box can omit the added extent.",
+   "size": "design",
+   "cause": "the arrangement computes the page union but emits only child poses",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Adding specs to pages can mint an ID already stated later in the same list",
+   "where": "packages/core/src/core/pages/placeOnPages.ts:174 (addOnPages)",
+   "severity": "medium",
+   "scenario": "Use a scene ID generator whose next ID is `item-1`. Pass an ID-less spec followed by a spec explicitly named `item-1`. The first add takes that ID and the second throws a collision before placement can run. Both specs can coexist if the anonymous node receives the next available unstated ID, as it does during scene construction.",
+   "size": "function",
+   "cause": "sequential ID allocation only sees IDs already in the scene",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
   }
  ],
  "lines": 1166,
- "reviewAt": "3b6fa9c69ff2bb171a63a5d2d9bae53bc61073d9",
+ "reviewAt": "2e82cb9ebeeabcae7229aa1f309b7e82e6aaaab5",
  "fixMoves": [
   {
    "run": 489,
@@ -1126,6 +1729,13 @@
    "from": "d6efe23d2bf9b8993bb4ca8988baff541bc71990",
    "to": "3b6fa9c69ff2bb171a63a5d2d9bae53bc61073d9",
    "changed": true
+  },
+  {
+   "run": 2480,
+   "after": 17,
+   "from": "3b6fa9c69ff2bb171a63a5d2d9bae53bc61073d9",
+   "to": "5d5f4745b0daabe0e44a0e65c9c1fdac81e46377",
+   "changed": true
   }
  ],
  "drifts": [
@@ -1135,6 +1745,12 @@
    "to": "febf3febbdc1a26c2e747de854ab61e18483048a",
    "kept": 0.926,
    "gained": 1
+  },
+  {
+   "after": 17,
+   "from": "340eacf1b773ea062ca10ccba93e78888eb76c54",
+   "to": "2e82cb9ebeeabcae7229aa1f309b7e82e6aaaab5",
+   "kept": 0.992
   }
  ],
  "spotFixes": [
@@ -1146,6 +1762,15 @@
    "from": "febf3febbdc1a26c2e747de854ab61e18483048a",
    "to": "d6efe23d2bf9b8993bb4ca8988baff541bc71990",
    "changed": true
+  },
+  {
+   "id": "D23",
+   "run": null,
+   "verdict": "fixed",
+   "after": 17,
+   "from": "5d5f4745b0daabe0e44a0e65c9c1fdac81e46377",
+   "to": "340eacf1b773ea062ca10ccba93e78888eb76c54",
+   "changed": false
   }
  ]
 }

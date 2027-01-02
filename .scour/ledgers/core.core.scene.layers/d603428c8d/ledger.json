@@ -1,0 +1,878 @@
+{
+ "area": "core.core.scene.layers",
+ "commit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+ "files": [
+  "packages/core/src/core/scene/layers/annotation.ts",
+  "packages/core/src/core/scene/layers/layerOps.ts",
+  "packages/core/src/core/scene/layers/layerStack.ts",
+  "packages/core/src/core/scene/layers/layerTypes.ts",
+  "packages/core/src/core/scene/layers/renderOrder.ts",
+  "packages/core/src/core/scene/layers/renderRank.ts",
+  "packages/core/src/core/scene/layers/uprightPages.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.3534832,
+   "minutes": 1.5461500000000001,
+   "at": "2027-01-02T01:57:00.264Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.372663,
+   "minutes": 1.5665,
+   "at": "2027-01-02T01:58:38.060Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3685042,
+   "minutes": 1.5145,
+   "at": "2027-01-02T02:00:14.414Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4396796,
+   "minutes": 2.1792,
+   "at": "2027-01-02T02:02:35.866Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.45598800000000006,
+   "minutes": 2.9489833333333335,
+   "at": "2027-01-02T02:05:46.909Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Layer metadata exposes mutable parallax values held by the scene and history",
+   "where": "packages/core/src/core/scene/layerTypes.ts:11 (LayerRecordBase)",
+   "severity": "low",
+   "scenario": "Read a layer with parallax from scene.layers and assign its parallax.pan or its anchor.x to adjust the layer. The assignment typechecks even though these scene-owned values are frozen in development. In production it mutates the live layer without a scene edit and can mutate the same value held in a setLayerParallax undo payload.",
+   "fix": [
+    "packages/core/src/core/viewport/parallax.ts"
+   ],
+   "size": "design",
+   "cause": "readonly layer field exposes a writable object and coordinates",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.scene.history",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D80",
+    "sightings": [],
+    "from": {
+     "area": "core.core.scene.nodes",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D34",
+     "sightings": [
+      16
+     ]
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Removing a layer can fail only when wrapped in a batch",
+   "where": "packages/core/src/core/scene/layerStack.ts:187 (removeLayer)",
+   "severity": "medium",
+   "scenario": "A layout arranges a locked surviving child after a sibling on a removable upper layer departs. Calling removeLayer directly succeeds because its batch settles while the lock guard is lifted. Calling it inside scene.batch defers the same layout until the guard is restored, so the outer batch refuses the reflow and rolls back the removal.",
+   "fix": [
+    "packages/core/src/core/scene/arrivalWindow.ts",
+    "packages/core/src/core/scene/recorder.ts"
+   ],
+   "size": "design",
+   "cause": "temporary lock bypass ends before deferred layer-removal reflow",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.scene.history",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D81",
+    "sightings": [],
+    "from": {
+     "area": "core.core.scene.nodes",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D37",
+     "sightings": [],
+     "from": {
+      "area": "core.core.scene.history",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D70",
+      "sightings": [],
+      "from": {
+       "area": "core.core.scene.nodes",
+       "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+       "id": "D31",
+       "sightings": [
+        15
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "kit:removeLayer revert inserts a layer without the duplicate-id check kit:addLayer performs",
+   "where": "packages/core/src/core/scene/layerOps.ts:63 (kit:removeLayer revert)",
+   "severity": "low",
+   "scenario": "`scene.replay` of another scene's undo (`revert:kit:removeLayer`) onto a scene that already holds a layer with that id (diverged scenes). `kit:addLayer` apply throws \"duplicate layer id\" so the replay fails whole, but this path splices a second record with the same id; `rebuildLayerIndex` then maps the id to the later index only, and the earlier record becomes unreachable by id while still drawn in order. Expected: throw as `kit:addLayer` does, so `replay` rolls back and reports divergence (historyForm.ts `SceneReplay` doc).",
+   "size": "line",
+   "cause": "one of two insert paths skips the duplicate check",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.scene.history",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D83",
+    "sightings": [],
+    "from": {
+     "area": "core.core.scene.nodes",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D41",
+     "sightings": [],
+     "from": {
+      "area": "core.core.scene.history",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D6",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Replaying a layer deletion can leave nodes on the deleted layer and omit them from render order.",
+   "where": "packages/core/src/core/scene/layerOps.ts:62",
+   "severity": "high",
+   "scenario": "The receiving scene still has a node on the layer being deleted after replaying the sender's recorded node removals. Replay deletes the layer, and the render walk skips the remaining node.",
+   "cause": "The layer removal handler does not check for remaining nodes before deleting the layer record.",
+   "size": "function",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.scene.history",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D86",
+    "sightings": [],
+    "from": {
+     "area": "core.core.scene.nodes",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D46",
+     "sightings": [],
+     "from": {
+      "area": "core.core.scene.history",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D11",
+      "sightings": [
+       10,
+       11
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Undoing a layer move can place a child's layer below its parent's layer.",
+   "where": "packages/core/src/core/scene/layerOps.ts:74",
+   "severity": "medium",
+   "scenario": "Move empty layer A from below layer B to above it, then add a child on A under a parent on B inside scene.untracked. Undoing the move puts A below B, so the child renders before its parent.",
+   "cause": "The history handler restores the recorded layer index without validating it against the current tree.",
+   "fix": [
+    "packages/core/src/core/scene/layerStack.ts",
+    "packages/core/src/core/scene/staleReplay.ts"
+   ],
+   "size": "function",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.scene.history",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D87",
+    "sightings": [],
+    "from": {
+     "area": "core.core.scene.nodes",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D47",
+     "sightings": [],
+     "from": {
+      "area": "core.core.scene.history",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D12",
+      "sightings": [
+       10,
+       11
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Replaying a peer rename can mutate a system layer",
+   "where": "packages/core/src/core/scene/layerOps.ts:74 (registerLayerOps)",
+   "severity": "low",
+   "scenario": "Replay a rename of user layer 'notes' into a scene configured with 'notes' as a system layer. The op writes name on the system record even though scene.renameLayer would reject it. The replay should report the incompatible layer kind.",
+   "size": "function",
+   "cause": "an unchecked user-layer cast replaces the layer-kind check",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.scene.history",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D92",
+    "sightings": [],
+    "from": {
+     "area": "core.core.scene.nodes",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D55",
+     "sightings": [],
+     "from": {
+      "area": "core.core.scene.history",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D26",
+      "sightings": [
+       12,
+       14
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Replaying a user-layer removal can delete a system layer",
+   "where": "packages/core/src/core/scene/layerOps.ts:69 (registerLayerOps)",
+   "severity": "low",
+   "scenario": "A sender removes its empty user layer \"guides\". Replay the recorded removal on a receiver configured with a system layer of the same ID. The shared takeLayer helper checks only the ID and whether nodes occupy it, so it deletes the receiver's declared layer. The replay should refuse the incompatible layer kind.",
+   "size": "function",
+   "cause": "layer removal does not verify the live record's kind",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.scene.history",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D96",
+    "sightings": [],
+    "from": {
+     "area": "core.core.scene.nodes",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D61",
+     "sightings": [],
+     "from": {
+      "area": "core.core.scene.history",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D34",
+      "sightings": [
+       15
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Render-order cache invalidation retains removed nodes until the next paint-order read",
+   "where": "packages/core/src/core/scene/renderOrder.ts:47 (invalidate)",
+   "severity": "medium",
+   "scenario": "A host reads renderOrderNodes for a populated scene, closes the canvas, then loads an empty document into the retained scene. The stale cache still strongly holds the removed nodes and their data through its node array and any built layer buckets. A headless scene can stay in this state indefinitely because no renderer comes back to clear the cache. Invalidation should release these references immediately.",
+   "fix": [
+    "packages/core/src/core/scene/renderOrder.ts"
+   ],
+   "size": "function",
+   "cause": "stale cache reset is deferred until a read",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.scene.history",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D104",
+    "sightings": [],
+    "from": {
+     "area": "core.core.scene.recording",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D62",
+     "sightings": [],
+     "from": {
+      "area": "core.core.scene.poses",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D51",
+      "sightings": [],
+      "from": {
+       "area": "core.core.scene.recording",
+       "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+       "id": "D50",
+       "sightings": [],
+       "from": {
+        "area": "core.core.scene.poses",
+        "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+        "id": "D30",
+        "sightings": [],
+        "from": {
+         "area": "core.core.scene.recording",
+         "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+         "id": "D34",
+         "sightings": [
+          14,
+          15
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The annotation predicate accepts getters that cannot take a node ID",
+   "where": "packages/core/src/core/scene/layers/annotation.ts:31 (isAnnotationNode)",
+   "severity": "medium",
+   "scenario": "Pass a stand-in whose get method accepts a number and uses toFixed on it. The declared never parameter accepts that method, but isAnnotationNode passes a string and the getter throws. The signature should require a getter that can accept the node ID the function passes.",
+   "size": "design",
+   "cause": "never parameter erases the getter's input constraint",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The annotation predicate's documentation promises layer inheritance that scenes do not require",
+   "where": "packages/core/src/core/scene/layers/annotation.ts:26 (isAnnotationNode)",
+   "severity": "low",
+   "scenario": "Put a child on a higher annotation layer under a content-layer container, as layerStack permits. The child is an annotation and its container is content. The comment says they share a layer, which gives callers the wrong basis for classifying a subtree.",
+   "size": "line",
+   "cause": "stale same-layer assumption in the API comment",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Moving a layer can exceed the JavaScript argument limit",
+   "where": "packages/core/src/core/scene/layers/layerOps.ts:94 (placeLayer)",
+   "severity": "medium",
+   "scenario": "Create a scene with 200,000 empty layers and move one to the other end. On JS engines with an argument limit below that size, spreading the whole reordered stack into splice throws instead of moving the layer. The scene supports holding that stack and moving it requires only removing and reinserting one record.",
+   "size": "function",
+   "cause": "unbounded spread into splice arguments",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Mutating a narrowed render-order iterable corrupts subsequent scene reads",
+   "where": "packages/core/src/core/scene/layers/renderOrder.ts:57 (createRenderOrder.ids)",
+   "severity": "medium",
+   "scenario": "Take scene.renderOrder(), narrow it with Array.isArray, and reverse it in place, with no cast. Later renderOrder() reads now return the reversed IDs, while renderOrderNodes() still gives the tree's actual paint order. A read of the scene's order should stay correct until the scene changes.",
+   "size": "function",
+   "cause": "mutable cached array exposed as an iterable",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Paint-order comparison can keep stale ranks for a valid scene reader",
+   "where": "packages/core/src/core/scene/layers/renderRank.ts:22 (renderOrderCompare)",
+   "severity": "medium",
+   "scenario": "A reader satisfying the accepted Pick returns the same readonly view of an internally mutable array. Compare two IDs, reverse their order in the backing array, and compare again. The comparator keeps the old sign even though the reader now reports the opposite paint order. The input type needs to require an identity-stable snapshot, or the comparison needs a way to detect the change.",
+   "size": "design",
+   "cause": "rank cache keys on array identity without a snapshot guarantee",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A non-finite parallax factor makes the scene's own snapshot unloadable",
+   "where": "packages/core/src/core/scene/layers/layerStack.ts:21 (plainParallax)",
+   "severity": "high",
+   "scenario": "Call setLayerParallax on a layer with { pan: Number.NaN }, then save the scene. The setter stores NaN and toJSON copies it into the layer record. Loading rejects the snapshot because parallax factors must be finite. A JSON round trip replaces NaN with null, which the loader also rejects. The same normalization runs for addLayer and initial system layers.",
+   "size": "function",
+   "cause": "layer writes accept factors that snapshot validation rejects",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/scene/saving/snapshotShape.ts"
+   ]
+  },
+  {
+   "id": "D15",
+   "claim": "The layer-lock contract omits page exemptions and cross-layer descendants",
+   "where": "packages/core/src/core/scene/layers/layerTypes.ts:72 (SceneLayerMembers.setLayerLocked)",
+   "severity": "low",
+   "scenario": "Lock a layer holding a page run. The run can still receive page edits because the lock gate exempts page structure from layer locks. Conversely, locking a layer holding an ordinary group also locks children on higher layers. A caller using the documented per-layer contract to enable editing controls gets both cases wrong.",
+   "size": "line",
+   "cause": "the method documentation describes only direct layer membership",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The annotation layer predicate's documentation describes its false branch as annotation behavior",
+   "where": "packages/core/src/core/scene/layers/annotation.ts:12 (isAnnotationLayer)",
+   "severity": "low",
+   "scenario": "Read the API docs to decide what to export. A normal content layer makes the predicate return false, but the comment says the layers it says no to are only drawn and saved. The SVG and pixel exporters actually omit layers for which the predicate returns true.",
+   "size": "line",
+   "cause": "reversed predicate wording",
+   "confidence": "sure",
+   "reach": "ordinary",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Removing a layer lets change subscribers edit unrelated locked nodes during the removal",
+   "where": "packages/core/src/core/scene/layers/layerStack.ts:188 (createLayerEdits.removeLayer)",
+   "severity": "medium",
+   "scenario": "Lock a node on one layer, subscribe to scene changes, and have the subscriber attempt to set that node's data once an unrelated user layer has disappeared. Call removeLayer on that user layer outside another batch. The batch delivers the subscriber before env.lifted returns, so the ordinary mutation bypasses the unrelated node's lock and writes data. The bypass is needed for removing the layer's own nodes, and the subscriber's separate edit should encounter the normal guard.",
+   "size": "function",
+   "cause": "lock bypass outlives the edit and covers batch notifications",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The annotation helpers disagree with each other when layer declarations repeat an ID",
+   "where": "packages/core/src/core/scene/layers/annotation.ts:36 (isAnnotationNode)",
+   "severity": "medium",
+   "scenario": "Pass the standalone helpers a scene-like source whose layers are [{ id: 'notes' }, { id: 'notes', annotation: true }] and whose node is on 'notes'. annotationLayerIds returns a set containing 'notes', but isAnnotationNode returns false for the same node. These public helpers accept plain layer arrays and scene-like sources, so callers building one from multiple declarations can get conflicting answers for export and picking.",
+   "size": "line",
+   "cause": "first matching record versus any flagged record",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Uprighting a loaded page can discard the entire box of a custom pose",
+   "where": "packages/core/src/core/scene/layers/uprightPages.ts:42 (uprightPose)",
+   "severity": "high",
+   "scenario": "Load an in-memory saved page whose pose is a class instance with x, y, width and height exposed through prototype getters and a saved rotation of 0.5. Snapshot validation accepts the pose and detach preserves the instance. Uprighting it copies only enumerable own properties and casts the result back to the pose type, so the loaded page loses the box getters along with its rotation. The upright page should retain its position and dimensions.",
+   "size": "design",
+   "cause": "object rest erases pose prototypes while retaining the original type",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/scene/saving/serialization.ts"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "A rejected layer-stack reset leaves a partial replacement",
+   "where": "packages/core/src/core/scene/layers/layerStack.ts:58 (createLayerStack.reset)",
+   "severity": "medium",
+   "scenario": "Given a stack holding `old`, reset it to two records named `new`. Reset throws on the second record, but the stack and index now hold the first `new` record and have lost `old`. The helper explicitly promises that duplicate rejection preserves the prior records.",
+   "size": "function",
+   "cause": "clears and repopulates live state before duplicate validation",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "carried": {
+  "area": "core.core.scene.nodes",
+  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+  "reviewAt": "567e69698c448817c239199faf8ef5356cb275e9",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/01-claude.md",
+    "costUsd": 0.7035071999999999,
+    "minutes": 1.1989,
+    "at": "2026-12-04T02:31:47.398Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 0.5851718000000001,
+    "minutes": 1.5070999999999999,
+    "at": "2026-12-04T02:33:18.798Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 0.6674094,
+    "minutes": 3.854366666666667,
+    "at": "2026-12-04T02:37:22.428Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 0.9773132000000001,
+    "minutes": 2.69805,
+    "at": "2026-12-04T02:40:06.282Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.8897416,
+    "minutes": 2.989,
+    "at": "2026-12-04T02:43:07.562Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.22273579999999998,
+    "minutes": 0.15631666666666666,
+    "at": "2026-12-04T04:52:58.216Z",
+    "matcher": "claude-opus-5-5",
+    "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+    "findings": 1
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.1743972,
+    "minutes": 0.21436666666666668,
+    "at": "2026-12-24T05:38:08.262Z",
+    "matcher": "claude-opus-5-6",
+    "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "findings": 3
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.3171043,
+    "minutes": 1.0994833333333334,
+    "at": "2026-12-24T05:39:17.651Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.3434389,
+    "minutes": 1.2602333333333333,
+    "at": "2026-12-24T05:40:37.577Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/10-codex.md",
+    "costUsd": 0.4493091,
+    "minutes": 2.03795,
+    "at": "2026-12-24T05:42:43.513Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   },
+   {
+    "n": 11,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/11-codex.md",
+    "costUsd": 0.3802475,
+    "minutes": 1.4025666666666665,
+    "at": "2026-12-24T05:44:10.251Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 12,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/12-codex.md",
+    "costUsd": 0.5632179,
+    "minutes": 2.9137166666666667,
+    "at": "2026-12-28T08:09:12.745Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 13,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/13-codex.md",
+    "costUsd": 0.5821675000000001,
+    "minutes": 3.1208,
+    "at": "2026-12-28T08:12:36.056Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 14,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/14-codex.md",
+    "costUsd": 0.527024,
+    "minutes": 2.79495,
+    "at": "2026-12-28T08:15:39.010Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   },
+   {
+    "n": 15,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/15-codex.md",
+    "costUsd": 0.5709757,
+    "minutes": 2.9170833333333333,
+    "at": "2026-12-28T08:18:44.842Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 16,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/16-codex.md",
+    "costUsd": 0.6021012,
+    "minutes": 2.9647666666666668,
+    "at": "2026-12-28T08:22:05.166Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   }
+  ],
+  "after": 16,
+  "lines": 1500
+ },
+ "reviewAt": "a8faadb812d96bad3acaea5246e24680428d494f",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "to": "a8faadb812d96bad3acaea5246e24680428d494f",
+   "kept": 1
+  }
+ ],
+ "lines": 713
+}

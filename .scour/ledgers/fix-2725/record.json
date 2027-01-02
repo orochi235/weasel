@@ -1,0 +1,453 @@
+{
+ "run": 2725,
+ "areas": [
+  {
+   "area": "core.core.pages",
+   "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "3a0b3a526788dd1be2e05dc1fa8208eb80a6549b",
+     "defects": [
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/pages/pageNodes.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/nodeFields/declaredFieldSetters.ts",
+        "packages/core/src/core/scene/hierarchy/treeRules.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/pages/pageNodes.ts",
+        "packages/core/src/core/scene/nodeFields/declaredFieldSetters.ts",
+        "packages/core/src/core/scene/hierarchy/treeRules.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/pages/pageNodes.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/pages/pageNodes.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/pages/pageNodes.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/pages/pageNodes.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/pages/placeOnPages.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/pages/pageNodes.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/pages/pageNodes.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/pages/placeOnPages.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/pages/pageNodes.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/pages/pageNodes.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/pages/placeOnPages.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/pages/pageRunLayout.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/pages/pagePlacement.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/pages/pagePlacement.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/pages/pagePlacement.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/pages/pagePlacement.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/pages/pagePlacement.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Page lookup outside the run (scour) | fixed cd1da1e842. Lookup now searches the run’s children.",
+       "sha": "cd1da1e842"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] Duplicate page IDs (scour) | fixed cd1da1e842. Identity changes check sibling IDs. The rule is recorded in `docs/unruled.md`.",
+       "sha": "cd1da1e842"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] Multiple page runs (scour) | fixed b70f6c4e07. Declaring a run checks for an existing one. The rule is recorded in `docs/unruled.md`.",
+       "sha": "b70f6c4e07"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Metadata overrides page dimensions (scour) | fixed b64b42a171",
+       "sha": "b64b42a171"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Placed pages report authored dimensions (scour) | fixed 0eca5e1257",
+       "sha": "0eca5e1257"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] Run movement shifts cross-page artwork (scour) | fixed 172358e737. A corner change snapshots artwork held in the run’s frame and evaluates any derived poses there.",
+       "sha": "172358e737"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] Page carry bakes derived offsets into authored poses (scour) | fixed c21226f332. Moving derived artwork evaluates a candidate against scheduled dependency poses. The rule is recorded in `docs/unruled.md`.",
+       "sha": "c21226f332"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Placement leaves a stale authored fallback (scour) | fixed b9ac1261f3. Placement evaluates a candidate pose against the node’s dependencies. The rule is recorded in `docs/unruled.md`.",
+       "sha": "b9ac1261f3"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] Locked artwork blocks page movement (scour) | fixed 6d88c4616e",
+       "sha": "6d88c4616e"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Repeated reserved IDs exhaust page allocation (scour) | fixed 068eaa6f6b",
+       "sha": "068eaa6f6b"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] Anonymous specs consume IDs stated later (scour) | fixed 068eaa6f6b",
+       "sha": "068eaa6f6b"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Non-finite sizes poison page layout (scour) | fixed 0a45eb2c6e. Verified with a temporary test. The size rule is recorded in `docs/unruled.md`.",
+       "sha": "0a45eb2c6e"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Negative sizes produce unhittable pages (scour) | fixed 0a45eb2c6e. Verified with a temporary test. The size rule is recorded in `docs/unruled.md`.",
+       "sha": "0a45eb2c6e"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Raising a follower lowers a rehomed descendant (scour) | fixed 381131348c. Raising a landing snapshots the full affected subtree.",
+       "sha": "381131348c"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] Raw page resize leaves stale run bounds (scour) | fixed f64dc3edcb",
+       "sha": "f64dc3edcb"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Long follower chains overflow the stack (scour) | fixed 0095815716. The temporary traversal stack grows with dependency depth, and entering a follower can repeat an ancestry walk once.",
+       "sha": "0095815716"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Large follower subtrees exceed the argument limit (scour) | fixed b8c357c412. Verified with a throwaway probe.",
+       "sha": "b8c357c412"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Rehoming follows hypothetical page moves (scour) | fixed 37a92dac2e. Settling also walks to each follower’s carrying ancestor.",
+       "sha": "37a92dac2e"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Placement shifts artwork already overlapping paper (scour) | fixed e0e616f64f. The overlap rule is recorded in `docs/unruled.md`.",
+       "sha": "e0e616f64f"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Page placement ignores transformed bounds (scour) | fixed 625d028a2e. The drawn-bounds rule is recorded in `docs/unruled.md`.",
+       "sha": "625d028a2e"
+      }
+     ],
+     "commits": 40,
+     "branch": "scour2725-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 54,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3245,
+       "total": 3245
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 2.3548831034482762,
+     "minutes": 27.463781609195404
+    }
+   ]
+  },
+  {
+   "area": "core.core.scene.layers",
+   "ledgerCommit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "3a0b3a526788dd1be2e05dc1fa8208eb80a6549b",
+     "defects": [
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/layers/annotation.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/layers/annotation.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/layers/annotation.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/layers/layerOps.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/saving/snapshotShape.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/layers/layerStack.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/core/scene/layers/layerTypes.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/layers/renderOrder.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/saving/serialization.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Annotation-layer docs reverse the predicate (scour) | fixed a7b7f5437b",
+       "sha": "a7b7f5437b"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Annotation-node docs promise layer inheritance (scour) | fixed b90481bf66",
+       "sha": "b90481bf66"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] Annotation predicate accepts incompatible getters (scour) | fixed 82ec367300. The published getter type now requires compatibility with `NodeId`.",
+       "sha": "82ec367300"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Moving a layer exceeds the argument limit (scour) | fixed d5f7dec901. A temporary 200,000-layer move and undo passed.",
+       "sha": "d5f7dec901"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Non-finite parallax makes snapshots unloadable (scour) | fixed c82525186c. Verified with a temporary test.",
+       "sha": "c82525186c"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Layer-removal notifications bypass node locks (scour) | fixed d5fcabdc8e",
+       "sha": "d5fcabdc8e"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Layer-lock docs omit page exemptions and descendant locks (scour) | fixed 257cbb9ea3",
+       "sha": "257cbb9ea3"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Mutating render order corrupts cached reads (scour) | fixed 88b28068eb. Snapshots are frozen once per cache rebuild, including per-layer arrays on first use.",
+       "sha": "88b28068eb"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Uprighting a custom saved pose loses its box (scour) | fixed 36dee03d6d",
+       "sha": "36dee03d6d"
+      }
+     ],
+     "commits": 40,
+     "branch": "scour2725-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 54,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3245,
+       "total": 3245
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.0596973965517242,
+     "minutes": 12.358701724137932
+    }
+   ]
+  }
+ ],
+ "commit": "3a0b3a526788dd1be2e05dc1fa8208eb80a6549b",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-02T07:26:52.854Z",
+ "queuedAt": "2027-01-02T09:03:00.709Z",
+ "finished": "2027-01-02T09:03:01.328Z"
+}
