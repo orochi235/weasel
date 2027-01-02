@@ -1,3 +1,4 @@
+import { parallaxFault } from '../layers/parallaxFault';
 /**
  * The shape a snapshot must have before anything reads it. A snapshot is JSON from a file or the wire, so it is
  * checked here and refused with a `SnapshotShapeError` naming what is wrong, rather than half read until some
@@ -79,17 +80,6 @@ function layerShapeFault(layer: unknown): string | null {
   }
   const parallax = layer.parallax === undefined ? null : parallaxFault(layer.parallax);
   return parallax === null ? null : `has a \`parallax\` that ${parallax}`;
-}
-
-const isXY = (v: unknown): boolean => isPlainObject(v) && isFiniteNumber(v.x) && isFiniteNumber(v.y);
-
-/** What is wrong with `p` as `ParallaxOptions`, or `null`. */
-function parallaxFault(p: unknown): string | null {
-  if (!isPlainObject(p)) return 'is not an object';
-  if (!isFiniteNumber(p.pan) && !isXY(p.pan)) return 'has a `pan` that is neither a number nor an `{ x, y }`';
-  if (p.zoom !== undefined && !isFiniteNumber(p.zoom) && !isXY(p.zoom)) return 'has a `zoom` that is neither a number nor an `{ x, y }`';
-  if (p.anchor !== undefined && !isXY(p.anchor)) return 'has an `anchor` that is not an `{ x, y }`';
-  return null;
 }
 
 /** What is wrong with `n` as a saved node, as a phrase after its name, or `null` when every reader of one can read it.
