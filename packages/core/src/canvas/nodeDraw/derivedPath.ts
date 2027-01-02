@@ -22,6 +22,7 @@ import type { SceneViewDrawOne } from '../shapeTrait/NodeShape';
 import type { PaintBoundsFn } from './paintCull';
 import type { DrawnBoundsScene } from '../bounds/drawnBounds';
 import { nodeAsShown, shownLookup } from 'core/scene/nodeState/nodeAsShown';
+import { drawnPoseOf } from 'core/scene/poseWrites/outputGrid';
 import { SlotDep, type SlotLookup } from './slotDependency';
 
 export { resolveDerivedPath } from 'core/scene/derived/derivedPath';
@@ -140,8 +141,9 @@ export function sceneDepLookup<TData, TLayer extends string, TPose>(
   toPose?: (node: Node<TData, TLayer, TPose>) => TPose,
 ): (id: NodeId) => DerivedDep<TPose> | undefined {
   const slot = memoSlotFor(toPose, composesFrames(scene.composition));
-  if (slot === undefined) return (id) => derivedDepOf(scene, id);
-  return slotDepLookup(scene, scenePaintedPoseOf(scene, toPose), slot, toPose);
+  const drawn = drawnPoseOf(scene);
+  if (slot === undefined && drawn === undefined) return (id) => derivedDepOf(scene, id);
+  return slotDepLookup(scene, scenePaintedPoseOf(scene, toPose), slot ?? 'kit:derivedPath:drawn', toPose, undefined, drawn);
 }
 
 interface DrawnDep<TData, TLayer extends string, TPose> {
@@ -166,7 +168,7 @@ export function sceneDepLookupAt<TData, TLayer extends string, TPose>(
   toPose?: ToPose<TData, TLayer, TPose>,
 ): { lookup: (id: NodeId) => DerivedDep<TPose> | undefined; slot: NodeMemoScope } {
   const slot = createNodeMemoScope();
-  return { lookup: slotDepLookup(scene, at, slot, toPose, drawn), slot };
+  return { lookup: slotDepLookup(scene, at, slot, toPose, drawn, drawnPoseOf(scene)), slot };
 }
 
 function slotDepLookup<TData, TLayer extends string, TPose>(
@@ -175,6 +177,7 @@ function slotDepLookup<TData, TLayer extends string, TPose>(
   slot: string | NodeMemoScope,
   toPose?: ToPose<TData, TLayer, TPose>,
   drawn?: (id: NodeId) => DrawnDep<TData, TLayer, TPose> | undefined,
+  snap?: (node: Node<TData, TLayer, TPose>, pose: TPose) => TPose,
 ): (id: NodeId) => DerivedDep<TPose> | undefined {
   type N = Node<TData, TLayer, TPose>;
   const local = shownLocalPoseOf(scene, toPose);
@@ -182,10 +185,11 @@ function slotDepLookup<TData, TLayer extends string, TPose>(
   const shown = shownLookup(scene);
   const ctx: SlotLookup<TPose> = {
     frame: derivedFramePose,
-    at: (raw) => {
+    at: !drawn && !snap ? at as (node: unknown) => TPose : (raw) => {
       const node = raw as N;
       const entry = drawn?.(node.id);
-      return entry ? entry.pose : at(node);
+      const pose = entry ? entry.pose : at(node);
+      return snap ? snap(node, pose) : pose;
     },
     local: (raw) => {
       const node = raw as N;
@@ -231,7 +235,8 @@ export function sceneDerivedPathOf<TData, TLayer extends string, TPose>(
   toPose?: (node: Node<TData, TLayer, TPose>) => TPose,
 ): (node: Node<TData, TLayer, TPose>, pose?: TPose) => Path | null | undefined {
   const depOf = sceneDepLookup(scene, toPose);
-  const slot = memoSlotFor(toPose, composesFrames(scene.composition));
+  const slot = memoSlotFor(toPose, composesFrames(scene.composition))
+    ?? (scene.quantize?.drawn ? 'kit:derivedPath:drawn' : undefined);
   const childrenOf = (id: NodeId): readonly NodeId[] => scene.childrenOf(id);
   const derived = (node: Node<TData, TLayer, TPose>): Path | null =>
     resolveDerivedPath(nodeAsShown(scene.overrides, node), depOf, childrenOf, slot, scene);
