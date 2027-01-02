@@ -4,6 +4,42 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
+## In flight: package families (2027-01-01, msb account)
+
+Branch `package-families`, worktree `.worktrees/package-families`, stacked on `prefs-boundary` (the `BRINGS` check, ready and unmerged; it
+merges with this branch). Ledger: kouhai t-1762 #nest-package-families.
+
+Mike, 2027-01-01, in order: "i also want to talk about possibly extracting the prefs engine into a completely separate repo"; "i mainly just want
+it separate to reduce test load and complexity. honestly maintaining the boundary internally is just as good"; "what if we treated @weasel-js/prefs
+as its own virtual repo and nested all of the prefs-* subpackages inside?"; "i like that pattern in a bunch of different places, if it works".
+Asked whether to do all three steps below, for prefs and then `diagram`: "yes".
+
+**Decided, and not in the code:**
+- No separate repo, and no splitting the store from `storage`, `paint` and `quantity`: that was only to make a move possible. npm names stay.
+- A family is a directory under `packages/` with no `package.json` of its own, its packages inside under their full names
+  (`packages/prefs/prefs`, `packages/prefs/prefs-kernel`), so a package's directory name is still its name.
+- After prefs, `diagram`. `ui` and `text` are possible later, for tidiness only; `paint` and `icons` are too small.
+- No package build cache: in 10 of the last 12 batches with timings the tests finished after the postbuild, so it would save no waiting.
+- Nesting does not cut tests, which follow imports. Mike has been told.
+
+**Step 1, done:** `scripts/lib/package-dirs.mjs` lists packages, every script that listed them itself asks it, and its test fails on one that
+does not. Its fleet job (scripts, typedoc and site tests, then `checks:gate`) logs to `~/.local/state/weasel-families/step1.log`: read its
+`verdict tests=… gate=…` line first. It had not started when this was written.
+
+**Step 2, next: move prefs.**
+- The trial is on `prefs-family` (not for merge). Its edits are in `~/.local/state/weasel-families/move.py`, run after the `git mv`s: explicit
+  paths, `../../` in the packages' own configs, the `packages/prefs/*` workspace glob, and the lockfile. The `TREE_READERS` paths move too.
+- It does not cover `tsconfig.json`'s `include` (`packages/*/src`), `packages/tsconfig.json`, the vitest and forge globs, or docs and README links.
+- `link-workspaces.mjs` refused the moved tree as installing different dependencies, because a package's own `node_modules` has a new lockfile
+  path. It has to accept a move, or every worktree and landing stops until the main checkout runs `npm install`.
+- `.scour/config.mjs`: add the family to `roots`, fix `splitDirs`, `lintOf`, `blameLint` and `blameStep`, and have `areaId` give the same area names as now.
+- Rewrite the paths in `.scour/defects/` only as the branch merges: landing fixes append to those files. Whether scour follows a moved file is unchecked.
+- Changelog dating reads both paths of a moved package (`scripts/release/changelogs.ts`), untested on a real move.
+- Plant a violation in a nested package and see `check:listener-sets` and `check:frame-loops` fail: both passed one in the trial.
+
+**Then** `diagram`, once no scour fix on it is in flight (2703, `diagram.sequence`, was running). **Step 3:** replace `BRINGS`
+(`scripts/lib/package-tiers.mjs`) with a dependency list per family, and say in `CLAUDE.md` what a family is. Then a batch.
+
 ## Landing other sessions' branches (2026-12-31, msb account)
 
 Mike, word for word, 2026-12-31, about 19:33: "keep landing whatever we can. should we switch back to main?" The numbers it moves: `git branch --no-merged main` and `grep -cE '^- \*\*' docs/TODO.md`.
