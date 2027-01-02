@@ -64,7 +64,7 @@ export function rungsNow<TData, TLayer extends string, TPose>(
       else if (drew) {
         const rung = drew.rungOf(id);
         pick = rung === undefined ? FULL : { rung, skip: drew.skips(id) };
-      } else pick = walk.pick(d.node, d.pose, d.view);
+      } else pick = walk.pick(d.shown, d.pose, d.view);
       picks.set(id, pick);
     }
     return pick;
