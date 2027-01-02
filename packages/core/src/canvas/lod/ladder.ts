@@ -14,6 +14,7 @@ export const BUILT_IN_RUNGS = ['full', 'box', 'none'] as const;
 
 /** One representation in a {@link Ladder}. */
 export interface Rung<TData = unknown, TPose = unknown> {
+  /** The representation name. Its first declaration defines the paint and child policy at every threshold using it. */
   id: RungId;
   /** Shown while the node measures at least this many device pixels, up to the next rung's. */
   fromPx: number;

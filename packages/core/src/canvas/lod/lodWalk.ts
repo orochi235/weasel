@@ -83,8 +83,16 @@ function resolve(rungs: readonly Rung[], sizeOf: Ladder['sizeOf'], h: LodHystere
   };
 }
 
-const ladderRungs = createPart((ladder: Ladder): Resolved =>
-  resolve(ladder.rungs as readonly Rung[], ladder.sizeOf as Ladder['sizeOf'], ladder.hysteresis, ladder.fadeMs));
+const ladderRungs = createPart((ladder: Ladder): Resolved => {
+  const first = new Map<string, Rung>();
+  const rungs = ladder.rungs.map((rung) => {
+    const representation = first.get(rung.id);
+    if (representation) return { ...representation, fromPx: rung.fromPx };
+    first.set(rung.id, rung);
+    return rung;
+  });
+  return resolve(rungs, ladder.sizeOf, ladder.hysteresis, ladder.fadeMs);
+});
 /** A node's `lod`, resolved once per ladder it is read against. */
 const nodeLodHeld = createPart((_lod: NodeLod) => new WeakMap<object, Resolved>());
 const NO_LADDER = {};
