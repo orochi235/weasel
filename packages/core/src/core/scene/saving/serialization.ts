@@ -14,7 +14,8 @@ import { foldable } from '../posing/rigidFoldable';
 import { withKitRegistry } from '../nodeFields/kitRegistry';
 import { assertSnapshotShape, SnapshotKeyError } from './snapshotShape';
 import { isPageStructure } from '../nodeState/nodeGates';
-import { nestedPageRun, tiltOf, uprightPose } from '../layers/uprightPages';
+import { pageSizeFault } from '../../pages/pages';
+import { nestedPageRun, sizedPagePose, tiltOf, uprightPose } from '../layers/uprightPages';
 import { detach } from '../store/owned';
 import { foundHiddenNamed } from '../pathEffects/derive';
 import { statedFields } from '../nodeFields/statedFields';
@@ -173,7 +174,12 @@ function straightenSavedPage<TPose>(
   spec: { id?: NodeId; pose: TPose; page?: unknown; pageRun?: unknown },
   warned: Set<NodeId>,
 ): void {
-  const tilt = isPageStructure(spec) ? tiltOf(spec.pose) : null;
+  if (!isPageStructure(spec)) return;
+  if (pageSizeFault(spec.pose) !== null) {
+    console.warn(`[weasel] Scene: "${spec.id}" has an invalid page size; each invalid dimension is set to zero`);
+    spec.pose = sizedPagePose(spec.pose);
+  }
+  const tilt = tiltOf(spec.pose);
   if (tilt === null) return;
   const id = spec.id!;
   if (!warned.has(id)) {

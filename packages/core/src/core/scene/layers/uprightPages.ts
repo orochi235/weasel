@@ -4,6 +4,7 @@
  * refuses a write that would turn page structure, and a load drops what a save turned, saying so.
  */
 import { isPlainObject } from '@weasel-js/registry';
+import { isPageDimension, pageSizeFault } from '../../pages/pages';
 import type { RectPose } from '../types';
 import { isPageStructure } from '../nodeState/nodeGates';
 
@@ -19,6 +20,11 @@ export function tiltOf(pose: unknown): string | null {
   return identity ? null : 'a transform';
 }
 
+export function pagePoseFault(pose: unknown): string | null {
+  const tilt = tiltOf(pose);
+  return tilt === null ? pageSizeFault(pose) : `is upright; its pose cannot carry ${tilt}`;
+}
+
 /** Throw when `node`, page structure as it is or as `becomes` makes it, would hold the turned `pose`. `method`
  *  names the scene method in the message. */
 export function refuseTiltedPage(
@@ -28,10 +34,10 @@ export function refuseTiltedPage(
   node: { readonly page?: unknown; readonly pageRun?: unknown },
 ): void {
   if (!isPageStructure(node)) return;
-  const tilt = tiltOf(pose);
-  if (tilt === null) return;
+  const fault = pagePoseFault(pose);
+  if (fault === null) return;
   const what = node.pageRun !== undefined ? 'the page run' : 'a page';
-  throw new TypeError(`Scene.${method}: "${id}" is ${what}, which is upright; its pose cannot carry ${tilt}`);
+  throw new TypeError(`Scene.${method}: "${id}" is ${what}, which ${fault}`);
 }
 
 export function refusePageRunOrigin(method: string, info: unknown): void {
@@ -59,6 +65,18 @@ export function uprightPose<TPose>(pose: TPose): TPose {
     rotation: { value: undefined },
     transform: { value: undefined },
   }) as TPose;
+}
+
+/** Repair an invalid saved box using zero for each invalid dimension. */
+export function sizedPagePose<TPose>(pose: TPose): TPose {
+  const box = pose as TPose & Partial<RectPose> | null | undefined;
+  return {
+    ...box,
+    x: box?.x ?? 0,
+    y: box?.y ?? 0,
+    width: isPageDimension(box?.width) ? box.width : 0,
+    height: isPageDimension(box?.height) ? box.height : 0,
+  } as TPose;
 }
 
 /** A page run is discovered among the roots. */

@@ -13,7 +13,7 @@
 import type { DependentsIndex } from '../derived/dependents';
 import type { RemoveSnapshot } from '../ops/kitOps';
 import { isPageStructure } from '../nodeState/nodeGates';
-import { tiltOf } from '../layers/uprightPages';
+import { pagePoseFault } from '../layers/uprightPages';
 import type { NodeLineage } from '../hierarchy/nodeLineage';
 import type { OpMemory } from './opMemory';
 import { subjectOf } from './opRoles';
@@ -42,8 +42,8 @@ function tiltsPage(
   const page = kind === 'kit:setPage' ? value : node.page;
   const pageRun = kind === 'kit:setPageRun' ? value : node.pageRun;
   const pose = kind === 'kit:setPose' ? value : node.pose;
-  const tilt = isPageStructure({ page, pageRun }) ? tiltOf(pose) : null;
-  return tilt === null ? null : { why: `"${node.id}" is page structure, which is upright; its pose cannot carry ${tilt}` };
+  const fault = isPageStructure({ page, pageRun }) ? pagePoseFault(pose) : null;
+  return fault === null ? null : { why: `"${node.id}" is page structure, which ${fault}` };
 }
 
 export function createStaleReplay<TData, TLayer extends string, TPose>(

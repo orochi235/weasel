@@ -59,6 +59,16 @@ export function pageLayoutFault(value: unknown): string | null {
   return null;
 }
 
+export function isPageDimension(value: unknown): value is number {
+  return isFiniteNumber(value) && value >= 0;
+}
+
+export function pageSizeFault(pose: unknown): string | null {
+  const box = pose as Partial<Pick<Page, 'width' | 'height'>> | null | undefined;
+  return isPageDimension(box?.width) && isPageDimension(box?.height)
+    ? null : 'requires finite, nonnegative width and height';
+}
+
 /**
  * Place a document's pages in one world space, in order, so a single scene,
  * view, and history serve all of them. With the defaults the first page's
@@ -74,6 +84,8 @@ export function layoutPages(pages: readonly Page[], options: PageLayoutOptions =
   const seen = new Set<string>();
   let along = 0;
   return pages.map((page, index) => {
+    const size = pageSizeFault(page);
+    if (size !== null) throw new Error(`layoutPages: page "${page.id}" ${size}`);
     if (seen.has(page.id)) throw new Error(`layoutPages: two pages have the id "${page.id}"`);
     seen.add(page.id);
     const offset = (across - (row ? page.height : page.width)) * ALIGN[align];

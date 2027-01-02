@@ -13236,3 +13236,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2027-01-02 (the ruling's direction, scour fix 2725): Page membership, nearest-page selection, and placement
   measure a transformed box by its axis-aligned drawn extent (core.core.pages D53).
+
+## Valid page dimensions
+
+- 2027-01-02 (the ruling's direction, scour fix 2725): Page dimensions must be finite and nonnegative, including
+  in standalone layouts and scene writes. Loading sets each invalid saved dimension to zero with a warning
+  (core.core.pages D42, D43).
