@@ -134,3 +134,12 @@ it('keeps shared built-ins while the default registry replaces one', () => {
   expect(defaultNodeShapes.entries()).toContain(builtIn);
   expect(independent.entries()).toContain(builtIn);
 });
+
+it('rejects a parent without the registry state installed by the factory', () => {
+  const { parent, serial, register, entries } = defaultNodeShapes;
+  const wrapper = { parent, serial, register, entries };
+  expect(() => {
+    // @ts-expect-error Only registries made by the factory are valid parents.
+    createNodeShapes({ parent: wrapper });
+  }).toThrow('parent must be a NodeShapes registry');
+});

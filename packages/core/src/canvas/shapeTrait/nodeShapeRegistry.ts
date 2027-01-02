@@ -29,8 +29,11 @@ export interface RegisterNodeShapeOptions {
   replace?: boolean;
 }
 
+const registryBrand: unique symbol = Symbol('NodeShapes');
+
 /** A table of shape painters, falling back to a parent's. */
 export interface NodeShapes {
+  readonly [registryBrand]: true;
   /** The registry consulted after this one's own painters, or null for a root: the default, or one made with
    *  `parent: null`. Only the default holds the built-ins; every registry resolves them. */
   readonly parent: NodeShapes | null;
@@ -156,13 +159,18 @@ export function resetNodeShapesForTests(): void {
 /** Make a registry consulted ahead of `parent`, which defaults to {@link defaultNodeShapes}. With `parent: null` it is
  *  a root of its own: it still resolves the built-ins, but it cannot remove or replace them. */
 export function createNodeShapes(opts: { parent?: NodeShapes | null } = {}): NodeShapes {
-  return makeNodeShapes(opts.parent === undefined ? defaultNodeShapes : opts.parent, false);
+  const parent = opts.parent === undefined ? defaultNodeShapes : opts.parent;
+  if (parent !== null && !tiersOf.has(parent)) {
+    throw new TypeError('createNodeShapes parent must be a NodeShapes registry made by the kit');
+  }
+  return makeNodeShapes(parent, false);
 }
 
 /** A registry; `ownsBuiltIns` for {@link defaultNodeShapes} alone, which holds the shared built-in tiers. */
 function makeNodeShapes(parent: NodeShapes | null, ownsBuiltIns: boolean): NodeShapes {
   const tiers: Tiers = { high: [], normal: [] };
   const registry: NodeShapes = {
+    [registryBrand]: true,
     parent,
     serial: serials++,
     register(painter, o = {}) {
