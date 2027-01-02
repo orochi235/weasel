@@ -69,10 +69,10 @@ export interface AddLayerSpec<TLayer extends string> {
 export interface SceneLayerMembers<TLayer extends string> {
   /** Show or hide a layer. Hiding drops its nodes from the selection. */
   setLayerVisible(layer: TLayer, visible: boolean): void;
-  /** Lock or unlock a layer. A locked layer still paints, but its nodes are
-   *  out of reach: picking and area selection pass over them, the selection
-   *  drops them, and every node mutation on them throws. Locking is never
-   *  blocked by the lock, and neither are the other layer operations. */
+  /** Lock or unlock a layer. The lock applies to its ordinary nodes and their descendants, including
+   *  descendants on higher layers. Page structure is exempt from layer locks. Locked nodes still paint,
+   *  but picking and area selection skip them, selection drops them, and edits are refused. Layer edits
+   *  remain available. */
   setLayerLocked(layer: TLayer, locked: boolean): void;
   /** Set or clear (`undefined`) a layer's parallax — see
    *  `LayerRecord.parallax`. Undoable; an animation tweening it writes inside
