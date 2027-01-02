@@ -27,7 +27,7 @@ export function Steppers({ spin, spent, disabled, atMax, atMin, naming }: {
       name={name}
       glyph={glyph}
       disabled={off[key]}
-      onHold={(down) => hold.start(key, down)}
+      onHold={(down, button) => hold.start(key, down, button)}
       onLeave={hold.leave}
       onTap={() => spin.current(key)}
     />
@@ -44,7 +44,7 @@ interface StepperProps {
   name: ReturnType<typeof stepperName>;
   glyph: string;
   disabled: boolean;
-  onHold: (down: PointerEvent) => void;
+  onHold: (down: PointerEvent, button: HTMLButtonElement) => void;
   onLeave: (pointerId: number) => void;
   onTap: () => void;
 }
@@ -65,7 +65,7 @@ function Stepper({ name, glyph, disabled, onHold, onLeave, onTap }: StepperProps
         // A touch or pen press captures its pointer to the button, which holds back the leave that ends the hold.
         const button = e.currentTarget;
         if (button.hasPointerCapture?.(e.pointerId)) button.releasePointerCapture(e.pointerId);
-        onHold(e.nativeEvent);
+        onHold(e.nativeEvent, button);
       }}
       onPointerLeave={(e) => onLeave(e.pointerId)}
       // A click with no pointer down before it — assistive tech, or a test.
