@@ -139,10 +139,12 @@ shows only in its preview ghost; published, the scene's other readers see it: a 
 whose anchors are being dragged, text laid along it, a second view of the same scene.
 
 - It returns the unsubscribe, which also releases what is still published.
-- Previewed data is shown as the fields it changes from what the node stored when the preview began, laid
-  over what the node stores now. Data that is not a plain object is shown as it is.
+- `previewData(id)` returns `{ base, value }` or `undefined` for no proposal. The base is the node data the
+  gesture used to build the value. Fields changed from that base are applied over what is currently shown.
+  A ghost applies its own proposal even when another view has published competing changes. Data that is
+  not a plain object is shown as it is.
 - A handle with `previewHidesSource: false` previews a copy, so its poses and data are left out; the nodes it
-  would add are not.
+  would add still show. Removals hide committed targets and omit proposed additions under removed containers.
 - On an id another writer already overrides, the preview is a ply over it.
 - The dispatcher notifies after a handle's `onEnd`, so a commit has landed before its preview goes.
 

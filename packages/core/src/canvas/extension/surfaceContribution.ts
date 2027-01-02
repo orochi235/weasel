@@ -27,7 +27,9 @@ export interface ContributionFrameCtx {
   /** The frame's timestamp, on `performance.now()`'s clock. Both phases of one
    *  frame see the same value. */
   readonly time: number;
-  /** The surface camera this frame paints with. */
+  /** The exact camera when the hook runs, as `api.getView()` answers. Paint can snap its
+   *  translation by up to half a device pixel while the camera moves. A layer that
+   *  needs the drawn camera can use the view passed to its draw callback. */
   readonly view: View;
   /** Ask for another frame. A hook animating something calls this every frame
    *  it still has work for, and stops calling it to let the loop go idle. */
@@ -50,11 +52,12 @@ export interface SurfaceContribution extends Contribution {
   markers?: readonly ViewMarkerProps[];
   /**
    * Layers this entry registers on the mounted canvas, as `registerLayer`
-   * would: painted above every view and, where a layer has `hitTest`, hit-tested
+   * would: painted above views by default and, where a layer has `hitTest`, hit-tested
    * as an affordance its bindings can target. Unlike `overlay`, which is only
    * painted, these take presses.
    *
-   * The last registered is hit first: every entry's layers register in the
+   * Hit testing follows the paint stack from top to bottom. An explicit `layerOrder`
+   * can move or omit layers. By default, the last registered is hit first. Layers register in the
    * surface's entry order (registered tools, then `ambient` in array order),
    * and an entry's own in array order. When any entry's list changes, every
    * entry's layers register again, so that order holds however often an entry
@@ -65,15 +68,16 @@ export interface SurfaceContribution extends Contribution {
    * Runs once the surface mounts; returns its teardown. For what the roles
    * above cannot say — a subscription, a listener on the canvas element.
    *
-   * Keyed by the function's identity and the surface it attached to, so a
-   * contribution built once (in a `useMemo`, or at module scope) attaches once
+   * Keyed by the contribution id, role, callback, and host targets. Each role
+   * installs once with stable keys and targets
    * however often the host re-renders, and moves when the surface's API or dep
    * registry is replaced: torn down on the old one, attached to the new.
    */
   attach?: (api: CanvasExtensionApi, deps: ContributionDepReader) => () => void;
   /**
-   * Runs on every frame the surface paints, before the paint — for state the
-   * entry's layers read, advanced once per frame. Hooks run in the order the
+   * Runs before each paint attempt. Attempts that throw or land no pixels have no
+   * `afterPaint`. Both phases receive the same `time` when pixels land. Advance
+   * state by `time` instead of counting calls. Hooks run in the order the
    * surface lists its entries (registered tools, then `ambient` in array
    * order), and one that throws is reported and skipped without stopping the
    * frame.

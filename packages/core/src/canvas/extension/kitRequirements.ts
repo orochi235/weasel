@@ -32,7 +32,7 @@ export interface RequirementMismatch {
   range: string;
   /** The running version, or `undefined` when that package reports none. */
   running: string | undefined;
-  reason: 'unsatisfied' | 'invalid-range' | 'unknown-package';
+  reason: 'unsatisfied' | 'invalid-version' | 'invalid-range' | 'unknown-package';
 }
 
 type Triple = readonly [number, number, number];
@@ -44,7 +44,7 @@ const UNKNOWN_VERSION = '0.0.0-unknown';
 // identifier without a leading zero.
 const PRE_ID = '(?:0|[1-9]\\d*|\\d*[A-Za-z-][0-9A-Za-z-]*)';
 const BUILD_ID = '[0-9A-Za-z-]+';
-const TAIL = `(?:-(${PRE_ID}(?:\\.${PRE_ID})*))?(?:\\+${BUILD_ID}(?:\\.${BUILD_ID})*)?$`;
+const TAIL = `(?:-(${PRE_ID}(?:\\.${PRE_ID})*))?(?:\\+(${BUILD_ID}(?:\\.${BUILD_ID})*))?$`;
 const NUMERIC = '(?:0|[1-9]\\d*)';
 const VERSION_RE = new RegExp(`^v?(${NUMERIC})\\.(${NUMERIC})\\.(${NUMERIC})${TAIL}`);
 const COMPONENT = `(${NUMERIC}|[xX*])`;
@@ -98,7 +98,7 @@ function parseComparator(token: string): Comparator[] | null {
     else nums.push(Number(part));
   }
   const pre = preOf(p[4]);
-  if (pre.length > 0 && nums.length < 3) return null;
+  if ((p[4] !== undefined || p[5] !== undefined) && nums.length < 3) return null;
   const [M = 0, mi = 0, pa = 0] = nums;
   const lower = v(M, mi, pa, pre);
   // The first version past everything the partial names: `1.7` → `1.8.0`.
@@ -139,16 +139,10 @@ function holds(version: Version, c: Comparator): boolean {
   }
 }
 
-/**
- * Whether `version` falls in `range`. `null` when either cannot be read, so a
- * caller can tell a mismatch from a requirement it could not check.
- */
-export function satisfiesRange(version: string, range: string): boolean | null {
-  const parsed = parseVersion(version);
-  if (!parsed) return null;
-  const alternatives = range.split('||').map((alt) => alt.trim());
-  let any = false;
-  for (const alt of alternatives) {
+function parseRange(range: string): Comparator[][] | null {
+  const alternatives: Comparator[][] = [];
+  for (const raw of range.split('||')) {
+    const alt = raw.trim();
     if (alt === '') return null;
     const set: Comparator[] = [];
     for (const token of alt.replace(/(\^|~|>=|<=|>|<|=)\s+/g, '$1').split(/\s+/)) {
@@ -156,9 +150,20 @@ export function satisfiesRange(version: string, range: string): boolean | null {
       if (!cs) return null;
       set.push(...cs);
     }
-    if (set.every((c) => holds(parsed, c))) any = true;
+    alternatives.push(set);
   }
-  return any;
+  return alternatives;
+}
+
+function matches(version: Version, alternatives: Comparator[][]): boolean {
+  return alternatives.some((set) => set.every((c) => holds(version, c)));
+}
+
+/** Whether `version` falls in `range`. `null` when either cannot be read. */
+export function satisfiesRange(version: string, range: string): boolean | null {
+  const parsed = parseVersion(version);
+  const alternatives = parsed && parseRange(range);
+  return parsed && alternatives ? matches(parsed, alternatives) : null;
 }
 
 /**
@@ -179,9 +184,11 @@ export function checkRequirements(
       continue;
     }
     if (have === UNKNOWN_VERSION) continue;
-    const ok = satisfiesRange(have, range);
-    if (ok === null) out.push({ package: pkg, range, running: have, reason: 'invalid-range' });
-    else if (!ok) out.push({ package: pkg, range, running: have, reason: 'unsatisfied' });
+    const alternatives = parseRange(range);
+    const version = alternatives && parseVersion(have);
+    const reason = !alternatives ? 'invalid-range' : !version ? 'invalid-version'
+      : matches(version, alternatives) ? undefined : 'unsatisfied';
+    if (reason) out.push({ package: pkg, range, running: have, reason });
   }
   return out;
 }

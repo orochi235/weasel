@@ -42,7 +42,7 @@ describe('usePreviewGhostLayer', () => {
     const scene = createScene<{ fill: number; stroke: number }, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
     const id = scene.add({ kind: 'mark', layer: 'main', pose: at(0), data: { fill: 1, stroke: 1 } });
     const source: OngoingHandle = {
-      onMove() {}, previewIds: () => [id], previewData: () => ({ fill: 2, stroke: 1 }),
+      onMove() {}, previewIds: () => [id], previewData: () => ({ base: { fill: 1, stroke: 1 }, value: { fill: 2, stroke: 1 } }),
       previewHidesSource: publishes,
     };
     const stop = publishPreviews(scene, { inFlight: () => new Map([['g', source]]), subscribe: () => () => {} });

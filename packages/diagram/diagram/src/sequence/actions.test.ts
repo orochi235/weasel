@@ -155,7 +155,7 @@ describe('createSequenceDragAction', () => {
       const { handle, ctxAt } = drag(scene, press, { part: 'end', id, end: 'to' });
       const at = ctxAt({ ...press, x: press.x + column(to) - column(own) });
       handle.onMove!(at);
-      const seen = parts.map((part) => ({ pose: handle.previewPose!(`seq/${part}`) as RectPose, data: handle.previewData!(`seq/${part}`) }));
+      const seen = parts.map((part) => ({ pose: handle.previewPose!(`seq/${part}`) as RectPose, data: handle.previewData!(`seq/${part}`)?.value }));
       handle.onEnd!(at, 'commit');
       expect(findStep(dataOf(scene).steps, id)).toMatchObject({ to });
       parts.forEach((part, i) => {

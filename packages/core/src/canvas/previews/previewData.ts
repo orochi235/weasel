@@ -1,101 +1,105 @@
 import { createPart, isPlainObject, getOwn, setOwn } from '@weasel-js/registry';
+import type { PreviewData } from '@weasel-js/routing';
 import { nodeAsShown } from 'core/scene/nodeState/nodeAsShown';
 import type { NodeId, Scene } from 'core/scene/types';
-import type { GesturePreviewSource } from '../frame/gestureBounds';
 
-type Fields = Record<string, unknown>;
+type Fields = Record<PropertyKey, unknown>;
+const REMOVED = Symbol('removed preview field');
+const enumerable = (record: Fields, key: PropertyKey): boolean =>
+  Object.prototype.propertyIsEnumerable.call(record, key);
 
-export interface PreviewDataSnapshot {
-  origin: unknown;
-  value: unknown;
-  apply(stored: unknown): unknown;
-  published: boolean;
-}
+type Patch = { fields: ReadonlyMap<PropertyKey, unknown>; value: unknown } | { fields: null; value: unknown };
 
-/** What each gesture in flight over a scene has proposed, by the node it proposes it for. */
-const trackedOf = createPart((_scene: object) => new WeakMap<GesturePreviewSource, Map<NodeId, PreviewDataSnapshot>>());
-
-export function samplePreviewData(
-  scene: object, source: GesturePreviewSource, id: NodeId, value: unknown, stored: unknown,
-): PreviewDataSnapshot {
-  const sources = trackedOf(scene);
-  let fields = sources.get(source);
-  if (!fields) sources.set(source, fields = new Map());
-  const before = fields.get(id);
-  if (before?.value === value && before !== undefined) return before;
-  const origin = before === undefined ? stored : withReadBack(before.origin, before.value, value, stored);
-  const next = { origin, value, apply: changesOver(origin, value), published: false };
-  fields.set(id, next);
-  return next;
-}
-
-export function trackPreviewData<TData, TLayer extends string, TPose>(
-  scene: Scene<TData, TLayer, TPose>, source: GesturePreviewSource,
-): void {
-  if (!source.previewData) return;
-  for (const raw of source.previewIds?.() ?? []) {
-    const id = raw as NodeId;
-    const node = scene.get(id);
-    const value = node && source.previewData(raw);
-    if (node && value !== undefined) samplePreviewData(scene, source, id, value, node.data);
+function patchOf({ base, value }: PreviewData): Patch {
+  if (!isPlainObject(base) || !isPlainObject(value)) return { fields: null, value };
+  const fields = new Map<PropertyKey, unknown>();
+  for (const key of Reflect.ownKeys(base)) {
+    if (enumerable(base, key) && !enumerable(value, key)) fields.set(key, REMOVED);
   }
+  for (const key of Reflect.ownKeys(value)) {
+    if (!enumerable(value, key)) continue;
+    const next = getOwn(value, key);
+    if (!enumerable(base, key) || !Object.is(getOwn(base, key), next)) fields.set(key, next);
+  }
+  return { fields, value };
 }
 
-export function previewDataLifetime(scene: object): (active: Iterable<GesturePreviewSource>) => void {
-  let previous = new Set<GesturePreviewSource>();
-  return (active) => {
-    const next = new Set(active);
-    const tracked = trackedOf(scene);
-    for (const source of previous) if (!next.has(source)) tracked.delete(source);
-    previous = next;
+function sameFields(a: Fields, b: Fields): boolean {
+  for (const key of Reflect.ownKeys(a)) {
+    if (enumerable(a, key) && (!enumerable(b, key) || !Object.is(getOwn(a, key), getOwn(b, key)))) return false;
+  }
+  for (const key of Reflect.ownKeys(b)) {
+    if (enumerable(b, key) && !enumerable(a, key)) return false;
+  }
+  return true;
+}
+
+function samePatch(a: Patch, b: Patch): boolean {
+  if (!a.fields || !b.fields) return a.fields === b.fields && Object.is(a.value, b.value);
+  if (a.fields.size !== b.fields.size) return false;
+  // A plain proposal replaces a nonplain input, so keep its carried fields fresh too.
+  if (a.value !== b.value && !sameFields(a.value as Fields, b.value as Fields)) return false;
+  for (const [key, value] of a.fields) {
+    if (!b.fields.has(key) || !Object.is(b.fields.get(key), value)) return false;
+  }
+  return true;
+}
+
+function apply(patch: Patch, shown: unknown): unknown {
+  if (!patch.fields || !isPlainObject(shown)) return patch.value;
+  let next: Fields | undefined;
+  for (const [key, value] of patch.fields) {
+    const has = enumerable(shown, key);
+    if (value === REMOVED ? !has : has && Object.is(getOwn(shown, key), value)) continue;
+    next ??= { ...shown };
+    if (value === REMOVED) Reflect.deleteProperty(next, key);
+    else setOwn(next, key, value);
+  }
+  return next ?? shown;
+}
+
+export interface DataPreview {
+  readonly patch: Patch;
+  apply(shown: unknown): unknown;
+}
+
+/** Capture a patch at publication. Only a current publication retains its per-id patch. */
+export function samplePreviewData(proposal: PreviewData, previous?: DataPreview): DataPreview {
+  const patch = patchOf(proposal);
+  if (previous && samePatch(previous.patch, patch)) return previous;
+  let input: unknown;
+  let output: unknown;
+  let sampled = false;
+  return {
+    patch,
+    apply(shown) {
+      if (!sampled || !Object.is(shown, input)) {
+        input = shown;
+        output = apply(patch, shown);
+        sampled = true;
+      }
+      return output;
+    },
   };
 }
 
-export function previewDataAsShown<TData, TLayer extends string, TPose>(
-  scene: Scene<TData, TLayer, TPose>, source: GesturePreviewSource, id: NodeId, value: unknown,
-): unknown {
-  const node = scene.get(id);
-  if (!node) return value;
-  const shown = nodeAsShown(scene.overrides, node).data;
-  const tracked = trackedOf(scene).get(source)?.get(id);
-  if (tracked?.published) return shown;
-  return samplePreviewData(scene, source, id, value, node.data).apply(shown);
-}
+const ghostDataOf = createPart((_source: object) => ({ previews: new Map<NodeId, DataPreview>() }));
 
-const sameField = (a: Fields, b: Fields, key: string): boolean =>
-  Object.hasOwn(a, key) === Object.hasOwn(b, key) && getOwn(a, key) === getOwn(b, key);
-
-/** `key` of `out` as `from` holds it, or gone where `from` has none. */
-function takeField(out: Fields, from: Fields, key: string): void {
-  if (Object.hasOwn(from, key)) setOwn(out, key, getOwn(from, key));
-  else delete out[key];
-}
-
-const changedFields = (a: Fields, b: Fields): string[] =>
-  [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((key) => !sameField(a, b, key));
-
-/** `origin` with each field `value` changes to what the node stores `now`, where the handle's value for it moved there
- *  since `previous`: a write made mid-gesture that the handle read back. A field `previous` already held at that value
- *  is one the handle was proposing, and a write that happens to match it does not make it a read-back. */
-function withReadBack(origin: unknown, previous: unknown, value: unknown, now: unknown): unknown {
-  if (now === origin || !isPlainObject(origin) || !isPlainObject(value) || !isPlainObject(now)) return origin;
-  const was = isPlainObject(previous) ? previous : undefined;
-  const read = changedFields(origin, value)
-    .filter((key) => sameField(now, value, key) && (was === undefined || !sameField(was, value, key)));
-  if (read.length === 0) return origin;
-  const out: Fields = { ...origin };
-  for (const key of read) takeField(out, now, key);
-  return out;
-}
-
-/** `value`'s changes from `origin`, laid over what the node stores. */
-function changesOver(origin: unknown, value: unknown): (stored: unknown) => unknown {
-  if (!isPlainObject(origin) || !isPlainObject(value)) return () => value;
-  const changed = changedFields(origin, value);
-  return (stored) => {
-    if (stored === origin || !isPlainObject(stored)) return value;
-    const out: Fields = { ...stored };
-    for (const key of changed) takeField(out, value, key);
-    return out;
+/** Retain only the proposals read during the current ghost walk. */
+export function readGhostData<TData, TLayer extends string, TPose>(
+  scene: Scene<TData, TLayer, TPose>, source: object,
+): (id: NodeId, proposal: PreviewData) => unknown {
+  const held = ghostDataOf(source);
+  const previous = held.previews;
+  const current = new Map<NodeId, DataPreview>();
+  held.previews = current;
+  return (id, proposal) => {
+    const node = scene.get(id);
+    if (!node) return proposal.value;
+    const shown = nodeAsShown(scene.overrides, node).data;
+    if (!isPlainObject(shown)) return proposal.value;
+    const patch = samplePreviewData(proposal, previous.get(id));
+    current.set(id, patch);
+    return patch.apply(shown);
   };
 }

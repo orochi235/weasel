@@ -37,7 +37,7 @@ describe('a clone under a quantize rule', () => {
     const handle = invoker.start(ctx(0, 0), undefined);
     handle.onMove!(ctx(1.13, 0.91));
     const preview = handle.previewPose!(BOX) as RectPose;
-    const data = handle.previewData!(BOX);
+    const data = handle.previewData!(BOX)?.value;
     handle.onEnd!(ctx(1.13, 0.91), 'commit');
     const copy = [...scene.nodes.keys()].find((id) => id !== BOX)!;
     expect(scene.get(copy)!.pose).toEqual(preview);

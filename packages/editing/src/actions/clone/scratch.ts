@@ -1,3 +1,4 @@
+import type { PreviewData } from '@weasel-js/routing';
 import type { InvocationCtx } from '@weasel-js/routing';
 import type { Scene, NodeId, Op } from '@weasel-js/core';
 import { nodeDescriptors, poseDescriptorForGesture, poseDescriptorOf, translatePoseViaDescriptor, type GeometryProjection, type PoseDescriptor, type TranslateLead, scenePoseFrame, type PoseFrame, type CanDropIntoDep } from '@weasel-js/core/engine';
@@ -39,7 +40,7 @@ export interface CloneScratch {
   /** Preview poses keyed by the original's id: the copies have no ids yet. */
   previews: Map<NodeId, unknown>;
   /** The data each preview is shown with, worked out as it is asked for. */
-  previewData: Map<NodeId, unknown>;
+  previewData: Map<NodeId, PreviewData>;
   geometryProjection: GeometryProjection | undefined;
   /** Asked whether a container takes the copies. */
   canDropInto: CanDropIntoDep | undefined;
@@ -164,7 +165,7 @@ export function captureClone(
     led: null,
     currentDelta: { dx: 0, dy: 0, posed: new Map() },
     previews: new Map<NodeId, unknown>(),
-    previewData: new Map<NodeId, unknown>(),
+    previewData: new Map<NodeId, PreviewData>(),
     geometryProjection: ctx.deps.geometryProjection,
     canDropInto: ctx.deps.canDropInto,
     applyOps,

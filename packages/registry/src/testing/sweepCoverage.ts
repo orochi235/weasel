@@ -31,7 +31,25 @@ export interface Swept {
 /** Every member of a string union, checked to leave none out and name no other. */
 export const membersOf = <U extends string>(members: Readonly<Record<U, true>>): U[] => Object.keys(members) as U[];
 
-const show = (value: unknown): string => JSON.stringify(value) ?? String(value);
+function show(value: unknown): string {
+  if (typeof value === 'bigint') return `${value}n`;
+  try {
+    return JSON.stringify(value) ?? String(value);
+  } catch {
+    return '[unserializable value]';
+  }
+}
+
+/** A vocabulary name can include punctuation joining two name segments. */
+function namesKey(warning: string, key: string): boolean {
+  if (key.length === 0) return false;
+  const before = /[\p{L}\p{N}_][.:\-]?$/u;
+  const after = /^[.:\-]?[\p{L}\p{N}_]/u;
+  for (let at = warning.indexOf(key); at >= 0; at = warning.indexOf(key, at + 1)) {
+    if (!before.test(warning.slice(0, at)) && !after.test(warning.slice(at + key.length))) return true;
+  }
+  return false;
+}
 
 /** The warnings of `now` that `before` did not give, as many times over as `now` gives each more often. */
 function added(now: readonly string[], before: readonly string[]): string[] {
@@ -78,7 +96,7 @@ function probe({ name, rule, sample, run, unset }: Probe): string[] {
     if (warns(swept)) warned++;
     if (rule === 'kept' || rule === 'warned' || rule === 'read') {
       if (outputs(swept)) written++;
-      if (lostTo(swept, base) || (unset !== undefined && lostTo(swept, unset))) faults.push(`${at} is lost without a word.`);
+      if (lostTo(swept, base) || (rule === 'read' && unset !== undefined && lostTo(swept, unset))) faults.push(`${at} is lost without a word.`);
     } else if (rule === 'inert') {
       if (outputs(swept) || changesWarnings(swept)) faults.push(`${at} is declared inert, and changed the ${outputs(swept) ? 'output' : 'warnings'}.`);
     } else {
@@ -103,9 +121,13 @@ function probe({ name, rule, sample, run, unset }: Probe): string[] {
   if (rule === 'kept' && written === 0 && sample.changes.length > 0) faults.push(`${name} is declared kept, and no value changed the output.`);
   if (rule === 'warned' && warned === 0 && sample.changes.length > 0) faults.push(`${name} is declared warned, and no value warned.`);
   if (typeof rule === 'object' && said === 0 && sample.changes.length > 0) faults.push(`${name} is declared lost, and every value tried is excused.`);
+  const unsetReference = unset ?? base;
   for (const value of sample.same ?? []) {
     const swept = run({ set: value });
-    if (outputs(swept) || changesWarnings(swept)) faults.push(`${name} = ${show(value)} means unset, and changed the ${outputs(swept) ? 'output' : 'warnings'}.`);
+    const changed = !sameOut(swept, unsetReference);
+    if (changed || !deepEqual(swept.warnings, unsetReference.warnings)) {
+      faults.push(`${name} = ${show(value)} means unset, and changed the ${changed ? 'output' : 'warnings'}.`);
+    }
   }
   return faults;
 }
@@ -198,7 +220,7 @@ export function sweepVocabulary<R extends Readonly<Record<string, KeyRule>>>(o: 
       },
       sample: sample as Sample<unknown, object>,
       run: (value) => o.read(value === undefined ? pairs : { ...pairs, [key]: value.set as string }),
-      unset: rule === 'read' ? readWithout(pairs, key, o.read) : undefined,
+      unset: rule === 'read' || sample.same?.length ? readWithout(pairs, key, o.read) : undefined,
     });
   });
   const base = new Map(Object.entries(o.base ?? {}));
@@ -212,7 +234,7 @@ export function sweepVocabulary<R extends Readonly<Record<string, KeyRule>>>(o: 
     else stray = { key, value };
   } else {
     const probeValues = ['x', '1', 'true'];
-    for (const key of ['sweep_stray_key', 'unexpected', 'other', ...Array.from({ length: occupied.size + 1 }, (_, i) => `unknown_${i}`)]) {
+    for (const key of ['sweep_stray_key', 'sweepstraykey', 'sweep:stray:key', ...Array.from({ length: occupied.size + 1 }, (_, i) => `unknown_${i}`)]) {
       if (occupied.has(key)) continue;
       const value = probeValues.find((candidate) => reportable(key, candidate));
       if (value === undefined) continue;
@@ -223,7 +245,7 @@ export function sweepVocabulary<R extends Readonly<Record<string, KeyRule>>>(o: 
   }
   if (stray !== undefined) {
     const baseWarnings = o.read({ ...o.base }).warnings;
-    if (!added(o.read({ ...o.base, [stray.key]: stray.value }).warnings, baseWarnings).some((w) => w.includes(stray.key))) faults.push('A key the vocabulary does not name is dropped without a word.');
+    if (!added(o.read({ ...o.base, [stray.key]: stray.value }).warnings, baseWarnings).some((w) => namesKey(w, stray.key))) faults.push('A key the vocabulary does not name is dropped without a word.');
   }
   return faults;
 }

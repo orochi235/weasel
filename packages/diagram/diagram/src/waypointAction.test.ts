@@ -127,7 +127,7 @@ describe('createRouteEditAction', () => {
     const { handle, at } = open({ commit }, 'ab', { kind: 'insert', leg: 0, at: { x: 200, y: 20 } });
     handle.onMove!(at(210, 100));
     expect([...handle.previewIds!()!]).toEqual(['ab']);
-    const preview = handle.previewData!('ab');
+    const preview = handle.previewData!('ab')?.value;
     expect(waypointsOf(preview)).toEqual([{ x: 210, y: 100 }]);
     expect((preview as { stroke: unknown }).stroke).toBe(1);
     handle.onEnd!(at(210, 100), 'commit');
@@ -179,7 +179,7 @@ describe('createRouteEditAction', () => {
       expect(h.previewIds!()).toEqual(['ab']);
       source = next;
       h.onMove!(ctxAt(start, 240, 150));
-      const preview = { ids: h.previewIds!(), data: h.previewData!('ab') };
+      const preview = { ids: h.previewIds!(), data: h.previewData!('ab')?.value };
       h.onEnd!(ctxAt(start, 240, 150), 'commit');
       return { preview, commit };
     }

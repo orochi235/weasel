@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { renderHook } from '@testing-library/react';
+import { linePath, type Path } from '@weasel-js/geom';
 import type { DrawCommand, GroupDrawCommand } from '@weasel-js/renderer';
 import { createScene } from 'core/scene/scene';
-import { RECT_POSE_COMPOSITION } from 'core/scene/posing/composePose';
+import { RECT_POSE_COMPOSITION, RIGID_POSE_COMPOSITION } from 'core/scene/posing/composePose';
 import type { PoseRemoval } from 'core/scene/poseWrites/poseWrites';
 import { asNodeId, type Node, type RectPose } from 'core/scene/types';
 import type { View } from 'core/viewport/view';
 import type { Departures, ShownDeparture } from '../../animation/departures';
+import { scenePaintPathOf } from '../nodeDraw/derivedPath';
 import { useDepartureGhostLayer } from './useDepartureGhostLayer';
 
 type N = Node<null, 'main', RectPose>;
@@ -282,4 +284,48 @@ describe('useDepartureGhostLayer', () => {
         : c.kind === 'path' && c.path.kind === 'rect' ? [[c.path.x, a]] : []);
     expect(fades(result.current.draw(undefined, VIEW, { width: 100, height: 100, dpr: 1 }) as DrawCommand[])).toEqual([[1, 0.5], [3, 0.25], [5, 1]]);
   });
+});
+
+it('reads a turned departure through recorded children and scene dependencies', () => {
+  const scene = createScene<null, 'main', RectPose>({
+    systemLayers: [{ id: 'main' }], composition: RIGID_POSE_COMPOSITION,
+  });
+  const moving = scene.add({ kind: 'mark', layer: 'main', pose: at(20), data: null });
+  const bridge = scene.add({
+    kind: 'mark', layer: 'main', pose: at(0), data: null, dependsOn: [moving],
+    derivePath: (_node, [dep]) => dep ? linePath(dep.pose, { x: 60, y: 3 }) : null,
+  });
+  const group = scene.add({
+    kind: 'group', layer: 'main', pose: at(0), data: null, dependsOn: 'children',
+    derivePath: (_node, [child]) => child?.path ?? null,
+  });
+  const child = scene.add({
+    kind: 'mark', layer: 'main', parent: group, pose: at(0), data: null, dependsOn: [bridge],
+    derivePath: (_node, [dep]) => dep?.path ?? null,
+  });
+
+  const turned = { ...at(0), rotation: Math.PI / 2 };
+  scene.setPose(moving, at(40));
+  scene.setPose(group, turned);
+  const expected = scenePaintPathOf(scene)(scene.get(group)!, turned);
+  expect(expected).toBeTruthy();
+
+  scene.setPose(group, at(0));
+  scene.setPose(moving, at(20));
+  const leaving = [
+    { removal: removal(scene.get(moving)!, at(20)), pose: at(40), alpha: 1 },
+    {
+      removal: removal(scene.get(group)!, at(0), [{ id: child, node: scene.get(child)!, pose: at(0), children: [] }]),
+      pose: turned, alpha: 1,
+    },
+  ];
+  scene.removeMany([moving, group], { keep: [bridge] });
+  let seen: Path | null | undefined;
+  const { result } = renderHook(() => useDepartureGhostLayer({
+    scene,
+    sceneSlot: { drawOne: (node, _pose, _view, ctx) => { if (node.id === group) seen = ctx?.derivedPath; return []; } },
+    departures: departing(leaving),
+  }));
+  result.current.draw(undefined, VIEW, { width: 100, height: 100, dpr: 1 });
+  expect(seen).toEqual(expected);
 });

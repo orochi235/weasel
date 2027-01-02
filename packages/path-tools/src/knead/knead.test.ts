@@ -47,7 +47,7 @@ describe('kneadAction', () => {
     });
     const handle = invoker.start(at(deps, 50, 0), { params: { radiusPx: 20, strength: 1 } });
     for (let y = -2; y >= -10; y -= 2) handle.onMove!(at(deps, 50, y));
-    const preview = handle.previewData!('a') as { vertexColors: number[]; stroke: { vertexWidths: number[]; vertexColors: number[] } };
+    const preview = handle.previewData!('a')?.value as { vertexColors: number[]; stroke: { vertexWidths: number[]; vertexColors: number[] } };
     handle.onEnd!(at(deps, 50, -10), 'commit');
     const path = (batches[0].ops.find((o) => o.name === 'transform')!.args as { to: PolygonPath }).to;
     const data = (batches[0].ops.find((o) => o.name === 'setData')!.args as { to: typeof preview }).to;

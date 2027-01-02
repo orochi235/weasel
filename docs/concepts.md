@@ -328,7 +328,7 @@ every in-flight handle's `previewPose` and `previewData` (except a
 `previewHidesSource: false` handle's), and the nodes its `previewAdds` would add, so whatever derives from a node an anchor
 drag or a paint scrub is changing follows it each frame, and releases them once the
 handle's `onEnd` has committed. Previewed data is shown as the fields it changes
-from what the node stored when its preview began, laid over what it stores now, so
+from the base supplied by the handle, laid over the data shown now, so
 a write or an undo made mid-gesture shows through, as the commit will keep it.
 
 ## Animation target
@@ -648,7 +648,7 @@ interface OngoingHandle {
   onEnd?(ctx, reason: 'commit' | 'cancel'): void;
   previewIds?(): Iterable<string> | null;   // displaced nodes → preview-ghost layer
   previewPose?(id): unknown | null;         // absent: the node's effective pose
-  previewData?(id): unknown | null;         // for data-space edits (anchor drag)
+  previewData?(id): { base: unknown; value: unknown } | undefined;
   previewAdds?(): Iterable<ProposedNode> | null;  // nodes the commit would add
   previewHidesSource?: boolean;             // false for clone: original stays put
   overlay?(): OngoingOverlay | readonly OngoingOverlay[] | null;  // non-ghost chrome (marquee rect, lasso polyline)
@@ -660,7 +660,8 @@ assembles a synthetic node per id and draws it through the scene slot, and
 `publishPreviews`, which shows them to the scene's other readers as overrides. A
 transform — move, resize, rotate — publishes its poses to the scene's pose
 overrides rather than on the handle, so its ghost and its selection chrome read
-them through `effectivePose` like every other reader.
+them through `effectivePose` like every other reader. For a data proposal, `base` is the
+node data the gesture used to build `value`, whether read at the press or read live.
 `overlay()` feeds `useDispatcherOverlayLayer` for gestures that displace
 nothing but still need feedback. Sources compose first-non-null per axis.
 `getActiveAction().kind` is how chrome-visibility rules ask what's in flight.

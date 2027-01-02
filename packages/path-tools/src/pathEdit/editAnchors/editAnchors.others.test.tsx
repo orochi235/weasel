@@ -98,8 +98,8 @@ describe('an anchor drag whose extension changes other nodes', () => {
     const t = setup();
     const { handle, end } = t.press();
     expect([...handle.previewIds!()!]).toContain(t.painted);
-    expect(handle.previewData!(t.id)).toMatchObject({ tagged: true });
-    expect(handle.previewData!(t.painted)).toMatchObject({ color: 'red' });
+    expect(handle.previewData!(t.id)?.value).toMatchObject({ tagged: true });
+    expect(handle.previewData!(t.painted)?.value).toMatchObject({ color: 'red' });
     expect([...handle.previewRemoves!()!]).toEqual([t.doomed]);
     // The scene shows them too: the tag, the paint, and the removed node hidden.
     expect(t.shown(t.id).data).toMatchObject({ tagged: true });

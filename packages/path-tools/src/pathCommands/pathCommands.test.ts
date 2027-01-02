@@ -66,7 +66,7 @@ describe('simplifyPathAction', () => {
     const { deps } = setup({ a: circle(120, 50) }, ['a']);
     const handle = ongoing.start(ctx(deps, { tolerance: 0.01 }), {});
     expect(handle.previewPose!('a')).toBe(handle.previewPose!('a'));
-    expect(handle.previewData!('a')).toBe(handle.previewData!('a'));
+    expect(handle.previewData!('a')?.value).toBe(handle.previewData!('a')?.value);
   });
 
   it('previews the refit as the tolerance moves and commits once', () => {
@@ -337,7 +337,7 @@ describe('per-anchor stroke data on the pieces a command makes', () => {
   it('gives an offset copy no widths or colors, whose anchors are others even where there are as many', () => {
     const { deps, batches } = setup({ a: tapered(square(20), [1, 2, 3, 4], new Array(16).fill(1)) }, ['a']);
     const handle = (offsetPathAction.invoker as OngoingInvoker).start(ctx(deps, { distance: 3 }), {});
-    const preview = handle.previewData!('a');
+    const preview = handle.previewData!('a')?.value;
     handle.onEnd!(ctx(deps), 'commit');
     const copy = args(batches[0].ops[0]).node!;
     expect(countPathAnchors(copy.pose as PolygonPath)).toBe(4);
@@ -348,7 +348,7 @@ describe('per-anchor stroke data on the pieces a command makes', () => {
   it('carries widths and colors to the anchors a simplified path keeps, in its preview and its commit', () => {
     const { deps, batches } = setup({ a: tapered(circle(120, 50), new Array(120).fill(3), new Array(480).fill(0.5)) }, ['a']);
     const handle = (simplifyPathAction.invoker as OngoingInvoker).start(ctx(deps, { tolerance: 2 }), {});
-    const preview = (handle.previewData!('a') as { stroke: { vertexWidths?: number[] } }).stroke;
+    const preview = (handle.previewData!('a')?.value as { stroke: { vertexWidths?: number[] } }).stroke;
     handle.onEnd!(ctx(deps), 'commit');
     const ops = batches[0].ops.map(args);
     const anchors = countPathAnchors(ops.find((x) => x.to && (x.to as PolygonPath).kind === 'polygon')!.to as PolygonPath);

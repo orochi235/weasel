@@ -40,7 +40,7 @@ export interface ViewAt {
   /** `null` for the canvas itself. */
   id: string | null;
   view: View;
-  /** Where the view paints, in canvas CSS px. */
+  /** The view’s live bounds, in canvas CSS px. */
   rect: ViewRect;
 }
 
@@ -94,7 +94,7 @@ export interface CanvasExtensionApi {
    * px — the rect the renderer is confined to. Under `paintInto` that is the
    * pane's `x`/`y` and this canvas's size; otherwise the whole canvas at the
    * origin. A point measured against {@link element} sits at
-   * `(x + px, y + py)` on the surface, which is where a readback must look.
+   * `(x + px, y + py)` on the surface, which is where a direct readback of the shared canvas must look.
    * Read live: the value is the one the next paint uses.
    */
   getSurfaceRect(): Rect;
@@ -119,9 +119,10 @@ export interface CanvasExtensionApi {
    */
   subscribeFrame(fn: (time: number) => void): () => void;
   /**
-   * Run `fn` on every frame just before it paints, with the same `time` the
-   * frame's {@link subscribeFrame} subscribers get. For state a frame's layers
-   * read, advanced once per frame. Returns an unsubscribe.
+   * Run `fn` before each paint attempt. If it lands pixels, {@link subscribeFrame}
+   * receives the same `time`. Attempts that throw or land no pixels have no
+   * after-paint notification. Advance state by `time` instead of counting calls.
+   * Returns an unsubscribe.
    */
   subscribeBeforePaint(fn: (time: number) => void): () => void;
   /**
@@ -132,8 +133,8 @@ export interface CanvasExtensionApi {
    * suspension as one step. Returns an unsubscribe.
    */
   subscribeResume(fn: () => void): () => void;
-  /** The current view. Readable mid-frame — this is the value the next paint
-   *  will use, not a value from the last React commit. */
+  /** The exact live camera, readable mid-frame. Paint can snap its translation
+   *  by up to half a device pixel while the camera moves. */
   getView(): View;
   /**
    * Set the view without a React render: the ref updates now and the next
@@ -186,7 +187,7 @@ export interface CanvasExtensionApi {
   readonly canvasKey: object;
   /**
    * The `pickId` (`GroupDrawCommand.pickId`) of what the canvas last painted
-   * at a point, CSS pixels from its surface's top-left; 0 where nothing that
+   * at a point, CSS pixels from this pane's top-left; 0 where nothing that
    * carries one painted. `null` when there is no frame to read: before the
    * first paint, while the context is lost, or where a render worker gave no
    * answer. It draws that frame again
@@ -199,7 +200,7 @@ export interface CanvasExtensionApi {
    */
   pickAt(x: number, y: number, options?: CanvasIdReadOptions): Promise<number | null>;
   /**
-   * The ids the canvas last painted over `rect`, CSS pixels from its surface's
+   * The ids the canvas last painted over `rect`, CSS pixels from this pane's
    * top-left, one per device pixel it touches: {@link pickAt} for an area.
    * `null` when there is no frame to read, as for `pickAt`. Where a worker
    * paints part of the canvas, it reads every canvas of the stack, and a pixel
@@ -232,7 +233,7 @@ export interface CanvasExtensionApi {
    */
   isLayerPainted(layer: RenderLayer<unknown>): boolean;
   /**
-   * Hit-test the registered layers and the `layers` map's painted slot layers (topmost-first, last-registered wins) at a
+   * Hit-test the registered layers and the `layers` map's painted slot layers (topmost first in paint order) at a
    * world-space point. Returns the id of the layer that claimed the point and
    * whatever its `hitTest` resolved, or `null` when none did.
    *
@@ -322,23 +323,27 @@ export interface SceneCanvasApi extends CanvasExtensionApi {
    * it resolves through its camera unless `interactive` is `false`.
    *
    * Pass thunks for `bounds` and `view` rather than re-adding to move it.
-   * Adding an id already present replaces that view.
+   * Adding the same id through this handle replaces its previous addition. If a declared view
+   * holds the id, the addition reports a conflict and waits until the id is released.
    */
   addView(props: CanvasViewProps): CanvasViewHandle;
   /**
-   * The innermost view painted under `at`, a point in CSS px from the
-   * canvas's top-left, whether or not that view takes input: its id, its
-   * camera, and the rect it paints into. Where no view is, the canvas itself,
+   * The innermost view the current stack places under `at`, in CSS px from the
+   * canvas's top-left, by its live bounds. This includes host-drawn views and
+   * views awaiting a paint. A host can return empty bounds while hiding its view.
+   * Where no view is, the canvas itself,
    * with `id: null`. Views declared with `follows`, the view named by
    * `except`, and their descendants are skipped.
    */
   viewAt(at: { x: number; y: number }, opts?: { except?: string }): ViewAt;
   /** What view `id` shows (`null`: the canvas's own camera), or `null` while no such view is mounted. */
   aimOf(id: string | null): ViewAim | null;
-  /** Point view `id` at `aim`. A camera-held view moves its camera to show the aim exactly, per axis, so a
-   *  rect of another shape stretches it; for a uniform zoom-to-fit, use `fitViewToBounds` or `animateView`.
+  /** Point view `id` at `aim`. A writable camera shows the aim per axis, subject to its
+   *  `viewBounds`. For a uniform fit, use `fitViewToBounds` or `animateView`. A controlled camera sends
+   *  the requested view to `onViewChange`, whose owner decides what to show.
    *  An aim-held view reports the aim through `onAimChange`. `false` when there is no such view, the aim is
-   *  not one it can read, or the write goes nowhere: no camera writer, or a controlled view with no handler. */
+   *  not one it can read, or the write goes nowhere: no camera writer, or a controlled view with no handler.
+   *  `true` means the write had a destination. Read `aimOf` for the extent shown. */
   setAim(id: string | null, aim: ViewAim): boolean;
   /**
    * Open `opening`'s path in anchor edit, as a double-click on it would, selecting its `anchors`; `null` closes

@@ -43,7 +43,7 @@ describe('plot.editValue', () => {
     expect(drag.previewIds?.()).toContain('p/bar:0:1');
     const pose = drag.previewPose!('p/bar:0:1') as RectPose;
     expect(pose.height).toBeCloseTo(8 * unit);
-    expect((drag.previewData!('p/bar:0:1') as PlotSceneData & { plotMark: { datum: { value: number } } }).plotMark.datum.value).toBe(8);
+    expect((drag.previewData!('p/bar:0:1')?.value as PlotSceneData & { plotMark: { datum: { value: number } } }).plotMark.datum.value).toBe(8);
     expect(plotRootOf(scene.get('p' as NodeId))!.data).toBe(DATA);
   });
 
@@ -55,7 +55,7 @@ describe('plot.editValue', () => {
     const at = { x: handle.at.x, y: handle.at.y + 2 - 6 * unit };
     drag.onMove!(ctx(at));
     expect(drag.previewIds?.()).toContain('p');
-    const shown = (drag.previewData!('p') as { plot: PlotRootTrait }).plot;
+    const shown = (drag.previewData!('p')?.value as { plot: PlotRootTrait }).plot;
     const proposed = shown.data as XyChartData;
     expect(proposed.series[0]!.values[1]).toBeGreaterThan(held[1]);
     expect(plotHoldOf(shown)?.domain).toEqual(held);
@@ -66,7 +66,7 @@ describe('plot.editValue', () => {
     const paint = (data: unknown) => rung.paint!({ ...root, data } as never, root.pose as never, { pixelScale: 1 } as never);
     const size = { width: 400, height: 300 };
     const children = (cmds: unknown[]) => (cmds[0] as { children: unknown }).children;
-    expect(children(paint(drag.previewData!('p')))).toEqual(xySummary(proposed, size, PLOT_THEME, measure, 2, { domain: held }));
+    expect(children(paint(drag.previewData!('p')?.value))).toEqual(xySummary(proposed, size, PLOT_THEME, measure, 2, { domain: held }));
     expect(children(paint(root.data))).toEqual(xySummary(fitted, size, PLOT_THEME, measure, 2));
     // Cancel shows nothing; a commit stores a trait with no hold.
     drag.onEnd!(ctx(at), 'cancel');
@@ -89,11 +89,11 @@ describe('plot.editValue', () => {
     // What publishPreviews shows: every previewed id's data, the root's included.
     const hold = scene.overrides.hold();
     hold.show([...drag.previewIds!()!].map((id) => {
-      const data = drag.previewData!(id) as PlotSceneData;
+      const data = drag.previewData!(id)?.value as PlotSceneData;
       const pose = drag.previewPose!(id) as RectPose | null;
       return [id as NodeId, { data: () => data, ...(pose ? { pose } : {}) }] as const;
     }));
-    const proposed = ((drag.previewData!('p') as { plot: PlotRootTrait }).plot.data as XyChartData).series[0]!.values[1];
+    const proposed = ((drag.previewData!('p')?.value as { plot: PlotRootTrait }).plot.data as XyChartData).series[0]!.values[1];
     drag.onEnd!(ctx(at), 'commit');
     hold.drop();
     const stored = plotRootOf(scene.get('p' as NodeId))!;
@@ -270,7 +270,7 @@ describe('a drag that changes which marks the plot draws', () => {
     const at = { x: slot.x + slot.width / 2 + 5, y: handle.at.y };
     drag.onMove!(ctx(at));
     const previewed = new Set(drag.previewIds!());
-    const data = new Map([...before].map((id) => [id, drag.previewData!(id) as PlotSceneData & { text?: string; path?: unknown; fill?: unknown }]));
+    const data = new Map([...before].map((id) => [id, drag.previewData!(id)?.value as PlotSceneData & { text?: string; path?: unknown; fill?: unknown }]));
     drag.onEnd!(ctx(at), 'commit');
     const after = new Set<string>(scene.childrenOf('p' as NodeId));
     const dropped = [...before].filter((id) => !after.has(id));
@@ -305,9 +305,9 @@ describe('a pasted chart', () => {
     expect(previewed).toContain(barId);
     expect((drag.previewPose!(barId) as RectPose).height).toBeCloseTo(8 * unit);
     // Every mark the copy has is drawn by the proposed spec, so none is shown as dropped.
-    for (const id of ids.values()) expect(drag.previewData!(id)).toMatchObject({ plotMark: expect.anything() });
-    expect([...ids.values()].filter((id) => (drag.previewData!(id) as { path?: unknown; text?: unknown }).path === undefined
-      && (drag.previewData!(id) as { text?: unknown }).text === undefined)).toEqual([]);
+    for (const id of ids.values()) expect(drag.previewData!(id)?.value).toMatchObject({ plotMark: expect.anything() });
+    expect([...ids.values()].filter((id) => (drag.previewData!(id)?.value as { path?: unknown; text?: unknown }).path === undefined
+      && (drag.previewData!(id)?.value as { text?: unknown }).text === undefined)).toEqual([]);
   });
 });
 

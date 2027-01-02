@@ -12,7 +12,7 @@ import { derivesPath } from 'core/scene/derived/builtInOutlines';
 import { carryBoxPath } from 'core/scene/derived/depFrame';
 import { inheritedPaintOf, inheritsPaint } from 'core/scene/nodeFields/inheritedPaint';
 import { nodeAsShown } from 'core/scene/nodeState/nodeAsShown';
-import type { Node, Scene } from 'core/scene/types';
+import type { Node, NodeId, Scene } from 'core/scene/types';
 import { deriveParallaxView, type ParallaxOptions } from 'core/viewport/parallax';
 import type { View } from 'core/viewport/view';
 import { paintsLayer } from 'core/selection/chromeState';
@@ -45,6 +45,8 @@ export interface GhostNode<TNode, TPose> {
   readonly node: TNode;
   /** Where it is, in the world. */
   readonly pose: TPose;
+  readonly localPose: TPose;
+  readonly dependencyChildren: readonly NodeId[];
   readonly children: readonly GhostNode<TNode, TPose>[];
   /** How opaque it was shown, for a node the slot's `alphaFor` can no longer answer for. Default 1. */
   readonly alpha?: number;

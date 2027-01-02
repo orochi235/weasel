@@ -117,7 +117,10 @@ export function createPaintAction<TState, TValue, K extends string, P>(
             if (reason === 'commit') commitOps(ctx.deps, paintOps(scene, paintWrites(scene, targets, edit)), spec.label);
           },
           previewIds: () => (ended ? [] : preview.ids()),
-          previewData: (id: string) => (ended ? undefined : preview.data(id)),
+          previewData: (id: string) => {
+            const value = ended ? undefined : preview.data(id);
+            return value === undefined ? undefined : { base: scene.get(id as NodeId)?.data, value };
+          },
         };
       },
     },

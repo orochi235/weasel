@@ -36,6 +36,8 @@ function ghostOf<TData, TLayer extends string, TPose>(
   return {
     node: entry.data === shown.data ? shown : withShownData(shown, entry.data),
     pose: entry.pose,
+    localPose: entry.localPose,
+    dependencyChildren: entry.dependencyChildren,
     children: entry.children.length === 0 ? NONE : entry.children.map((c) => ghostOf(scene, c)),
   };
 }

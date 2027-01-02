@@ -1,3 +1,4 @@
+import type { PreviewData } from '@weasel-js/routing';
 import { dragPresentation } from '../dragPresentation';
 /**
  * `cloneAction` — ongoing Action descriptor for alt-drag clone. Nothing is
@@ -257,7 +258,7 @@ export const cloneAction: Action & { requires: string[] } = onPressedBody(inPlan
             const refusal = behaviors.gctx.snap === null ? copyRefusal(scene, scratch.ids, scratch.canDropInto) : null;
             if (refusal) presentation.overlays.push(...refusedOverlays(scratch, refusal, moveCtx.world));
             const previews = new Map<NodeId, unknown>();
-            const data = new Map<NodeId, unknown>();
+            const data = new Map<NodeId, PreviewData>();
             if (delta.dx === 0 && delta.dy === 0 && delta.posed.size === 0) return { delta, previews, data, presentation };
             // As the scene's quantize rule will store the copy, which shares its source's data.
             for (const id of scratch.originPoses.keys()) {
@@ -269,7 +270,7 @@ export const cloneAction: Action & { requires: string[] } = onPressedBody(inPlan
               const projected = landedData(scratch.geometryProjection, scratch.descriptorOf(id), node, stored);
               const shape = quantizedShape(scene, { pose: stored, data: projected === undefined ? node.data : projected });
               previews.set(id, shape.pose);
-              if (shape.data !== node.data) data.set(id, shape.data);
+              if (shape.data !== node.data) data.set(id, { base: node.data, value: shape.data });
             }
             return { delta, previews, data, presentation };
           }, (f) => f.previews);

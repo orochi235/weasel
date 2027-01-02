@@ -66,7 +66,7 @@ describe('an anchor drag under a quantize rule', () => {
     }) as unknown as InvocationCtx;
     const handle = (editAnchorsAction.invoker as OngoingInvoker).start(ctx(40, 0), undefined);
     handle.onMove!(ctx(50.3, 0.4));
-    const preview = handle.previewData!(id) as Data;
+    const preview = handle.previewData!(id)?.value as Data;
     handle.onEnd!(ctx(50.3, 0.4), 'commit');
     expect(preview).toBeTruthy();
     expect(Array.from(scene.get(id)!.data.path.coords)).toEqual(Array.from(preview.path.coords));

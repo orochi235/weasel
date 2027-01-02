@@ -218,7 +218,10 @@ function dragAction(env: GirthEnv): OngoingInvoker<GirthDragParams> {
         },
         previewIds: () => (plan()?.next ? [grip.target.id] : null),
         previewPose: (id: string) => preview(id)?.pose ?? null,
-        previewData: (id: string) => preview(id)?.data,
+        previewData: (id: string) => {
+          const sample = id === grip.target.id ? plan() : null;
+          return sample?.next ? { base: sample.grip.inserted ? sample.grip.target.shown.data : sample.grip.target.node.data, value: sample.next.data } : undefined;
+        },
       };
     },
   };

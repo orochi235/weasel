@@ -157,7 +157,7 @@ function ghostMaker<TData, TLayer extends string, TPose>(scene: Scene<TData, TLa
   const { compose } = scene.composition;
   const composes = composesFrames(scene.composition);
   const scrolls = scrolledFrames(scene) !== undefined;
-  const ghostOf = (r: RemovedNode<TPose, N>, pose: TPose, parentFrame: TPose | null, fade: number, parentUnscrolled = parentFrame): GhostNode<N, TPose> => {
+  const ghostOf = (r: RemovedNode<TPose, N>, pose: TPose, localPose: TPose, parentFrame: TPose | null, fade: number, parentUnscrolled = parentFrame): GhostNode<N, TPose> => {
     const framed = composes && definesFrame(r.node);
     const frame = !composes ? null
       : !framed ? parentFrame
@@ -166,12 +166,14 @@ function ghostMaker<TData, TLayer extends string, TPose>(scene: Scene<TData, TLa
     return {
       node: 'data' in r || r.hidden !== undefined ? shownAsRemoved(r as RemovedNode<unknown, { data?: unknown }>) as N : r.node,
       pose,
+      localPose,
+      dependencyChildren: r.children.map((child) => child.id),
       alpha: alpha === 1 ? undefined : alpha,
       ...(r.path ? { path: r.path, pathPose: r.pose } : {}),
       children: r.children.length === 0 ? NONE : r.children.map((c) => {
         const unscrolled = framed ? pose : parentUnscrolled;
         const childFrame = c.node.scrollWithParent === false ? unscrolled : frame;
-        return ghostOf(c, childFrame !== null ? compose(childFrame, c.pose) : c.pose, frame, fade, unscrolled);
+        return ghostOf(c, childFrame !== null ? compose(childFrame, c.pose) : c.pose, c.pose, frame, fade, unscrolled);
       }),
     };
   };
@@ -240,7 +242,7 @@ export function useDepartureGhostLayer<TData, TLayer extends string, TPose>(args
           const last = batches.at(-1);
           const batch = last !== undefined && last.levels.at(-1)?.container === levels.at(-1)?.container ? last : { levels, roots: [] };
           if (batch !== last) batches.push(batch);
-          batch.roots.push(ghostOf(removal, frame !== null ? compose(frame, pose) : pose, frame, together ? 1 : clamp01(alpha)));
+          batch.roots.push(ghostOf(removal, frame !== null ? compose(frame, pose) : pose, pose, frame, together ? 1 : clamp01(alpha)));
         }
         const ctx = sceneGhostCtx(sc, slot, { data, view, dpr: dims.dpr }, (root) => above.get(root.id) ?? NONE, (viewId, id) => {
           for (const { removal } of leaving) {

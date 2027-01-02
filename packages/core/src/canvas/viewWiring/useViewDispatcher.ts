@@ -1,12 +1,11 @@
 /** A `<CanvasView>`'s own dispatcher, and what the view reads off it. */
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import type { View } from 'core/viewport/view';
 import { createDispatcher, type SelectionApi } from '@weasel-js/routing';
 import {
   createGestureSource,
   createDispatcherPreviewSources,
 } from '../SceneCanvas/dispatcherGestureBounds';
-import { previewDataLifetime, trackPreviewData } from '../previews/previewData';
 import type { Scene } from 'core/scene/types';
 import type { ViewRuleInputs } from '../subviews/viewInputs';
 
@@ -20,19 +19,7 @@ export function useViewDispatcher(
   selectionNow: () => SelectionApi, camera: () => View, getMultiActive: () => boolean,
   scene?: Scene<unknown, string, unknown>,
 ) {
-  const owner = useMemo(() => ({ scene, dispatcher: createDispatcher() }), [scene]);
-  const { dispatcher } = owner;
-  useEffect(() => {
-    if (!owner.scene) return;
-    const scene = owner.scene;
-    const keepTracked = previewDataLifetime(scene);
-    const stop = dispatcher.subscribe(() => {
-      const handles = dispatcher.inFlight();
-      keepTracked(handles.values());
-      for (const handle of handles.values()) trackPreviewData(scene, handle);
-    });
-    return () => { stop(); keepTracked([]); };
-  }, [dispatcher, owner]);
+  const dispatcher = useMemo(() => ({ scene, dispatcher: createDispatcher() }), [scene]).dispatcher;
 
   const own = useMemo(() => ({
     gestureSource: createGestureSource(() => dispatcher),

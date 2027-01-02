@@ -76,9 +76,9 @@ describe('a copy whose data holds its geometry', () => {
     const a = t.mark(box(3, 4));
     t.select(a);
     const handle = t.clone(20, 5, false);
-    const shown = handle.previewData!(a);
+    const shown = handle.previewData!(a)?.value;
     expect(t.pathAt(shown)).toEqual({ x: 23, y: 9 });
-    expect(handle.previewData!(a)).toBe(shown);
+    expect(handle.previewData!(a)?.value).toBe(shown);
   });
 });
 

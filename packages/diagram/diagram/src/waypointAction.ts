@@ -198,7 +198,9 @@ export function createRouteEditAction<TPose>(opts: RouteEditOptions<TPose>): Act
           previewPose: (id) => (id === p.edgeId ? proposal()?.now.participant.pose ?? null : null),
           previewData: (id) => {
             const next = id === p.edgeId ? proposal() : null;
-            return next === null ? undefined : routedData(next.now.participant.node.data, next.now.trait, next.waypoints);
+            if (next === null) return undefined;
+            const base = next.now.participant.node.data;
+            return { base, value: routedData(base, next.now.trait, next.waypoints) };
           },
           onEnd(endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
             open = false;

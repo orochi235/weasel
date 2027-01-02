@@ -1,4 +1,4 @@
-import type { ActionDeps, ProposedNode, ResizeAnchor } from '@weasel-js/routing';
+import type { ActionDeps, PreviewData, ProposedNode, ResizeAnchor } from '@weasel-js/routing';
 import type { Op } from 'core/ops/types';
 import { quantizedHeldPreview, type QuantizePreviewScene } from 'core/scene/poseWrites/outputGrid';
 import type { NodeId } from 'core/scene/types';
@@ -98,12 +98,13 @@ export function createTransformCommit(deps: ActionDeps): ((ops: Op[], label: str
  *  the pose overrides as the commit leaves them. */
 interface FollowersPreview {
   others: ReadonlyMap<string, TransformPreviewNode>;
+  data: ReadonlyMap<string, PreviewData>;
   adds: readonly ProposedNode[];
   removes: ReadonlySet<string>;
   poses?: ReadonlyMap<NodeId, unknown>;
 }
 
-const NOTHING_FOLLOWS: FollowersPreview = { others: new Map(), adds: [], removes: new Set() };
+const NOTHING_FOLLOWS: FollowersPreview = { others: new Map(), data: new Map(), adds: [], removes: new Set() };
 
 const isRemoval = (node: TransformPreviewNode | TransformPreviewRemoval | ProposedNode): node is TransformPreviewRemoval =>
   'remove' in node && node.remove === true;
@@ -112,13 +113,14 @@ const isRemoval = (node: TransformPreviewNode | TransformPreviewRemoval | Propos
 function previewFollowers(
   followers: readonly TransformFollower[],
   frame: ReadonlyMap<NodeId, unknown>,
-  storedPose: (id: string) => { pose: unknown } | undefined,
+  storedNode: (id: string) => { pose: unknown; data?: unknown } | undefined,
 ): FollowersPreview {
   const out = new Map<string, TransformPreviewNode>();
   const adds: ProposedNode[] = [];
   const removes = new Set<string>();
   let posed: Map<NodeId, unknown> | undefined;
   const data = new Map<string, unknown>();
+  const proposals = new Map<string, PreviewData>();
   for (const follower of followers) {
     const more = follower.preview(posed ?? frame, data);
     if (more.length === 0) continue;
@@ -131,11 +133,12 @@ function previewFollowers(
         removes.add(node.id);
         out.delete(node.id);
         data.delete(node.id);
+        proposals.delete(node.id);
         if ((posed ?? frame).has(id)) (posed ??= new Map(frame)).delete(id);
         for (let i = adds.length - 1; i >= 0; i--) if (adds[i]!.id === node.id) adds.splice(i, 1);
         continue;
       }
-      const stored = storedPose(node.id);
+      const stored = storedNode(node.id);
       if ('layer' in node && stored === undefined) {
         adds.push(node);
         continue;
@@ -148,7 +151,10 @@ function previewFollowers(
         ...(pose !== undefined ? { pose } : {}),
         ...(nodeData !== undefined ? { data: nodeData } : {}),
       });
-      if (node.data !== undefined) data.set(node.id, node.data);
+      if (node.data !== undefined) {
+        data.set(node.id, node.data);
+        proposals.set(node.id, { base: stored?.data, value: node.data });
+      }
       if (node.pose === undefined) continue;
       // A pose for a node the frame or an earlier follower poses pins it, its stored one included.
       const current = posed ?? frame;
@@ -157,7 +163,7 @@ function previewFollowers(
       }
     }
   }
-  return { others: out, adds, removes, poses: posed ?? frame };
+  return { others: out, data: proposals, adds, removes, poses: posed ?? frame };
 }
 
 /** The preview half of a whole-node transform drag: its own previews, and
@@ -175,7 +181,7 @@ export interface TransformPreview {
   previewIds(): Iterable<string>;
   /** The handle's `previewData`: what the grid rule and followers preview for `id`, `null` included, or `undefined` where none
    *  previews its data. */
-  previewData(id: string): unknown;
+  previewData(id: string): PreviewData | undefined;
   /** The handle's `previewAdds`: the nodes the followers would add. */
   previewAdds(): readonly ProposedNode[];
   /** The handle's `previewRemoves`: the nodes the followers would delete. */
@@ -201,7 +207,7 @@ export function createTransformPreview(
   let seen: ReadonlyMap<NodeId, unknown> | null = null;
   let following = NOTHING_FOLLOWS;
   let posed: ReadonlyMap<NodeId, unknown> = new Map();
-  const gridData = new Map<NodeId, unknown>();
+  const gridData = new Map<NodeId, PreviewData | undefined>();
   const read = (): FollowersPreview => {
     const now = previews();
     // The close empties the frame in place, keeping its identity: an empty frame is a closed one, whatever is memoized.
@@ -248,15 +254,16 @@ export function createTransformPreview(
       return more.size === 0 ? own.keys() : [...own.keys(), ...[...more.keys()].filter((id) => !own.has(id as NodeId))];
     },
     previewData: (id) => {
-      const { others, removes } = read();
+      const { data, removes } = read();
       if (removes.has(id)) return undefined;
-      const data = others.get(id)?.data;
-      if (data !== undefined) return data;
+      const proposal = data.get(id);
+      if (proposal) return proposal;
       const nid = id as NodeId;
       if (!scene.quantize?.stored || !seen?.has(nid)) return undefined;
       if (!gridData.has(nid)) {
+        const base = scene.get(nid)?.data;
         const next = quantizedHeldPreview(scene, nid, posed.get(nid), anchor);
-        gridData.set(nid, next && next.data !== scene.get(nid)?.data ? next.data : undefined);
+        gridData.set(nid, next && next.data !== base ? { base, value: next.data } : undefined);
       }
       return gridData.get(nid);
     },

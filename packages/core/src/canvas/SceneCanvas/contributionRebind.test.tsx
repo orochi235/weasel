@@ -165,3 +165,22 @@ describe('contribution roles rebind to their host', () => {
     expect(rec.live).toEqual([]);
   });
 });
+
+it('installs shared callbacks once for each entry and role', () => {
+  const releases = [vi.fn(), vi.fn(), vi.fn()];
+  let next = 0;
+  const subscribe = vi.fn(() => releases[next++]!);
+  const a = { id: 'a', watch: subscribe, attach: subscribe, eligibility: { always: true } } satisfies SurfaceContribution;
+  const b = { id: 'b', attach: subscribe, eligibility: a.eligibility };
+  const api = fakeApi('A');
+  const tree = (entries: readonly SurfaceContribution[]) => (
+    <DepRegistryProvider><Roles entries={entries} api={api} /></DepRegistryProvider>
+  );
+  const view = render(tree([a, b]));
+  expect(subscribe).toHaveBeenCalledTimes(3);
+  view.rerender(tree([{ ...a }]));
+  expect(subscribe).toHaveBeenCalledTimes(3);
+  expect(releases.map((release) => release.mock.calls.length)).toEqual([0, 0, 1]);
+  view.unmount();
+  expect(releases.map((release) => release.mock.calls.length)).toEqual([1, 1, 1]);
+});

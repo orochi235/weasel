@@ -93,8 +93,8 @@ describe('whole-node transforms finish through the transformFollowers dep', () =
       expect(handle.previewPose).toBeUndefined();
       expect(scene.overrides.read(a)?.pose).toEqual(box(100, 0));
       expect(scene.overrides.read(b)?.pose).toEqual(box(50, 50));
-      expect(handle.previewData!(b)).toEqual({ followed: 'preview' });
-      expect(handle.previewData!(a)).toBeUndefined();
+      expect(handle.previewData!(b)?.value).toEqual({ followed: 'preview' });
+      expect(handle.previewData!(a)?.value).toBeUndefined();
     });
   });
 
@@ -107,7 +107,7 @@ describe('whole-node transforms finish through the transformFollowers dep', () =
     drag({ ...deps, transformFollowers: [keep] } as unknown as ActionDeps, (handle) => {
       expect([...handle.previewIds!()!]).toEqual([a, b]);
       expect(scene.overrides.read(b)).toBeUndefined();
-      expect(handle.previewData!(b)).toEqual({ kept: true });
+      expect(handle.previewData!(b)?.value).toEqual({ kept: true });
     });
   });
 
