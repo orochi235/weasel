@@ -124,8 +124,8 @@ export function createTreeEdits<TData, TLayer extends string, TPose>(
   function addPayload(spec: AddNodeSpec<TData, TLayer, TPose>) {
     const id = spec.id ?? env.generateId();
     if (nodes.has(id)) throw new SceneMembershipError(`Scene: id collision on "${id}"`);
-    refusePageMembership('add', nodes, id, spec.parent ?? null, spec);
     const misfit = validatePlacement(ruleReads, id, spec);
+    if (isPageStructure(spec)) refusePageMembership('add', nodes, id, spec.parent ?? null, spec);
     if (!isPageStructure(spec)) refuseLayer(spec.layer, 'add to');
     const parent = spec.parent ?? null;
     if (parent !== null) {
@@ -200,7 +200,7 @@ export function createTreeEdits<TData, TLayer extends string, TPose>(
     move(id, parent, index) {
       const node = requireNode(id);
       refuse(id, 'move');
-      if (node.parent !== parent) refusePageMembership('move', nodes, id, parent, node);
+      if (node.parent !== parent && isPageStructure(node)) refusePageMembership('move', nodes, id, parent, node);
       if (parent !== null) {
         refuse(parent, 'move nodes into');
         switch (parentMisfit(ruleReads, id, node.layer, parent)) {
