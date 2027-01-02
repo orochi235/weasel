@@ -235,3 +235,16 @@ describe('sweepVocabulary, a vocabulary that skips every name the sweep makes up
     expect(sweep({ key: 'other', value: 'x' })).toEqual(['The stray key other = "x" is one the vocabulary does not report.']);
   });
 });
+
+it('sweeps bigint and cyclic samples', () => {
+  const cyclic: { self?: unknown } = {};
+  cyclic.self = cyclic;
+  expect(sweepCoverage({
+    base: {} as { value?: unknown }, table: { value: 'kept' }, samples: { value: { changes: [2n, cyclic] } },
+    write: ({ value }) => ({ out: value === cyclic ? 'cyclic' : String(value), warnings: [] }),
+  })).toEqual([]);
+  expect(sweepCoverage({
+    base: {} as { value?: bigint }, table: { value: 'kept' }, samples: { value: { changes: [2n] } },
+    write: () => ({ out: null, warnings: [] }),
+  })[0]).toBe('value = 2n is lost without a word.');
+});

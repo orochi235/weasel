@@ -31,7 +31,14 @@ export interface Swept {
 /** Every member of a string union, checked to leave none out and name no other. */
 export const membersOf = <U extends string>(members: Readonly<Record<U, true>>): U[] => Object.keys(members) as U[];
 
-const show = (value: unknown): string => JSON.stringify(value) ?? String(value);
+function show(value: unknown): string {
+  if (typeof value === 'bigint') return `${value}n`;
+  try {
+    return JSON.stringify(value) ?? String(value);
+  } catch {
+    return '[unserializable value]';
+  }
+}
 
 /** The warnings of `now` that `before` did not give, as many times over as `now` gives each more often. */
 function added(now: readonly string[], before: readonly string[]): string[] {
