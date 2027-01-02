@@ -1,6 +1,26 @@
+import type { View } from 'core/viewport/view';
+import type { WorldFrame } from 'core/scene/posing/composeFrame';
+import type { DrawnParts } from 'core/scene/nodeFields/drawnParts';
+import type { ChainEntry } from './sceneTreePaint';
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { LodPick } from '../lod/lodState';
 import { fadeShares, startAlpha } from '../lod/fade';
+
+export interface FadeNode<TNode, TPose> {
+  id: string;
+  node: TNode;
+  pose: TPose;
+  drawn: TPose;
+  view: View;
+  clips: readonly ChainEntry[];
+  frame: WorldFrame<TPose> | null;
+  copied: boolean;
+  outgoing: boolean;
+  inherited: number | null | undefined;
+  pickId: number | undefined;
+  own: DrawnParts;
+  bucket: DrawCommand[] | undefined;
+}
 
 type Enqueue = { push(step: () => void): number };
 

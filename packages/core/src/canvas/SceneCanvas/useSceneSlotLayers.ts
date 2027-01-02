@@ -53,7 +53,7 @@ export function useSceneSlotLayers<TData, TLayer extends string, TPose>(args: {
   /** Absent when the slot is empty or carries no `drawOne`; a pre-built layer is the whole slot. */
   layers: SceneSlotLayers | undefined;
 } {
-  const { slot, scene, adapter, alphaFor, paintOverrides, boundsOf, previewIds, lodState } = args;
+  const { slot, scene, adapter, alphaFor, paintOverrides, boundsOf, previewIds, previewChanges, lodState } = args;
   const tiles = useTilesByContent(args.tiles);
 
   const own = slot && !isCustomEntry(slot) ? slot as SceneSlotConfig<Node<TData, TLayer, TPose>, TPose> : null;
@@ -72,7 +72,7 @@ export function useSceneSlotLayers<TData, TLayer extends string, TPose>(args: {
   );
   useTiledAlphas(scene, alphaFor, args.redrawOn, tileSources?.repaint);
   useEffect(() => {
-    if (!tileSources || !args.previewChanges) return;
+    if (!tileSources || !previewChanges) return;
     let previous = new Set<string>();
     const update = () => {
       const current = new Set(previewIds() ?? []);
@@ -81,13 +81,13 @@ export function useSceneSlotLayers<TData, TLayer extends string, TPose>(args: {
       previous = current;
       if (changed.length > 0) tileSources.repaint(changed);
     };
-    const unsubscribe = args.previewChanges(update);
+    const unsubscribe = previewChanges(update);
     update();
     return () => {
       unsubscribe();
       if (previous.size > 0) tileSources.repaint(previous);
     };
-  }, [args.previewChanges, previewIds, tileSources]);
+  }, [previewChanges, previewIds, tileSources]);
 
   const config = useMemo<BuiltSceneSlot<TData, TLayer, TPose>>(() => {
     if (!slot || isCustomEntry(slot)) return slot;
