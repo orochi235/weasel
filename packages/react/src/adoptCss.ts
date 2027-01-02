@@ -1,3 +1,5 @@
+import { trackElement } from './elementRoots';
+
 /** Where an element's styles come from. */
 export type StyleRoot = Document | ShadowRoot;
 
@@ -119,6 +121,15 @@ export function adoptCssOnce(el: Element, css: string): void {
   if (rules.get(css)?.inPlace()) return;
   // Recorded only once placed, so a root that could not take it yet is tried again.
   rules.set(css, placeCss(root, css));
+}
+
+/** Install fixed rules on attach and follow the element's style root until released. */
+export function followElementCss(el: Element, ...rules: readonly string[]): () => void {
+  const tracker = trackElement(() => el, () => {
+    for (const rule of rules) adoptCssOnce(el, rule);
+  });
+  tracker.sync();
+  return tracker.stop;
 }
 
 /** Test seam: forgets which roots hold which rules. */

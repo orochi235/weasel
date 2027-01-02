@@ -6,7 +6,8 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import { __resetAdoptedCss } from '@weasel-js/react/test-seams';
-import { SURFACE_RULE, SurfaceCanvas, adoptSurfaceRule } from './SurfaceCanvas';
+import { adoptCssOnce } from '@weasel-js/react';
+import { SURFACE_RULE, SurfaceCanvas } from './SurfaceCanvas';
 
 type StyleRoot = Document | ShadowRoot;
 
@@ -55,6 +56,28 @@ describe('<SurfaceCanvas>', () => {
     expect(holdsRule(document)).toBe(1);
   });
 
+  it.each(['iframe', 'shadow'])('brings its rule to a new %s without a React commit', async (destination) => {
+    const host = document.createElement('div');
+    const iframe = document.createElement('iframe');
+    const shell = document.createElement('div');
+    document.body.append(host, iframe, shell);
+    const shadow = shell.attachShadow({ mode: 'open' });
+    const target = destination === 'iframe' ? iframe.contentDocument!.body : shadow;
+    const root = destination === 'iframe' ? iframe.contentDocument! : shadow;
+    const { unmount } = render(<SurfaceCanvas width={30} height={20} input />, { container: host });
+    try {
+      expect(holdsRule(root)).toBe(0);
+      target.append(host);
+      await vi.waitFor(() => expect(holdsRule(root)).toBe(1));
+      expect(rulesIn(root).join(' ')).toContain('touch-action: none');
+    } finally {
+      unmount();
+      host.remove();
+      iframe.remove();
+      shell.remove();
+    }
+  });
+
   it('hands the canvas to a forwarded ref', () => {
     let seen: HTMLCanvasElement | null = null;
     const { container } = render(<SurfaceCanvas width={1} height={1} ref={(el) => { seen = el; }} />);
@@ -71,15 +94,15 @@ describe('<SurfaceCanvas>', () => {
   });
 });
 
-describe('adoptSurfaceRule', () => {
+describe('surface rule roots', () => {
   it('gives a shadow root a rule of its own', () => {
     const host = document.createElement('div');
     document.body.appendChild(host);
     const shadow = host.attachShadow({ mode: 'open' });
     const canvas = document.createElement('canvas');
     shadow.appendChild(canvas);
-    adoptSurfaceRule(canvas);
-    adoptSurfaceRule(canvas);
+    adoptCssOnce(canvas, SURFACE_RULE);
+    adoptCssOnce(canvas, SURFACE_RULE);
     expect(holdsRule(shadow)).toBe(1);
     expect(holdsRule(document)).toBe(0);
     host.remove();
@@ -89,7 +112,7 @@ describe('adoptSurfaceRule', () => {
     const other = document.implementation.createHTMLDocument('popout');
     const canvas = other.createElement('canvas');
     other.body.appendChild(canvas);
-    adoptSurfaceRule(canvas);
+    adoptCssOnce(canvas, SURFACE_RULE);
     expect(holdsRule(other)).toBe(1);
   });
 });
