@@ -114,7 +114,7 @@ function SceneCanvasInner<TData, TLayer extends string, TPose>(
     enteredGroup: picking.enteredGroup, alphaFor: props.alphaFor, paintOverrides: props.animator, boundsOf, planeOfNode,
     previewIds: previewIdsExtra, dispatcher, snapReadout: props.snap?.readout !== false, snapReadoutStyle: props.snap?.readoutStyle, pathEditState,
     slops: debug !== undefined && debug !== false && debug.slops === true,
-    boundsIncludeStroke: props.geometry?.boundsIncludeStroke ?? true, selectTool: selectToolOpts, selectionChrome: enabled.selectionChrome, lodState: picking.lodState, tiles: props.tiles as Readonly<Record<string, TileOptions>> | undefined, redrawOn: props.redrawOn,
+    boundsIncludeStroke: props.geometry?.boundsIncludeStroke ?? true, selectTool: selectToolOpts, selectionChrome: enabled.selectionChrome, lodState: picking.lodState, tiles: props.worker ? undefined : props.tiles as Readonly<Record<string, TileOptions>> | undefined, redrawOn: props.redrawOn,
   });
   const workerSurface = useSceneWorkerSurface(props, scene as Scene<unknown, string, unknown>, previewIdsExtra, layered.sceneSlot, workerLodRef, selection, canvasApiRef);
   const redrawOn = useSceneRedrawSources({ props, scene, heldModifiers, departures: layered.departures });
