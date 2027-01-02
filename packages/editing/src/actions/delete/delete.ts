@@ -104,9 +104,11 @@ export function deleteEnabled(deps?: ActionDeps): true | ActionDisabledReason {
 
 /** Delete's own `enabled`: {@link deleteEnabled}, standing aside while the key addresses the anchors of an open
  *  path, even where their delete is refused. Cut does not share this gate. */
-function keyDeleteEnabled(deps: ActionDeps | undefined, opts: DeleteActionOptions): true | ActionDisabledReason {
+function keyDeleteEnabled(deps?: ActionDeps, opts: DeleteActionOptions = {}): true | ActionDisabledReason {
   return unlessAnchorsAddressed(deps, () => deleteCommitEnabled(deps, opts));
 }
+
+const defaultEnabled = (deps?: ActionDeps): true | ActionDisabledReason => keyDeleteEnabled(deps);
 
 export function deleteCommitEnabled(deps: ActionDeps | undefined, opts: DeleteActionOptions): true | ActionDisabledReason {
   const enabled = deleteEnabled(deps);
@@ -133,6 +135,7 @@ export function commitDeleteToScene(ids: readonly NodeId[], deps: ActionDeps, la
 /** Delete on Delete and Backspace: hands the operands to `commit`. */
 export function createDeleteAction(opts: DeleteActionOptions = {}): Action & { requires: string[] } {
   const commit = opts.commit ?? commitDeleteToScene;
+  const enabled: typeof deleteEnabled = opts.canCommit ? (deps) => keyDeleteEnabled(deps, opts) : defaultEnabled;
   return {
     id: 'delete',
     label: 'Delete',
@@ -157,11 +160,11 @@ export function createDeleteAction(opts: DeleteActionOptions = {}): Action & { r
       run: (deps) => {
         if (!deps.operands || !deps.scene) return;
         const ids = deps.operands.get();
-        if (ids.length === 0 || keyDeleteEnabled(deps, opts) !== true) return;
+        if (ids.length === 0 || enabled(deps) !== true) return;
         commit(ids, deps);
       },
     },
-    enabled: (deps) => keyDeleteEnabled(deps, opts),
+    enabled,
   };
 }
 
