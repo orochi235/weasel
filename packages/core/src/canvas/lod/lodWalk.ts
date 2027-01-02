@@ -32,7 +32,8 @@ export interface LodOptions {
    *  content, and are left out: their children are walked at every size, each at its own rung. */
   collapseBelowPx?: number;
   /** How long every change of rung takes in this view, in milliseconds, over each ladder's own `fadeMs`, and kept under
-   *  `prefers-reduced-motion`. 0 changes each within a frame. Absent, each ladder says for itself. */
+   *  `prefers-reduced-motion`. 0 changes each within a frame. Absent, each ladder says for itself.
+   *  Changing a positive duration preserves the current progress and applies the new rate to the rest. */
   fadeMs?: number;
 }
 
@@ -186,7 +187,7 @@ function fadeNow(held: LodFade | undefined, before: LodPick | undefined, pick: L
     const turning = fade !== undefined && samePick(fade.from, pick);
     const back = turning ? Math.max(0, ms - (now - fade!.since)) : 0;
     // What was on top stays there: the old drawing is now the one the change came from.
-    fade = { from: before, since: now - back, ...(turning && !fade!.oldOnTop ? { oldOnTop: true } : {}) };
+    fade = { from: before, since: now - back, duration: ms, ...(turning && !fade!.oldOnTop ? { oldOnTop: true } : {}) };
   }
   return fade !== undefined && now - fade.since < ms ? fade : null;
 }
@@ -256,7 +257,12 @@ export function createLodWalk<TNode extends LadderNode, TPose>(args: {
       const i = Number.isNaN(world) || world === Infinity ? r.picks.length - 1 : rungIndexAt(r.from, size, prev, r.h);
       const wanted = r.picks[i]!;
       const ms = clock && rec?.recordFade ? msOf(r) : 0;
-      const held = ms > 0 ? rec?.fadeOf?.(node.id) : undefined;
+      let held = ms > 0 ? rec?.fadeOf?.(node.id) : undefined;
+      if (held?.duration !== undefined && held.duration !== ms) {
+        const now = clock!.now;
+        const elapsed = Math.max(0, now - held.since);
+        held = { ...held, since: now - elapsed / held.duration * ms, duration: ms };
+      }
       const active = held && clock!.now - held.since < ms ? held : undefined;
       // A third rung waits its turn so the visible pair never jumps.
       const pick = active && before && !samePick(active.from, wanted) ? before : wanted;

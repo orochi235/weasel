@@ -19,6 +19,8 @@ export interface LodPick {
 export interface LodFade {
   readonly from: LodPick;
   readonly since: number;
+  /** Duration used to measure progress from `since`. */
+  readonly duration?: number;
   readonly oldOnTop?: boolean;
   /** How far along the walk that recorded it drew it, from 0 to 1: what a walk drawing that frame again draws. */
   readonly t?: number;
