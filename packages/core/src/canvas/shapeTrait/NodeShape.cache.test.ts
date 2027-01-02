@@ -299,7 +299,7 @@ it.each(['operand', 'clip'] as const)('refreshes a Boolean %s when its painterâ€
   }
 });
 it('keeps path poses and unsupported poses in separate painter categories', () => {
-  const path = { kind: 'path', commands: new Uint8Array([PATH_M, PATH_L, PATH_L, PATH_Z]), coords: new Float32Array([0, 0, 4, 0, 4, 4]) };
+  const path = { kind: 'polygon', commands: new Uint8Array([PATH_M, PATH_L, PATH_L, PATH_Z]), coords: new Float32Array([0, 0, 4, 0, 4, 4]) };
   const other = { z: 0 };
   for (const [first, second] of [[path, other], [other, path]]) {
     const node = makeNode({}, POSE) as Node<unknown, string, unknown>;

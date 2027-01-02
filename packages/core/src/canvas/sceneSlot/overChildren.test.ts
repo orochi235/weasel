@@ -4,7 +4,6 @@ import { buildSceneTree, type HierarchicalAdapter } from './buildSceneTree';
 import { defaultDrawOne } from '../nodeDraw/defaultDrawOne';
 import { isOverChildren, overChildren, splitOverChildren } from './overChildren';
 import { buildSceneLayer } from './buildSceneLayer';
-import { buildSceneLayer } from './buildSceneLayer';
 import { wrapNodeOutput } from './wrapNodeOutput';
 import type { View } from 'core/viewport/view';
 import type { Node, RectPose } from 'core/scene/types';
