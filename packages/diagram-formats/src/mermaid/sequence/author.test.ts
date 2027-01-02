@@ -10,7 +10,7 @@ import { writeMermaidSequence } from './write';
 const EMPTY: SequenceData = { participants: [], steps: [] };
 const top = (index: number) => ({ parent: null, index });
 
-/** `data` with its steps' and boxes' ids renumbered in document order, as the reader mints them. */
+/** `data` with its steps', sections' and boxes' ids renumbered in document order, as the reader mints them. */
 function renumbered(data: SequenceData): SequenceData {
   const counts = { m: 0, n: 0, f: 0 };
   const walk = (steps: readonly SeqStep[]): SeqStep[] => steps.map((s) => {
@@ -18,7 +18,7 @@ function renumbered(data: SequenceData): SequenceData {
     if (s.kind === 'note') return { ...s, id: `n${++counts.n}` };
     if (s.kind !== 'fragment') return s;
     const id = `f${++counts.f}`;
-    return { ...s, id, sections: s.sections.map((sec) => ({ ...sec, steps: walk(sec.steps) })) };
+    return { ...s, id, sections: s.sections.map((sec, i) => ({ ...sec, id: String(i), steps: walk(sec.steps) })) };
   });
   return { ...data, steps: walk(data.steps), ...(data.boxes ? { boxes: data.boxes.map((b, i) => ({ ...b, id: `b${i + 1}` })) } : {}) };
 }
