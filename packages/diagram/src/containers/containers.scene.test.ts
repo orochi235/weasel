@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import { commitOps, copyOps, createScene, unionOfChildren, scenePoseFrame, loadScene, type ActionDeps, type InvocationCtx, type NodeId, type OngoingHandle, type OngoingInvoker, type RectPose, IDENTITY_POSE_COMPOSITION, type PoseComposition } from '@weasel-js/core';
+import { commitOps, copyOps, createScene, targetTransformOf, localToWorld, unionOfChildren, scenePoseFrame, loadScene, type ActionDeps, type InvocationCtx, type NodeId, type OngoingHandle, type OngoingInvoker, type RectPose, IDENTITY_POSE_COMPOSITION, type PoseComposition } from '@weasel-js/core';
 import type { Vec2 } from '@weasel-js/core/math';
 import { EDGE_DERIVE_PATH, withDiagramRegistry } from '../edge';
 import type { DiagramEdge } from '../edgeTrait';
@@ -203,6 +203,27 @@ describe('containers in a scene', () => {
     releaseMembers(scene as never, copy!);
     expect(scene.get(title)).toBeUndefined();
     expect(scene.get(titleIdOf(original) as NodeId)).toBeDefined();
+  });
+
+  it.each([
+    ['container', 0], ['container', Math.PI / 2], ['pool', 0], ['pool', Math.PI / 2],
+  ] as const)('keeps the %s header title fixed and editable at rotation %s', (stencilId, rotation) => {
+    const scene = makeScene();
+    const root = build(scene, stencilId, { x: 0, y: 0, width: 480, height: 240, rotation });
+    const region = (stencilId === 'pool' ? lanesOf(scene as never, root)[0]! : root) as NodeId;
+    const title = titleIdOf(region) as NodeId;
+    const frame = scenePoseFrame(scene as never);
+    const before = frame.world(title) as RectPose;
+    scene.scroll.set(region, { x: 11, y: 20 });
+    expect(frame.world(title)).toEqual(before);
+    const at = localToWorld(targetTransformOf(before), before.width / 2, before.height / 2);
+    const deps = { scene, nodeAtPoint: () => region } as unknown as ActionDeps;
+    const edits: string[] = [];
+    const action = createEditContainerTitleAction((id) => { edits.push(id); });
+    expect(action.enabled?.(deps, at)).toBe(true);
+    if (action.invoker?.timing !== 'immediate') throw new Error('expected an immediate invoker');
+    action.invoker.run(deps, { world: at });
+    expect(edits).toEqual([region]);
   });
 
   it('declines a release when the destination layout refuses its arrivals', () => {

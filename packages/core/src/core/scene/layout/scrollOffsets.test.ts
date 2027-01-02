@@ -4,6 +4,9 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import { createScene } from '../scene';
+import { sceneToAdapter } from '../../../canvas/sceneAdapter/sceneAdapter';
+import { buildSceneTree } from '../../../canvas/sceneSlot/buildSceneTree';
+import { adapterPickSource } from '../../../canvas/picking/adapterPickSource';
 import {
   RECT_POSE_COMPOSITION,
   RIGID_POSE_COMPOSITION,
@@ -50,6 +53,30 @@ describe('createScrollOffsets', () => {
     expect(heard).toHaveBeenCalledTimes(2);
     expect(store.getGeneration()).toBe(2);
   });
+});
+
+it.each([0, Math.PI / 2])('draws and picks a fixed child in its unscrolled frame at rotation %s', (rotation) => {
+  const scene = sceneWith();
+  const parent = scene.add({ kind: 'mark', layer: 'main', pose: box(20, 30, 100, 80, rotation), data: {} });
+  const fixed = scene.add({ kind: 'mark', layer: 'main', parent, pose: box(10, 5), data: {}, scrollWithParent: false });
+  const moving = scene.add({ kind: 'mark', layer: 'main', parent, pose: box(20, 30), data: {} });
+  const adapter = sceneToAdapter(scene);
+  const before = adapter.getWorldPose(fixed);
+  const beforeMoving = adapter.getWorldPose(moving);
+  scene.scroll.set(parent, { x: 7, y: 13 });
+  expectSamePose(adapter.getWorldPose(fixed), before);
+  expect(adapter.getWorldPose(moving)).not.toEqual(beforeMoving);
+
+  const drawn = new Map<string, RectPose>();
+  buildSceneTree(adapter, (node, pose) => {
+    drawn.set(node.id, pose);
+    return [];
+  }, { x: 0, y: 0, scale: { x: 1, y: 1 } });
+  expectSamePose(drawn.get(fixed)!, before);
+
+  const pick = adapterPickSource({ ...adapter, getWorldPose: undefined });
+  const candidate = pick.order().find((node) => node.id === fixed)!;
+  expectSamePose(pick.poseOf(candidate)!, before);
 });
 
 describe('scrollRigidPose', () => {

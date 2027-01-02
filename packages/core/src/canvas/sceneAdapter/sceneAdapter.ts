@@ -71,7 +71,7 @@ function scenePoseReads<TData, TLayer extends string, TPose>(scene: Scene<TData,
     getWorldPose: (id: string): TPose => (composes ? composeWorldPose(reads, id, compose) : reads.getPose(id)),
     worldOfStored(id: string, stored: TPose, parent: string | null = reads.getParent(id)): TPose {
       const frame = composes ? frameAtOrAbove(reads, parent) : null;
-      return frame === null ? stored : compose(composeChildFrame(reads, frame, compose), stored);
+      return frame === null ? stored : compose(composeChildFrame(reads, frame, compose, id), stored);
     },
     // Only present when it would do something: the render walk skips the fold
     // entirely when this is absent, which is the absolute-pose path.
@@ -123,7 +123,7 @@ export type SceneCanvasAdapter<TData, TLayer extends string, TPose> =
       /** The frame a container gives its children, scrolled by the scene's
        *  `scroll` offset — see `PoseAdapter.childFrame`. Present only when the
        *  composition can scroll. */
-      childFrame?(id: string, world: TPose): TPose;
+      childFrame?(id: string, world: TPose, child?: string): TPose;
       /** The `pickId` a node's paint carries into an id frame: `scenePickIds`. */
       pickIdOf?(id: string): number;
       /** `Scene.childrenVersion`: moves whenever a child of `id` or the list of them can have changed. */

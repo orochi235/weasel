@@ -10,7 +10,7 @@ export interface ComposingAdapter<TPose> {
   getChildren(parentId: string | null): readonly string[];
   getParent?(id: string): string | null;
   composePose?(parent: TPose, child: TPose): TPose;
-  childFrame?(id: string, world: TPose): TPose;
+  childFrame?(id: string, world: TPose, child?: string): TPose;
 }
 
 /**

@@ -18,7 +18,7 @@ export interface PickAdapter<TPose> extends ComposingAdapter<TPose> {
 }
 
 /** The flags the gates read, off the adapter's own node so its accessors run on it. */
-interface GateFlags { hidden?: boolean; locked?: boolean; consumesChildren?: boolean; layer?: string; page?: unknown; pageRun?: unknown }
+interface GateFlags { scrollWithParent?: false; hidden?: boolean; locked?: boolean; consumesChildren?: boolean; layer?: string; page?: unknown; pageRun?: unknown }
 
 /** Each adapter's candidates, one per node object and ID, so a node's memoized shape outlives a walk. */
 const candidatesOf = createPart((_adapter: object) => new WeakMap<object, Map<string, PickCandidate<unknown>>>());
@@ -104,7 +104,7 @@ export function adapterPickSource<TPose>(
       const nextLocked = new Set<string>();
       const poses = new Map<string, TPose>();
       const seen = new Set<string>();
-      const visit = (parentId: string | null, parent: PickCandidate<TPose> | null, frame: TPose | null, lockedAbove: boolean): void => {
+      const visit = (parentId: string | null, parent: PickCandidate<TPose> | null, frame: TPose | null, lockedAbove: boolean, unscrolled: TPose | null): void => {
         for (const childId of adapter.getChildren(parentId)) {
           // A cycle mid-reparent paints each node once, so the walk takes each once.
           if (seen.has(childId)) continue;
@@ -113,8 +113,9 @@ export function adapterPickSource<TPose>(
           if (raw == null || parts === DRAWS_NOTHING) continue;
           seen.add(childId);
           const local = adapter.getPose(childId);
+          const parentFrame = raw.scrollWithParent === false ? unscrolled : frame;
           const pose = answersWorld ? adapter.getWorldPose!(childId)
-            : compose && frame !== null ? compose(frame, local) : local;
+            : compose && parentFrame !== null ? compose(parentFrame, local) : local;
           poses.set(childId, pose);
           const node = candidateOf(candidates, raw, childId, pose);
           if (parent) next.set(childId, parent);
@@ -124,12 +125,13 @@ export function adapterPickSource<TPose>(
           const at = raw.layer === undefined ? undefined : rank.get(raw.layer);
           (at === undefined ? elsewhere : byLayer[at]).push(node);
           if ((parts & DRAWS_CHILDREN) === 0) continue;
+          const framed = compose && definesFrame(raw as never);
           const childFrame = !compose ? null
-            : definesFrame(raw as never) ? (adapter.childFrame ? adapter.childFrame(childId, pose) : pose) : frame;
-          visit(childId, node, childFrame, isLocked);
+            : framed ? (adapter.childFrame ? adapter.childFrame(childId, pose) : pose) : frame;
+          visit(childId, node, childFrame, isLocked, framed ? pose : unscrolled);
         }
       };
-      visit(null, null, null, false);
+      visit(null, null, null, false, null);
       parents = next;
       locked = nextLocked;
       walkedPoses = poses;
