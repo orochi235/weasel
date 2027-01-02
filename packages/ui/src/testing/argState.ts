@@ -5,12 +5,13 @@ import { useState } from 'react';
  * whenever a control changes it. Unlike forge's `useArgs`, it works wherever the story renders, tests included.
  */
 export function useArgState<T>(arg: T): [T, (next: T) => void] {
-  const [seen, setSeen] = useState(arg);
-  const [value, setValue] = useState(arg);
+  const [seen, setSeen] = useState(() => arg);
+  const [value, setValue] = useState(() => arg);
+  const setArg = (next: T) => setValue(() => next);
   if (!Object.is(seen, arg)) {
-    setSeen(arg);
-    setValue(arg);
-    return [arg, setValue];
+    setSeen(() => arg);
+    setValue(() => arg);
+    return [arg, setArg];
   }
-  return [value, setValue];
+  return [value, setArg];
 }
