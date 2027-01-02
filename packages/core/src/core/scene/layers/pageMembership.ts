@@ -6,12 +6,17 @@ interface PageFields {
   readonly children?: readonly NodeId[];
 }
 
+interface PageMembershipSource {
+  get(id: NodeId): PageFields | undefined;
+  keys(): Iterable<NodeId>;
+}
+
 export function pageIdOfNode(id: string, info: unknown): string {
   return (info as { id?: string }).id ?? id;
 }
 
 function duplicatePage(
-  nodes: ReadonlyMap<NodeId, PageFields>, siblings: readonly NodeId[], id: string, page: unknown,
+  nodes: PageMembershipSource, siblings: readonly NodeId[], id: string, page: unknown,
 ): string | null {
   const key = pageIdOfNode(id, page);
   for (const sibling of siblings) {
@@ -23,7 +28,7 @@ function duplicatePage(
 }
 
 export function pageMembershipFault(
-  nodes: ReadonlyMap<NodeId, PageFields>,
+  nodes: PageMembershipSource,
   id: NodeId,
   parent: NodeId | null,
   fields: PageFields,
@@ -31,8 +36,8 @@ export function pageMembershipFault(
   if (fields.pageRun != null) {
     if (parent !== null) return `page run "${id}" must be a root`;
     if (nodes.get(id)?.pageRun == null) {
-      for (const [other, node] of nodes) {
-        if (other !== id && node.pageRun != null) return `scene already has page run "${other}"`;
+      for (const other of nodes.keys()) {
+        if (other !== id && nodes.get(other)?.pageRun != null) return `scene already has page run "${other}"`;
       }
       const children = fields.children ?? nodes.get(id)?.children ?? [];
       const keys = new Set<string>();
