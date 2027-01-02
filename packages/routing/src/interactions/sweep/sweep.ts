@@ -6,9 +6,10 @@
  * tier outranks it on a tie, and an item running a drag of its own takes the
  * press before it opens. A press either sweeps or drags, never both.
  */
-import { ANY_MODS, type GestureSpec } from '@weasel-js/gestures';
+import { ANY_MODS, type DragSpec, type PointerDownSpec } from '@weasel-js/gestures';
 import { ActionDisabledReason, type Action } from '../actions/action';
-import type { InvocationCtx } from '../actions/invoker';
+import type { WithoutKeyReach } from '../actions/binding';
+import type { BindingOptions, InvocationCtx } from '../actions/invoker';
 import type { ControlDrag } from '../controlDrag/controlDrag';
 import { containsComposed, deepElementAt, flatParentOf } from '../elementAt';
 
@@ -40,6 +41,9 @@ export interface SweepRun<K> {
   live?(): boolean;
 }
 
+type SweepSpec = DragSpec | PointerDownSpec;
+type SweepBinding = SweepSpec | { spec: SweepSpec; opts?: WithoutKeyReach<BindingOptions<Record<string, unknown>>> };
+
 /** What {@link createSweepAction} needs from the surface it sweeps. */
 export interface SweepOptions<K> {
   /** Action id. Default `'sweep'`; a surface with two sweeps names them apart. */
@@ -57,11 +61,11 @@ export interface SweepOptions<K> {
    */
   accepts?(item: SweepItem<K>, ctx: { deps?: InvocationCtx['deps'] }): boolean;
   /**
-   * The input that sweeps. Default {@link SWEEP_SPEC}: a drag under any
+   * The drag or pointer-down binding that starts a sweep. Default {@link SWEEP_SPEC}: a drag under any
    * modifiers, which any drag naming a modifier or a target outranks. A
    * surface that sweeps only with Alt held, or only for a pen, says so here.
    */
-  binding?: NonNullable<Action['defaultBinding']>;
+  binding?: SweepSpec | SweepBinding[];
   /**
    * Start a sweep from `press`, or answer `null` to decline it as the drag
    * opens, when the modifiers, deps and pointer are all known: the drag is
@@ -71,7 +75,7 @@ export interface SweepOptions<K> {
 }
 
 /** A drag under any modifiers: the lowest-ranked drag binding there is. */
-export const SWEEP_SPEC: GestureSpec = {
+export const SWEEP_SPEC: DragSpec = {
   kind: 'drag',
   mods: ANY_MODS,
 };
