@@ -73,8 +73,9 @@ export interface SurfaceContribution extends Contribution {
    */
   attach?: (api: CanvasExtensionApi, deps: ContributionDepReader) => () => void;
   /**
-   * Runs on every frame the surface paints, before the paint — for state the
-   * entry's layers read, advanced once per frame. Hooks run in the order the
+   * Runs before each paint attempt. Attempts that throw or land no pixels have no
+   * `afterPaint`. Both phases receive the same `time` when pixels land. Advance
+   * state by `time` instead of counting calls. Hooks run in the order the
    * surface lists its entries (registered tools, then `ambient` in array
    * order), and one that throws is reported and skipped without stopping the
    * frame.

@@ -29,7 +29,9 @@ export interface FrameLoop {
   /** Run `fn` after every landed paint, with the frame's time. Returns an
    *  unsubscribe. */
   subscribeFrame(fn: (time: number) => void): () => void;
-  /** Run `fn` on every frame just before its paint, with the frame's time.
+  /** Run `fn` before each paint attempt, with the frame's time.
+   *  A landed frame sends that same time to `subscribeFrame`. An attempt that throws
+   *  or lands no pixels sends no after-paint notification. Advance state by time.
    *  Returns an unsubscribe. */
   subscribeBeforePaint(fn: (time: number) => void): () => void;
   /** Run `fn` when the loop leaves suspension, before the frame that follows.

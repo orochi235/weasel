@@ -119,9 +119,10 @@ export interface CanvasExtensionApi {
    */
   subscribeFrame(fn: (time: number) => void): () => void;
   /**
-   * Run `fn` on every frame just before it paints, with the same `time` the
-   * frame's {@link subscribeFrame} subscribers get. For state a frame's layers
-   * read, advanced once per frame. Returns an unsubscribe.
+   * Run `fn` before each paint attempt. If it lands pixels, {@link subscribeFrame}
+   * receives the same `time`. Attempts that throw or land no pixels have no
+   * after-paint notification. Advance state by `time` instead of counting calls.
+   * Returns an unsubscribe.
    */
   subscribeBeforePaint(fn: (time: number) => void): () => void;
   /**
