@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BRINGS, readPackages, tierProblems } from './package-tiers.mjs';
+import { familyProblems, readPackages, tierProblems } from './package-tiers.mjs';
 
 const graph = (entries: [string, string | undefined, string[]][]) =>
   new Map(entries.map(([name, tier, deps]) => [name, { dir: '', tier, deps }]));
@@ -45,23 +45,41 @@ describe('tierProblems', () => {
     expect(tierProblems(effects)).toEqual([]);
   });
 
-  it('holds the preferences engine to the siblings it names, reached directly or not', () => {
-    const named = BRINGS['prefs-schema']!;
-    const withSchema = (extra: [string, string, string[]][], deps: string[]) => tierProblems(graph([
-      ...named.map((n): [string, string, string[]] => [n, 'base', []]), ...extra,
-      ['prefs-schema', 'base', deps], ['core', 'core', ['prefs-schema', ...extra.map(([n]) => n)]],
-    ]));
-    expect(withSchema([], named)).toEqual([]);
-    expect(withSchema([['mid', 'base', ['deep']], ['deep', 'base', []]], [...named, 'mid'])).toEqual([
-      expect.stringMatching(/prefs-schema.*now brings along deep/),
-      expect.stringMatching(/prefs-schema.*now brings along mid/),
-    ]);
-    expect(withSchema([['paint', 'base', []]], named.filter((n) => n !== 'paint'))).toEqual([
-      expect.stringMatching(/prefs-schema.*no longer brings along paint/),
+  it("passes on the repo's own manifests", () => {
+    expect(tierProblems(readPackages())).toEqual([]);
+  });
+});
+
+describe('familyProblems', () => {
+  const packages = (entries: [string, string | undefined, string[]][]) =>
+    new Map(entries.map(([name, family, deps]) => [name, { dir: '', family, tier: 'other', deps }]));
+  const loose: [string, undefined, string[]][] = [['geom', undefined, []], ['store', undefined, ['geom']], ['core', undefined, ['geom']], ['ui', undefined, ['store']]];
+
+  it('holds a package without core to every sibling it reaches, directly or not', () => {
+    const graph = packages([...loose, ['a', 'fam', ['store']]]);
+    expect(familyProblems(graph, { fam: { a: ['geom', 'store'] } })).toEqual([]);
+    expect(familyProblems(graph, { fam: { a: ['store'] } })).toEqual([expect.stringMatching(/^a now brings along geom/)]);
+    expect(familyProblems(graph, { fam: { a: ['geom', 'store', 'ui'] } })).toEqual([expect.stringMatching(/^a no longer brings along ui/)]);
+  });
+
+  it('holds a package that reaches core to what its manifest names', () => {
+    const graph = packages([...loose, ['a', 'fam', ['core', 'ui']]]);
+    expect(familyProblems(graph, { fam: { a: ['core', 'ui'] } })).toEqual([]);
+    expect(familyProblems(graph, { fam: { a: ['core'] } })).toEqual([expect.stringMatching(/^a now brings along ui/)]);
+  });
+
+  it('wants an entry for each package in a family and none for one that is elsewhere', () => {
+    const graph = packages([...loose, ['a', 'fam', []], ['b', 'new', []]]);
+    expect(familyProblems(graph, { fam: { a: [], geom: [] } })).toEqual([
+      expect.stringMatching(/^b is in packages\/new\/ and has no entry/),
+      expect.stringMatching(/lists geom under fam/),
     ]);
   });
 
-  it("passes on the repo's own manifests", () => {
-    expect(tierProblems(readPackages())).toEqual([]);
+  it("passes on the repo's own packages, and finds their families", () => {
+    const own = readPackages();
+    expect(familyProblems(own)).toEqual([]);
+    expect(own.get('prefs-kernel')?.family).toBe('prefs');
+    expect(own.get('core')?.family).toBeUndefined();
   });
 });
