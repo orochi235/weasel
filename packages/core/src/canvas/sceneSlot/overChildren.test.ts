@@ -103,3 +103,7 @@ describe('defaultDrawOne', () => {
     expect(over.map((c) => c.kind)).toEqual(['text']);
   });
 });
+it('keeps empty public split results independent', () => {
+  splitOverChildren([]).over.push(mark('badge'));
+  expect(splitOverChildren([]).over).toEqual([]);
+});
