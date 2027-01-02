@@ -169,12 +169,6 @@ function CanvasInner<TPose>(
     ...hover,
   });
 
-  const readIdsRef = useCanvasHandle(ref, { ...elements, inputElement, paintCanvas: paintInto?.canvas }, frame, {
-    hitTestExtrasIn, clientToWorld: toWorld, requestRedraw, subscribeFrame, subscribeBeforePaint,
-    subscribeResume, registerLayer, isLayerPainted, getView, setView, subscribeView,
-    getPaintedVersion, paintedCursor, cursorSink, getDebug, canvasKey,
-  }, handleWorker);
-
   // Everything the paint, hit-testing and the view registry read that a React
   // render owns. `useLatest` and the insertion effect below publish committed
   // renders only, ahead of every layout effect in the commit, any of which may
@@ -194,7 +188,12 @@ function CanvasInner<TPose>(
     announceControlled();
   });
 
-  useCanvasPaint(paintRef, lease, elements, { ...frame, inputsRef: paintInputsRef, gateRef }, markPainted, { repaint, paintNow, contentPending }, readIdsRef, stackRef);
+  const readIdsRef = useCanvasPaint(paintRef, lease, elements, { ...frame, inputsRef: paintInputsRef, gateRef }, markPainted, { repaint, paintNow, contentPending }, stackRef);
+  useCanvasHandle(ref, { ...elements, inputElement, paintCanvas: paintInto?.canvas }, frame, {
+    hitTestExtrasIn, clientToWorld: toWorld, requestRedraw, subscribeFrame, subscribeBeforePaint,
+    subscribeResume, registerLayer, isLayerPainted, getView, setView, subscribeView,
+    getPaintedVersion, paintedCursor, cursorSink, getDebug, canvasKey,
+  }, readIdsRef, handleWorker);
   useEffect(() => clearSubscribers, [clearSubscribers]);
 
   useToolCursor(cursorSink, tools, canvasRef, style?.cursor, cursorLayerPainted);

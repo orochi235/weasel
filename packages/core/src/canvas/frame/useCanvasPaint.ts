@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useInsertionEffect, useRef } from 'react';
+import { useCallback, useEffect, useInsertionEffect, useLayoutEffect, useRef } from 'react';
 import { useLatest } from '@weasel-js/react';
 import { viewToMat3 } from '@weasel-js/renderer';
 import type { IdReaders } from '../surface/useCanvasHandle';
@@ -101,18 +101,27 @@ export function useCanvasPaint(
   /** The frame loop's: `repaint` for a frame the paint owes itself, and an id read's way to bring the frame up to
    *  date first. */
   loop: Pick<FrameLoop, 'repaint' | 'paintNow' | 'contentPending'>,
-  readIdsRef: { current: IdReaders },
   /** In worker mode, the stack the frame is cut across. */
   stackRef: { readonly current: PaintStack | null } = NO_STACK,
-): void {
+): { readonly current: IdReaders } {
   const { paintTargetRef, ownCanvasRef, paintRectRef, detached, canvasRef } = target;
   const { repaint } = loop;
   const { inputsRef, viewRef, gateRef, helpersRef } = frame;
   const { layerCacheRef, lastFrameRef } = usePaintCache();
   const snapRef = useRef(new ViewSnap());
+  const boundTarget = useRef<HTMLCanvasElement | null>(null);
+  useLayoutEffect(() => {
+    const canvas = detached ? paintTargetRef.current : ownCanvasRef.current;
+    if (canvas === boundTarget.current) return;
+    lastFrameRef.current = null;
+    if (canvas === null) {
+      lease.release();
+      boundTarget.current = null;
+    }
+  });
 
   const paint = useCallback((): boolean => {
-    const c = paintTargetRef.current ?? ownCanvasRef.current;
+    const c = detached ? paintTargetRef.current : ownCanvasRef.current;
     if (!c) return false;
     // A detached canvas renders nothing until its input element is there (`paintInto`); the commit that supplies
     // it asks for a frame, and the surface stays dirty until then.
@@ -133,7 +142,11 @@ export function useCanvasPaint(
     const options = rendererOptions(inputs);
     const renderer = lease.bind(c, { width: w, height: h, dpr: dprIn }, { ...options, tile: rect });
     // No WebGL2 (jsdom), or a context that is lost for now: nothing to paint.
-    if (!renderer) return false;
+    boundTarget.current = c;
+    if (!renderer) {
+      lastFrameRef.current = null;
+      return false;
+    }
 
     const debugFrame = beginDebugFrame(sink, timed, paintLayers, vis ?? NO_LAYER_VISIBILITY, order, { width: w, height: h });
     try {
@@ -200,5 +213,5 @@ export function useCanvasPaint(
     paintRef.current = paint;
   });
 
-  useIdReaders(lastFrameRef, readIdsRef, loop);
+  return useIdReaders(lastFrameRef, loop);
 }

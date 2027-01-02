@@ -74,6 +74,34 @@ describe('<Canvas paintInto> moved to another element', () => {
     expect(camera.current!.getView().x).toBe(10);
   });
 
+  it('clears ID reads and releases the renderer when its target goes away', async () => {
+    const canvas = document.createElement('canvas');
+    const input = document.createElement('div');
+    const ref = createRef<CanvasExtensionApi>();
+    const rect = { x: 1, y: 1, width: 1, height: 1 };
+    const pane = (target: HTMLCanvasElement | null) => (
+      <Canvas ref={ref} width={50} height={40} layers={{ probe: { layer: rectLayer } }}
+        inputElement={input} paintInto={{ canvas: target, x: 0, y: 0 }} />
+    );
+    const { rerender } = render(pane(canvas));
+    await settle();
+    const rec = recorders.get(canvas)!;
+    expect(ref.current!.readIdsSync(rect)).not.toBeNull();
+
+    rerender(pane(null));
+    expect(ref.current!.readIdsSync(rect)).toBeNull();
+    for (const kind of KINDS) expect(live(rec, kind)).toEqual([]);
+    expect(await ref.current!.pickAt(1, 1)).toBeNull();
+
+    rerender(pane(canvas));
+    expect(ref.current!.readIdsSync(rect)).toBeNull();
+    await settle();
+    expect(ref.current!.readIdsSync(rect)).not.toBeNull();
+
+    rerender(pane(document.createElement('canvas')));
+    expect(ref.current!.readIdsSync(rect)).toBeNull();
+  });
+
   it('paints later frames into the new element and frees the old one\'s renderer', async () => {
     const a = document.createElement('canvas');
     const b = document.createElement('canvas');
