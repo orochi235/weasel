@@ -104,17 +104,20 @@ function participantSpecs(out: PartSpecs, data: SequenceData, layout: SequenceLa
     const style = withColors(roleStyle(theme, p.style), p.colors);
     out.line(seqPartId('life', l.id), 'lifeline', l.id, { x: l.x - 1, y: l.y0, width: 2, height: Math.max(l.y1 - l.y0, 0) }, 'M0.5 0V1',
       { paint: { color: style.stroke }, width: 1, dash: LIFELINE_DASH });
-    if (l.destroyed) {
-      const c = SEQ.cross;
-      out.line(seqPartId('destroy', l.id), 'destroy', l.id, { x: l.x - c / 2, y: l.y1 - c / 2, width: c, height: c }, 'M0 0L1 1M1 0L0 1',
-        { paint: { color: style.stroke }, width: 2 });
-      if (l.destroyedBy) out.marks(l.destroyedBy.map((place) => ({ place })));
-    }
   }
   for (const [i, a] of layout.activations.entries()) {
     const p = data.participants.find((q) => q.id === a.participant)!;
     out.body(seqPartId('act', i), 'activation', a.participant, a.box, 'rect', withColors(roleStyle(theme, p.style), p.colors));
     out.marks(a.closer ? [a.opener, a.closer] : [a.opener]);
+  }
+  for (const l of layout.lifelines) {
+    if (!l.destroyed) continue;
+    const p = data.participants.find((q) => q.id === l.id)!;
+    const style = withColors(roleStyle(theme, p.style), p.colors);
+    const c = SEQ.cross;
+    out.line(seqPartId('destroy', l.id), 'destroy', l.id, { x: l.x - c / 2, y: l.y1 - c / 2, width: c, height: c }, 'M0 0L1 1M1 0L0 1',
+      { paint: { color: style.stroke }, width: 2 });
+    if (l.destroyedBy) out.marks(l.destroyedBy.map((place) => ({ place })));
   }
 }
 

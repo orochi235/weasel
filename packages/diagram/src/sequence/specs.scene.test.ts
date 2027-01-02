@@ -32,6 +32,16 @@ describe('sequenceSpecs', () => {
     expect(() => sequenceSpecs(clash, { id: 'seq' })).toThrow('two boxes share the id "box"');
   });
 
+  it('draws a destruction cross above the activation ending there', () => {
+    const parts = sequenceSpecs({
+      participants: [{ id: 'A' }],
+      steps: [{ kind: 'activate', participant: 'A' }, { kind: 'destroy', participant: 'A' }],
+    }, { id: 'seq' });
+    const activation = parts.findIndex((part) => part.id === 'seq/act:0');
+    expect(activation).toBeGreaterThan(-1);
+    expect(parts.findIndex((part) => part.id === 'seq/destroy:A')).toBeGreaterThan(activation);
+  });
+
   it('draws every part of ids that spell another part\'s, or an escaped one', () => {
     const message = (id: string) => ({ kind: 'message' as const, id, from: 'A', to: 'A/text', text: 'hi', line: 'solid' as const, head: 'cross' as const });
     const odd = {
