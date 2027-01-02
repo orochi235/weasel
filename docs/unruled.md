@@ -15,6 +15,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   alternative was a pixel of blur at each jump, which costs every gradient a derivative and would thin a band narrower than a pixel.
 - 2027-01-01 (my call): a ramp with more than 128 spans, counting each step of a stepped easing, keeps only the jumps at its stops, and with
   more than 128 of those is sampled at 512 even places. A longer atlas row would hold more, at 2 KB of texture a ramp for each 512 texels.
+- 2027-01-01 (my call): a ramp with no jump is baked at even places, as it was, wherever some count up to 511 draws it to half a color level, and
+  only the rest store their stops. A stop between two of those places is cut by up to that half level, which no 8-bit color shows. Storing every
+  ramp's stops would have been one rule, and drew gradients 25–116% slower.
 - 2027-01-01 (my call): a registered paint kind has to read its ramp through `rampColor`, and `buildGradientRamp` is gone. Keeping the old
   strip beside the new row was the alternative, and would have left those paints with the smearing this removes.
 

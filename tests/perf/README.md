@@ -1154,7 +1154,7 @@ the entry chunk's hash against the build you mean before believing a grep over i
 | `animator-on-blits.bench.ts` | a frame of N tweens and of N springs, as the animator runs them and as blits would (a voice per animation, and one voice for every node), at 1k and 10k nodes; starting them, at 100, 300 and 1k |
 | `derived-path.bench.ts` | a frame of `resolveDerivedPath` over diagram size, as it runs now (memo hit) and with the resolve-and-value-compare pass a pull-invalidation scheme would need |
 | `trim-tween.bench.ts` | a frame of a trim tween on a 1,000-anchor stroke through the renderer on a recording GL context, clipped from its cached ribbon with its heads moved, and rebuilt trimmed with its heads built fresh; and on a 40-anchor stroke the batch takes, which rebuilds |
-| `gradientRamp.bench.ts` | baking a gradient's 256 texels over stop count, in sRGB and OKLCH, and with easings; 512 draws of ramps already baked, over how many ramps and stops, and with easings |
+| `gradientRamp.bench.ts` | baking a gradient's atlas row over stop count, in sRGB and OKLCH, and with easings; 512 draws of ramps already baked, over how many ramps and stops, and with easings |
 | `meshBake.bench.ts` | baking a one-patch mesh gradient over bake size, in sRGB and OKLCH |
 
 ### Gradient ramps
