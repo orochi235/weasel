@@ -92,7 +92,7 @@ export const NumberField = forwardRef(function NumberField(
   const [own, setOwn] = useState(defaultValue ?? Number.NaN);
   // What a form reset returns to: the field's own default, or the caller's value at mount, never mixed's NaN. React
   // Aria resets to `defaultValue` where it has one, else to the first value it saw.
-  const [baseline] = useState(controlled ? rest.value : defaultValue);
+  const [baseline] = useState(defaultValue ?? rest.value);
   const { locale } = useLocale();
   const labels = useMemo(() => stepperLabelsFor(locale), [locale]);
   const sized = useFieldSizeClass(size, className);

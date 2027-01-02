@@ -98,3 +98,15 @@ describe('a form reset after mixed clears', () => {
     expect(inputOf(container).value).toBe('5');
   });
 });
+
+it('prefers the explicit reset default of a controlled NumberField', async () => {
+  function Host() {
+    const [value, setValue] = useState(7);
+    return <form><NumberField aria-label="Width" value={value} defaultValue={5} onChange={setValue} /></form>;
+  }
+  const { container } = render(<Host />);
+  type(inputOf(container), '9');
+  fireEvent.reset(container.querySelector('form')!);
+  await Promise.resolve();
+  expect(inputOf(container).value).toBe('5');
+});
