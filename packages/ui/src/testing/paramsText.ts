@@ -33,14 +33,19 @@ const READOUT = '[data-row-readout]';
 const sizeOf = (el: Element) => getComputedStyle(el).fontSize;
 
 /** What a text control paints, at the size it paints it: its value, else its placeholder, else nothing. */
-function controlText(control: Element): TextSize | null {
+function controlText(control: Element): TextSize[] {
   if (control instanceof HTMLSelectElement) {
-    return { text: control.selectedOptions[0]?.text || control.getAttribute('aria-label') || 'select', size: sizeOf(control) };
+    if (control.multiple || control.size > 1) {
+      return Array.from(control.options).filter((option) => option.label && !skipped(option))
+        .map((option) => ({ text: option.label, size: sizeOf(option) }));
+    }
+    const text = control.selectedOptions[0]?.label;
+    return text ? [{ text, size: sizeOf(control) }] : [];
   }
   const { value, placeholder } = control as HTMLInputElement | HTMLTextAreaElement;
-  if (value) return { text: value, size: sizeOf(control) };
-  if (placeholder) return { text: placeholder, size: getComputedStyle(control, '::placeholder').fontSize || sizeOf(control) };
-  return null;
+  if (value) return [{ text: value, size: sizeOf(control) }];
+  if (placeholder) return [{ text: placeholder, size: getComputedStyle(control, '::placeholder').fontSize || sizeOf(control) }];
+  return [];
 }
 
 /** `label`'s row: its text runs, the label's own apart from the rest, leaving out what a row nested in it holds. */
@@ -59,8 +64,7 @@ function rowText(label: Element, rowOf: (el: Element) => Element | null): RowTex
   }
   for (const control of row.querySelectorAll(TEXT_CONTROL)) {
     if (skipped(control) || rowOf(control) !== row) continue;
-    const painted = controlText(control);
-    if (painted) values.push(painted);
+    values.push(...controlText(control));
   }
   const text = own.map((run) => run.text).join(' ');
   return { label: text, labelSize: own[0]?.size ?? sizeOf(label), values };

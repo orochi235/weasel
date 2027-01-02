@@ -55,3 +55,13 @@ describe('rowTexts', () => {
     expect(rowTexts(root)[0]!.values.map((v) => v.text)).toEqual(['Draft', 'Hint']);
   });
 });
+
+it('reads the displayed label of a collapsed select and no text from an empty select', () => {
+  const root = page('<div><span class="rowLabel">Mode</span><select style="font-size: 12px"><option label="Fit to page">fit</option></select><select aria-label="Empty"></select></div>');
+  expect(rowTexts(root)[0]!.values).toEqual([{ text: 'Fit to page', size: '12px' }]);
+});
+
+it('reads visible listbox options at their own sizes regardless of selection', () => {
+  const root = page('<div><span class="rowLabel">Modes</span><select multiple><option selected style="font-size: 12px">Fit</option><option style="font-size: 14px">Fill</option><option style="display: none">Hidden</option></select></div>');
+  expect(rowTexts(root)[0]!.values).toEqual([{ text: 'Fit', size: '12px' }, { text: 'Fill', size: '14px' }]);
+});
