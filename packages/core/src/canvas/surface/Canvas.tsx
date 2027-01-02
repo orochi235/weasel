@@ -160,6 +160,15 @@ function CanvasInner<TPose>(
   const { stack, stackRef, handleWorker } = useCanvasWorker(props.worker, layersWithDebug, layerOrder, {
     top: { canvas: ownCanvasRef, lease }, viewRef, dims: () => dimsRef.current, requestRedraw, subscribeResume, paintNow, contentPending,
   });
+  // A callback ref can focus the element as soon as the handle is published.
+  const hover = useLayerHover(layersWithDebug, { viewRef, toWorld, layerVisibility, layerOrder, dims: { width, height } });
+  useSurfaceInput(canvasRef, {
+    focusOnPress: props.autoFocusOnPointerDown ?? true,
+    onFocus: props.onFocus,
+    onBlur: props.onBlur,
+    ...hover,
+  });
+
   const readIdsRef = useCanvasHandle(ref, { ...elements, inputElement, paintCanvas: paintInto?.canvas }, frame, {
     hitTestExtrasIn, clientToWorld: toWorld, requestRedraw, subscribeFrame, subscribeBeforePaint,
     subscribeResume, registerLayer, isLayerPainted, getView, setView, subscribeView,
@@ -189,14 +198,6 @@ function CanvasInner<TPose>(
   useEffect(() => clearSubscribers, [clearSubscribers]);
 
   useToolCursor(cursorSink, tools, canvasRef, style?.cursor, cursorLayerPainted);
-
-  const hover = useLayerHover(layersWithDebug, { viewRef, toWorld, layerVisibility, layerOrder, dims: { width, height } });
-  useSurfaceInput(canvasRef, {
-    focusOnPress: props.autoFocusOnPointerDown ?? true,
-    onFocus: props.onFocus,
-    onBlur: props.onBlur,
-    ...hover,
-  });
 
   if (detached) return null;
   return <CanvasSurface {...props} stack={stack} setCanvas={elements.setOwnCanvas} />;
