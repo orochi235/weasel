@@ -322,7 +322,8 @@ export interface SceneCanvasApi extends CanvasExtensionApi {
    * it resolves through its camera unless `interactive` is `false`.
    *
    * Pass thunks for `bounds` and `view` rather than re-adding to move it.
-   * Adding an id already present replaces that view.
+   * Adding the same id through this handle replaces its previous addition. If a declared view
+   * holds the id, the addition reports a conflict and waits until the id is released.
    */
   addView(props: CanvasViewProps): CanvasViewHandle;
   /**
