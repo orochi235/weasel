@@ -109,7 +109,7 @@ function nodeLodRungs(lod: NodeLod, ladder: Ladder | undefined): Resolved {
     const rungs = lod.map(({ as, fromPx }) => {
       const own = ladder?.rungs.find((x) => x.id === as) as Rung | undefined;
       const known = own ?? getOwn(BUILT_IN, as);
-      return { ...(known ?? BUILT_IN.full!), id: known ? as : 'full', fromPx };
+      return { ...(known ?? BUILT_IN.full!), fromPx };
     });
     r = resolve(rungs, ladder?.sizeOf as Ladder['sizeOf'], ladder?.hysteresis, ladder?.fadeMs);
     held.set(key, r);

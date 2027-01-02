@@ -140,7 +140,8 @@ function createLodWalk<TNode extends LadderNode, TPose>(args: {
   selected?: readonly string[]; clock?: LodClock;
   sizeOf?: (node: TNode, pose: TPose) => number; pixelsPerUnitAt?: (node: TNode, pose: TPose) => number;
 }): LodWalk<TNode, TPose>;
-// LodWalk: pick(node, pose, view?): LodPick | null; end(): void
+// LodWalk: pick(node, pose, view): LodPick | null; end(): void
+// With pixelsPerUnitAt: pick(node, pose): LodPick | null; end(): void
 ```
 
 **Which rungs a node has**, first that applies:
@@ -151,11 +152,11 @@ function createLodWalk<TNode extends LadderNode, TPose>(args: {
 3. **For a group, `collapseBelowPx`,** when the options set it. A page and the page run are structure, not content
    (`isPageStructure`), and never take it: what they hold is walked at every size, each node at its own rung.
 
-A node with none of these, or whose only rung is `'full'`, gets `null` and draws in full.
+A node without a ladder, or with only a plain `'full'` rung, draws in full. The walk returns `null` once any fade to full settles.
 
-**Its size** is the ladder's `sizeOf(node, pose)`, else `poseSizeOf(pose)` (the longest side of a rect pose or a
-path's box, `Infinity` for any other pose), times the view's device pixels per world unit. A size of `Infinity`
-or NaN takes the finest rung. The rung is then `rungIndexAt` from the rung the node showed last under the same
+**Its size** defaults to the longer edge of the pose box after its rotation, affine transform, and view scale, in device pixels.
+A ladder's `sizeOf(node, pose)` supplies a world length, multiplied by device pixels per world unit. A size of `Infinity`
+or NaN takes the finest rung and records that choice for hysteresis and replay. The rung is then `rungIndexAt` from the rung the node showed last under the same
 walk key, which gives hysteresis; with no record, the highest rung the size reaches. A host whose size on screen
 depends on where a node is passes `sizeOf` and `pixelsPerUnitAt` and no view; kernel3d's `drawnNodes3d` does.
 

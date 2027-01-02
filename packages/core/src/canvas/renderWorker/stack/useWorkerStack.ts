@@ -212,7 +212,7 @@ export function useWorkerStack(
         restart: () => setGeneration((g) => g + 1),
       },
     };
-  }, [runsRef, top.canvas, top.lease, frameRef, relay]);
+  }, [runsRef, top.canvas, top.lease, frameRef, relay, joinLodSkips]);
   const present = surface !== undefined;
   return useMemo(() => (present ? { ...stack, runs, generation } : null), [present, stack, runs, generation]);
 }
