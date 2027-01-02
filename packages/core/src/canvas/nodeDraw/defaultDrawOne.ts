@@ -184,8 +184,7 @@ export function defaultReachBounds<TData, TLayer extends string, TPose>(
   const rung = ctx?.rung;
   if (rung !== undefined && rung !== 'full' && rung !== 'box' && rung !== 'none'
     && findNodeShape(node, ctx?.shapes)?.ladder?.rungs.some((r) => r.id === rung && r.paint !== undefined)) return null;
-  const data = node.data as { label?: string; text?: string } | null;
-  return data?.label && data.text == null ? null : poseBoxBounds(pose, null, undefined);
+  return overlaidLabelOf(node) !== undefined ? null : poseBoxBounds(pose, null, undefined);
 }
 
 /**
