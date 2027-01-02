@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest';
+import { buildSceneLayer } from '../sceneSlot/buildSceneLayer';
+import { sceneToAdapter } from '../sceneAdapter/sceneAdapter';
 import { wireSceneSlotToScene } from '../sceneSlot/sceneSlotWiring';
 import { defaultDrawOne } from './defaultDrawOne';
 import { ownClipOf } from './ownClip';
@@ -185,4 +187,23 @@ it('clips to the container shape shown by a data override', () => {
   expect(clips(buildSceneViewCommands(scene, VIEW, defaultDrawOne))).toEqual([
     ownClipOf({ ...node, data: { shape: 'ellipse' } } as typeof node, node.pose),
   ]);
+});
+
+it('clips a bare adapter’s derived outline in the same frame as its paint', () => {
+  const scene = createScene<object, 'main', RectPose>({
+    systemLayers: [{ id: 'main' }], composition: RIGID_POSE_COMPOSITION,
+  });
+  const parent = scene.add({ kind: 'group', layer: 'main', pose: { ...rect(0, 0), rotation: Math.PI / 2 }, data: {} });
+  const dep = scene.add({ kind: 'mark', layer: 'main', pose: rect(2, 3), data: {} });
+  const outline: Path = { kind: 'rect', x: 2, y: 3, width: 4, height: 8 };
+  const clipper = scene.add({
+    kind: 'mark', layer: 'main', parent, pose: rect(0, 0), data: {}, clip: 'outline',
+    dependsOn: [dep], derivePath: () => outline,
+  });
+  scene.add({ kind: 'mark', layer: 'main', parent: clipper, pose: rect(0, 0), data: {} });
+  const layer = buildSceneLayer({ drawOne: defaultDrawOne }, sceneToAdapter(scene), undefined, () => null);
+  const bare = clips(layer.draw(undefined, VIEW, { width: 100, height: 100, dpr: 1 }));
+  const wired = clips(buildSceneViewCommands(scene, VIEW, defaultDrawOne));
+  expect(wired).toHaveLength(1);
+  expect(bare).toEqual(wired);
 });

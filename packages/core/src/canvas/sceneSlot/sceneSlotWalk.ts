@@ -65,7 +65,7 @@ function withAdapterDerivedPaths<TNode extends { id: string }, TPose>(
         return path == null ? path : withoutInheritedFrame(path, pose, toPose(obj));
       };
   return {
-    derivedPathOf: (obj) => pathOf(obj.id),
+    derivedPathOf: paintedPathOf,
     drawOne: (obj, pose, view, ctx) => {
       if ((obj as { dependsOn?: unknown }).dependsOn === undefined) return drawOne(obj, pose, view, ctx);
       const path = paintedPathOf(obj, pose);
