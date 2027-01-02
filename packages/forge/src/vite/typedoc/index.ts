@@ -1,12 +1,11 @@
 import { readFileSync, statSync } from 'node:fs';
 import { relative } from 'node:path';
 import { packageRootOf } from '../packageName.ts';
-import type { ApiMember, ApiProp, ApiTypeRef } from '../../story/api.ts';
+import type { ApiMember, ApiProp } from '../../story/api.ts';
 import type { ReadApi } from '../apiTable.ts';
-import { overloadRefsOf } from '../typeDefs.ts';
 import { collect, handleOf, membersOf, propsTypeOf } from './collect.ts';
 import { indexProject, Kind, type TdIndex, type TdReflection, type TdType, type TypedocHref } from './json.ts';
-import { descriptionOf, type Linker, signatureText, tagOf, unfenced } from './print.ts';
+import { descriptionOf, type Linker, tagOf, unfenced } from './print.ts';
 
 export type { TypedocHref, TypedocTarget } from './json.ts';
 
@@ -19,16 +18,11 @@ export interface EntryDocs {
   inheritedFrom?: string;
 }
 
-export interface MemberDocs extends EntryDocs {
-  /** A method's every overload, arrow style; empty for a property. */
-  signatures: string[];
-}
-
 /** A component as TypeDoc documents it: its page, its props, and its ref handle's members, by name. */
 export interface ComponentDocs {
   href?: string;
   props: Map<string, EntryDocs>;
-  members: Map<string, MemberDocs>;
+  members: Map<string, EntryDocs>;
 }
 
 /** A TypeDoc project, read. */
@@ -52,7 +46,7 @@ export function readTypedoc(project: unknown, mtime: number, href?: TypedocHref)
       if (!found) return null;
       const props = new Map<string, TdReflection>();
       const handle: TdType[] = [];
-      collect(index, propsTypeOf(index, found), props, handle, new Set());
+      collect(index, propsTypeOf(index, found), props, handle);
       // A class component's ref holds its instance.
       if (found.kind === Kind.Class) handle.push({ type: 'reference', target: found.id, name: found.name });
       const ref = props.get('ref');
@@ -60,7 +54,7 @@ export function readTypedoc(project: unknown, mtime: number, href?: TypedocHref)
       props.delete('ref');
       props.delete('key');
       const members = new Map<string, TdReflection>();
-      for (const type of handle) membersOf(index, handleOf(index, type), members, new Set());
+      for (const type of handle) membersOf(index, handleOf(index, type), members);
       const target = index.exportOf.get(found.id);
       const page = target && href?.(target);
       return {
@@ -94,20 +88,21 @@ function exportIn(index: TdIndex, name: string, file: string): TdReflection | un
     .filter((e) => e.name === name && (e.kind === Kind.Variable || e.kind === Kind.Function || e.kind === Kind.Class))
     .map((e) => ({ e, suffix: suffixOf(e, at) }))
     .filter(({ suffix }) => suffix > 0);
-  const best = Math.max(0, ...scored.map(({ suffix }) => suffix));
-  const found = scored.filter(({ suffix }) => suffix === best).map(({ e }) => e);
-  if (found.length === 0) return undefined;
   const pkg = packageRootOf(file);
   const named = (module: string | undefined) =>
     pkg !== null && (module === pkg.name || module?.startsWith(`${pkg.name}/`) === true);
+  const own = scored.filter(({ e }) => named(index.packageOf.get(e.id)));
+  const eligible = own.length > 0 ? own : scored;
+  const best = Math.max(0, ...eligible.map(({ suffix }) => suffix));
+  const found = eligible.filter(({ suffix }) => suffix === best).map(({ e }) => e);
   const [only] = found;
   if (found.length === 1 && only) {
     const above = !pkg || best > slashed(relative(pkg.dir, file)).length;
     return above || named(index.packageOf.get(only.id)) ? only : undefined;
   }
   if (!pkg) return undefined;
-  const own = found.filter((e) => named(index.exportOf.get(e.id)?.modules[0]));
-  return own.length === 1 ? own[0] : undefined;
+  const entryMatches = found.filter((e) => named(index.exportOf.get(e.id)?.modules[0]));
+  return entryMatches.length === 1 ? entryMatches[0] : undefined;
 }
 
 /** A prop's or member's comment: TypeDoc writes a method's on its first signature. */
@@ -126,16 +121,11 @@ function entryDocs(entry: TdReflection, comment: TdReflection['comment'], linker
   return docs;
 }
 
-/** A function type's call signatures, as a property holding a function declares them; none for any other type. */
-const callSignaturesOf = (type: TdType | undefined): TdReflection[] =>
-  type?.type === 'reflection' && !type.declaration?.children?.length ? (type.declaration?.signatures ?? []) : [];
-
-function memberDocs(member: TdReflection, linker: Linker): MemberDocs {
-  const signatures = member.kind === Kind.Method ? (member.signatures ?? []) : callSignaturesOf(member.type);
-  return {
-    ...entryDocs(member, commentOf(member) ?? (member.getSignature ?? member.setSignature)?.comment, linker),
-    signatures: signatures.map((signature) => signatureText(signature, linker.index)),
-  };
+function memberDocs(member: TdReflection, linker: Linker): EntryDocs {
+  const call = member.type?.type === 'reflection' && !member.type.declaration?.children?.length
+    ? member.type.declaration?.signatures?.[0]
+    : undefined;
+  return entryDocs(member, commentOf(member) ?? (member.getSignature ?? member.setSignature ?? call)?.comment, linker);
 }
 
 /**
@@ -178,13 +168,11 @@ export function mtimeOf(file: string): number | undefined {
  * The API `live` read from the component's types, with what TypeDoc's comments say where TypeDoc documents the
  * component and none of the files it was read from changed after the JSON was written. The rows, their types and
  * their defaults stay the live reader's, so an edit shows at once; descriptions, deprecations, where a prop is
- * inherited from, a method's overloads and the component's page come from TypeDoc. `refsIn` finds the references in
- * those overloads to the definitions `live` carries.
+ * inherited from, and the component's page come from TypeDoc.
  */
 export function withTypedoc(
   live: ReadApi,
   docs: TypedocDocs | null,
-  refsIn: (text: string) => ApiTypeRef[],
   modified: (file: string) => number | undefined = mtimeOf,
 ): ReadApi {
   if (!docs || !live.component) return live;
@@ -206,16 +194,11 @@ export function withTypedoc(
   const member = (row: ApiMember): ApiMember => {
     const found = component.members.get(row.name);
     if (!found) return row;
-    const { overloads, overloadRefs, ...rest } = row;
-    const documented = found.signatures.length > 1 ? found.signatures.slice(1) : undefined;
     return {
-      ...rest,
+      ...row,
       ...(found.description ? { description: found.description } : {}),
       ...(found.deprecated !== undefined ? { deprecated: found.deprecated } : {}),
       ...(found.inheritedFrom ? { inheritedFrom: found.inheritedFrom } : {}),
-      ...(documented
-        ? { overloads: documented, ...overloadRefsOf(documented, refsIn) }
-        : { ...(overloads ? { overloads } : {}), ...(overloadRefs ? { overloadRefs } : {}) }),
     };
   };
   return {

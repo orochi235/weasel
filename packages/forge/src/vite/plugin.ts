@@ -16,7 +16,7 @@ import { serveIssues } from './issues/endpoint.ts';
 import { servePages } from './servePages.ts';
 import { readShellFields } from './shellTitle.ts';
 import { createStoryIndex } from './storyIndex.ts';
-import { globBases } from './storyGlob.ts';
+import { globBases, unescapeGlobDirectory } from './storyGlob.ts';
 import { storybookShims } from './storybookShims.ts';
 import { invalidateVirtual, MODULES, PREFIX, virtualModules } from './virtualModules.ts';
 import { titleStandIn } from './componentOf.ts';
@@ -74,7 +74,7 @@ interface SourceWatch {
 
 /** The story globs' directories outside `root`: vite watches only its root, and a story added under one must still be reported. */
 const globDirsOutside = (root: string, stories: readonly string[]): string[] =>
-  stories.flatMap((pattern) => globBases(pattern).map((dir) => posixResolve(root, dir))).filter((dir) => !isWithin(root, dir));
+  stories.flatMap((pattern) => globBases(pattern).map((dir) => posixResolve(root, unescapeGlobDirectory(dir)))).filter((dir) => !isWithin(root, dir));
 
 /** Watches the story files and everything they import, reindexing a changed story and pushing new deps. */
 function watchSources(server: ViteDevServer, { paths, componentGraph, reindex, redeps, logError, closed }: SourceWatch): void {

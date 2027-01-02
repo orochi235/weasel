@@ -80,6 +80,13 @@ describe('warnShared', () => {
     expect(titleReport(entries, '/r').lines[0]).toBe('ui-bar--lab  declared by a.stories.tsx, b.stories.tsx');
   });
 
+  it('asks for export renames when retitling would leave a collision in one file', () => {
+    const entries = [entry('ui/Bar', '/r/a.stories.tsx', 'Lab'), entry('ui/Bar', '/r/a.stories.tsx', 'lab'), entry('ui/Bar', '/r/b.stories.tsx', 'Lab')];
+    const warn = vi.fn();
+    warnShared(entries, '/r', { warn } as unknown as Logger);
+    expect(warn.mock.calls[0]?.[0]).toMatch(/Rename all but one of the exports\.$/);
+  });
+
   it('keeps only the first entry of a story id two files declare, as its warning says', () => {
     const first = entry('ui/Button', '/r/a.stories.tsx', 'Primary');
     const second = entry('ui/Button', '/r/b.stories.tsx', 'Primary');

@@ -48,7 +48,7 @@ export function createWrapperResolver(read: (file: string) => string) {
     const keys: [string, string][] = [];
     for (const callee of callees) {
       const from = await trace.target(callee.spec, file);
-      const key = from ? await trace.declaring(from, callee.imported) : null;
+      const key = from ? await trace.declaring(from, callee.imported, callee.members) : null;
       if (key) keys.push([callee.local, key]);
     }
     for (const [local, key] of keys) {

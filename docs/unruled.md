@@ -13097,3 +13097,16 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-01 (the ruling's direction, scour fix 2696, guides.guides D47): A mixed-plane group contributes the union
   of its painted members in the camera's world, with each stroke measured on its own plane. A common plane keeps the
   group's existing bounds calculation.
+## Audit scour fix 2695 (2027-01-01): Forge API overloads
+
+- 2027-01-01 (the ruling's direction, scour fix 2695): the live TypeScript reader owns every displayed
+  ref signature and its type links, including overloads. TypeDoc supplies documentation and links to
+  its pages. Using TypeDoc's declaration signatures instead would discard the component's concrete
+  type arguments or restore overloads combined by the live reader (`forge.vite.stories` D58).
+
+## Audit scour fix 2695 (2027-01-01): Forge loupe generated paint
+
+- 2027-01-01 (the ruling's direction, scour fix 2695): Contrast composites a generated box's
+  solid paint. Token reports undetermined when the topmost paint is generated because it cannot
+  resolve a pseudo-element's declaration. Generated text and image content are undetermined
+  (`forge.shell.loupe.lenses` D57).
