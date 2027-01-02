@@ -26,7 +26,7 @@ import { previewDataLifetime, samplePreviewData, trackPreviewData, type PreviewD
  * A node a handle's `previewRemoves` names is shown hidden, as its commit will leave it gone.
  *
  * A handle with `previewHidesSource: false` previews a copy rather than its
- * source, so its poses, data and removals are left out. On an id another writer's override already holds —
+ * source, so its source poses and data are left out. On an id another writer's override already holds —
  * a transform's own frame, a live route — the preview is a ply over it, so a
  * field the handle does not propose shows what that writer says. The dispatcher
  * notifies after a handle's `onEnd`, so a commit has landed before its preview
@@ -46,13 +46,15 @@ export function publishPreviews<TData, TLayer extends string, TPose>(
 
   const publish = (): void => {
     const frame = new Map<NodeId, ShownOverride<TPose, TData>>();
-    const proposed: ProposedNode[] = [];
+    let proposed: ProposedNode[] = [];
+    let removed: Set<string> | undefined;
     clear();
     const handles = dispatcher.inFlight();
     keepTracked(handles.values());
     for (const handle of handles.values()) {
       const adds = handle.previewAdds?.();
       if (adds) for (const add of adds) proposed.push(add);
+      for (const id of handle.previewRemoves?.() ?? []) (removed ??= new Set()).add(id);
       if (handle.previewHidesSource === false) {
         trackPreviewData(scene, handle);
         continue;
@@ -65,10 +67,14 @@ export function publishPreviews<TData, TLayer extends string, TPose>(
         }
         return snapshot.apply as (stored: TData) => TData;
       });
-      for (const raw of handle.previewRemoves?.() ?? []) {
+    }
+    if (removed !== undefined) {
+      for (const raw of removed) {
         const id = raw as NodeId;
         if (scene.get(id) !== undefined) frame.set(id, { ...frame.get(id), hidden: true });
       }
+      const removals = removed;
+      proposed = proposed.filter(({ id }) => !removals.has(id));
     }
     if (frame.size === 0 && proposed.length === 0) hold.drop();
     else hold.show(frame, proposed);
