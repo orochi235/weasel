@@ -41,7 +41,7 @@ const NO_SHAPE = { path: UNPAINTED, shape: UNPAINTED, sides: UNPAINTED, points: 
 
 const OWN_FIELDS = {
   id: 'kept', pose: 'kept', data: 'kept', parent: 'kept', children: 'kept', pickable: 'kept', hidden: 'kept', locked: 'kept', clip: 'kept', consumesChildren: 'kept',
-  units: 'kept', lod: 'kept',
+  scrollWithParent: 'kept', units: 'kept', lod: 'kept',
   // Kept by the key the scene registers it under, and reported where it has none.
   layout: 'kept',
   // Each is reported as `NODE_LOSSES` says, but by a page, a path effect, a boolean group or a group hugging its children, which reopen as that.

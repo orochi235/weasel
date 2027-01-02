@@ -3,7 +3,7 @@
  * the next. A no-op returns the data it was given, so a caller can tell
  * nothing changed by identity.
  */
-import { effectiveCreates, idleDeactivates } from './columns';
+import { effectiveCreates, idleMarks } from './columns';
 import type { SeqFragment, SeqStep, SeqTextTarget, SequenceData, StepPlace } from './types';
 
 /** Whether two places are in the same list. */
@@ -110,7 +110,7 @@ type MarkEffects = Map<SeqStep, boolean[]>;
 
 function markEffects(data: SequenceData, kind: MarkKind): Map<string, MarkEffects> {
   const creates = kind === 'create' ? effectiveCreates(data) : undefined;
-  const idle = kind === 'deactivate' ? idleDeactivates(data) : undefined;
+  const idle = kind === 'deactivate' ? idleMarks(data) : undefined;
   const lists = new Map<string, MarkEffects>();
   let at = -1;
   const visit = (steps: readonly SeqStep[], key: string) => {
@@ -257,11 +257,11 @@ export function setSequenceText(data: SequenceData, target: SeqTextTarget, text:
   if ('fragment' in target) {
     const steps = mapSteps(data.steps, (s) => {
       if (s.kind !== 'fragment' || s.id !== target.fragment) return s;
-      const section = s.sections[target.section];
+      const section = s.sections.find((sec) => sec.id === target.section);
       if (section === undefined || (section.label ?? '') === text) return s;
       const { label: _label, ...rest } = section;
       const next = text === '' ? rest : { ...rest, label: text };
-      return { ...s, sections: s.sections.map((sec, k) => (k === target.section ? next : sec)) };
+      return { ...s, sections: s.sections.map((sec) => (sec === section ? next : sec)) };
     });
     return steps === data.steps ? data : { ...data, steps };
   }
@@ -286,7 +286,7 @@ export function sequenceTextOf(data: SequenceData, target: SeqTextTarget): strin
   }
   if ('fragment' in target) {
     const f = findStep(data.steps, target.fragment);
-    const section = f?.kind === 'fragment' ? f.sections[target.section] : undefined;
+    const section = f?.kind === 'fragment' ? f.sections.find((sec) => sec.id === target.section) : undefined;
     return section === undefined ? null : section.label ?? '';
   }
   const s = findStep(data.steps, target.step);

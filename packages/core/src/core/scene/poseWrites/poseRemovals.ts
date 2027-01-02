@@ -17,6 +17,8 @@ export interface RemovalView<TPose, TNode> {
 
 interface Parented { id: NodeId; parent: NodeId | null }
 
+const fixedToParent = (node: unknown): boolean => (node as { scrollWithParent?: boolean }).scrollWithParent === false;
+
 export interface RemovalLog<TPose, TNode> {
   /** Read what removing `roots` and their descendants among `nodes` takes off
    *  screen, before the removal runs; the returned call records it once it
@@ -58,12 +60,12 @@ function reportFor<TPose, TNode>(
   gone: ReadonlyMap<NodeId, Gone<TPose, TNode>>,
   composition: PoseComposition<TPose>,
   reportParent: (g: Gone<TPose, TNode>, view: RemovalView<TPose, TNode>) => NodeId | null,
-  childFrame: (view: RemovalView<TPose, TNode>, shown: ShownNode<TPose, TNode>, above: TPose | null) => TPose | null,
-  frameUnder: (view: RemovalView<TPose, TNode>, id: NodeId | null) => TPose | null,
+  childFrame: (view: RemovalView<TPose, TNode>, shown: ShownNode<TPose, TNode>, above: TPose | null, fixed?: boolean) => TPose | null,
+  frameUnder: (view: RemovalView<TPose, TNode>, id: NodeId | null, fixed?: boolean) => TPose | null,
 ): PoseRemoval<TPose, TNode>[] {
   const { compose, decompose } = composition;
   const composes = composesFrames(composition);
-  type Placed = { frame: TPose | null; node: RemovedNode<TPose, TNode>; children: RemovedNode<TPose, TNode>[] };
+  type Placed = { frame: TPose | null; unscrolled: TPose | null; node: RemovedNode<TPose, TNode>; children: RemovedNode<TPose, TNode>[] };
   const placed = new Map<NodeId, Placed>();
   const placing = new Set<NodeId>();
   const out: PoseRemoval<TPose, TNode>[] = [];
@@ -84,7 +86,8 @@ function reportFor<TPose, TNode>(
       const departed = gone.get(parent);
       up = departed && place(departed);
       if (up || (!departed && view.parent(parent) !== undefined)) {
-        frame = up ? up.frame : frameUnder(view, parent);
+        const fixed = fixedToParent(shown.node);
+        frame = up ? (fixed ? up.unscrolled : up.frame) : frameUnder(view, parent, fixed);
         const local = frame === null ? world : decompose(frame, world);
         if (local !== null && local !== undefined) {
           pose = deepEqual(old, frame) ? shown.pose : local;
@@ -100,7 +103,11 @@ function reportFor<TPose, TNode>(
     const children: RemovedNode<TPose, TNode>[] = [];
     const path = shown.path && carryBoxPath(shown.path, shown.pose, pose);
     const node = { id: g.id, ...shown, pose, children, ...(path ? { path } : {}) };
-    const result = { frame: childFrame(view, node, frame), node, children };
+    const result = {
+      frame: childFrame(view, node, frame),
+      unscrolled: composes && view.definesFrame(node.node) ? world : frame,
+      node, children,
+    };
     placed.set(g.id, result);
     if (up) up.children.push(node);
     else out.push({ parent, ...node, ...g.how });
@@ -153,17 +160,19 @@ export function createRemovalLog<TPose, TNode>(
   const { compose } = composition;
   const composes = composesFrames(composition);
 
-  function childFrame(view: RemovalView<TPose, TNode>, shown: ShownNode<TPose, TNode>, above: TPose | null): TPose | null {
+  function childFrame(view: RemovalView<TPose, TNode>, shown: ShownNode<TPose, TNode>, above: TPose | null, fixed = false): TPose | null {
     if (!composes || !view.definesFrame(shown.node)) return above;
     const world = above === null ? shown.pose : compose(above, shown.pose);
-    return shown.scroll && composition.scroll ? composition.scroll(world, shown.scroll) : world;
+    return !fixed && shown.scroll && composition.scroll ? composition.scroll(world, shown.scroll) : world;
   }
 
-  function frameUnder(view: RemovalView<TPose, TNode>, id: NodeId | null): TPose | null {
+  function frameUnder(view: RemovalView<TPose, TNode>, id: NodeId | null, fixed = false): TPose | null {
     if (!composes || id === null) return null;
     const shown = view.shown(id);
     if (!shown) return null;
-    return childFrame(view, shown, frameUnder(view, view.parent(id) ?? null));
+    const parent = view.parent(id) ?? null;
+    if (!view.definesFrame(shown.node)) return frameUnder(view, parent, fixed);
+    return childFrame(view, shown, frameUnder(view, parent, fixedToParent(shown.node)), fixed);
   }
 
   function reportParent(r: Gone<TPose, TNode>, view: RemovalView<TPose, TNode>): NodeId | null {
@@ -196,7 +205,10 @@ export function createRemovalLog<TPose, TNode>(
           const shown = view.shown(n.id);
           if (!shown) continue;
           const above = parent?.readings.get(view);
-          const frame = above ? childFrame(view, above.shown, above.frame) : frameUnder(view, n.parent);
+          const fixed = fixedToParent(shown.node);
+          const frame = above && (!fixed || view.definesFrame(above.shown.node))
+            ? childFrame(view, above.shown, above.frame, fixed)
+            : frameUnder(view, n.parent, fixed);
           readings.set(view, {
             shown: { ...shown, pose: snapshotPose(shown.pose), ...(shown.path ? { path: snapshotPose(shown.path) } : {}) },
             frame: frame === null ? null : snapshotPose(frame),

@@ -1712,6 +1712,18 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - Ruled 2026-11-10: `keySpecRoute` writes a spec's phase in the route's phase slot, and gives `null` for a
   spec with a physical key `code` or more than one key, which the route grammar has no form for.
 
+- 2027-01-01 (scour fix 2703): a sweep whose release travel throws cancels. If cancellation also throws,
+  the consumer receives the release error and the cleanup error is logged.
+
+- 2027-01-01 (scour fix 2703): a pointer release counts as captured only for the element that held the
+  capture. An uncaptured release wait keeps listening if its former press target loses another session's capture.
+
+- 2027-01-01 (scour fix 2703): sweep bindings accept drag and pointer-down gestures because the sweep
+  owns a held press. Hover has no press to follow, so the options type excludes it.
+
+- 2027-01-01 (scour fix 2703): a taken Escape press owns its repeats through Escape's release, even
+  when Meta is pressed and released during the hold. A fresh Escape press or window blur clears a missed release.
+
 - 2026-12-07 (my call, scour fix 371): a threshold drag whose `onStart` throws ends as a cancel, calling `onCancel`
   and never `onMove`, `onEnd` or `onClick` after, and the error is rethrown to the event that crossed the threshold.
 - 2026-12-07 (my call, scour fix 360): a `ToolPalette` tool that is a carry source is carried and never
@@ -1771,6 +1783,8 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-11-27 (my call, scour of routing interactions): `swallowNextClick` holds its guard until a click, the next
   press or key in the target's window, or 500 ms, rather than to the end of the release's task, so a touch tap's later
   click is still swallowed. A script's `click()` within 500 ms of a drag, with no press or key between, is swallowed too.
+  A later release from the same pointer lets its click through if an earlier listener intercepted the press
+  (2027-01-01, scour fix 2703).
 - 2026-11-27 (my call, scour fix 10): a tool option held at an infinity its leaf has no endless end for reads as the
   leaf's bound on that side (`max` for `Infinity`), as a finite value past it does, and as its default only when the
   leaf has no bound there. A held `NaN` still reads as the default.

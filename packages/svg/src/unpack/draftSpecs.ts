@@ -48,7 +48,7 @@ export type SvgDraftSpec<TData, TLayer extends string> = AddNodeSpec<TData | Svg
  * an effect group later in the drafts, not yet decided, counts as unavailable, as does one under an
  * effect that opened live. Otherwise it opens as a group of those paths, and as nothing when none of them
  * is left, along with a group that held only such effects. No spec names a node that is not among the specs.
- * `pickable`, `units`, and `lod` are carried over as they are.
+ * `pickable`, `scrollWithParent`, `units`, and `lod` are carried over as they are.
  * A draft's name stays in its data as `label`, and its smallest size as `minSize`, a live effect's included. A draft's `locked` and `page` need the scene:
  * {@link addSvgDrafts} applies them, and locks the nodes whose drafts were locked.
  */
@@ -100,7 +100,8 @@ function statedOf(d: SvgSceneDraft<unknown>, { registry, onWarn }: Pick<SvgDraft
   if (d.layout !== undefined && !layout) onWarn?.(`the layout "${d.layout}" is not in this scene's registry; its container opens without one`);
   if (d.derivePose !== undefined && !derivePose) onWarn?.(`"${d.derivePose}" is not in this scene's registry; the group it names it for keeps the box it was saved with`);
   return {
-    ...(d.pickable === false ? { pickable: false } : {}), ...(d.units ? { units: d.units } : {}), ...(d.lod ? { lod: d.lod } : {}),
+    ...(d.pickable === false ? { pickable: false } : {}), ...(d.scrollWithParent === false ? { scrollWithParent: false } : {}),
+    ...(d.units ? { units: d.units } : {}), ...(d.lod ? { lod: d.lod } : {}),
     ...(layout ? { layout } : {}), ...(derivePose ? { dependsOn: 'children' as const, derivePose } : {}),
   };
 }

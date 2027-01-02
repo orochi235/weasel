@@ -95,6 +95,31 @@ describe('swallowNextClick', () => {
     expect(heard).toHaveBeenCalledTimes(2);
   });
 
+  it('clears its timeout as soon as the matching click is swallowed', () => {
+    vi.useFakeTimers();
+    const { box, click } = mount();
+    const before = vi.getTimerCount();
+    swallowNextClick(box);
+    expect(vi.getTimerCount()).toBe(before + 1);
+    click();
+    expect(vi.getTimerCount()).toBe(before);
+  });
+
+  it('lets a click through after the same pointer releases from a hidden press', () => {
+    const { box, heard } = mount();
+    const intercept = (e: Event) => e.stopImmediatePropagation();
+    window.addEventListener('pointerdown', intercept, true);
+    try {
+      swallowNextClick(box, { pointerId: 2 });
+      box.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 2 }));
+      box.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 2 }));
+      box.firstElementChild!.dispatchEvent(new PointerEvent('click', { bubbles: true, cancelable: true, pointerId: 2 }));
+      expect(heard).toHaveBeenCalledTimes(1);
+    } finally {
+      window.removeEventListener('pointerdown', intercept, true);
+    }
+  });
+
   it("swallows only its own pointer's click, and still swallows a click that names no pointer", () => {
     vi.useFakeTimers();
     const { box, heard } = mount();

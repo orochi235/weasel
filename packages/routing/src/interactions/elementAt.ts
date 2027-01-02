@@ -33,4 +33,4 @@ export function deepElementAt(
   return el;
 }
 
-export { containsComposed, flatParentOf } from '@weasel-js/gestures';
+export { containsComposed, flatParentOf, flatParentSeenFrom } from '@weasel-js/gestures';

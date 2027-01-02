@@ -143,7 +143,7 @@ export { ghostCopy } from './ui/ghostCopy';
 export { clientToElement, elementMapOf, type ElementMap } from './ui/elementMap';
 export { clientScaleOf, shownLayoutOf } from './ui/clientScale';
 export { composedParentOf, documentOf, isElement, isNode } from './ui/domNode';
-export { containsComposed, flatParentOf } from './ui/composedTree';
+export { containsComposed, flatParentOf, flatParentSeenFrom } from './ui/composedTree';
 export { inModalOver } from './ui/modal';
 export { IDENTITY_LINEAR, accumulatedTransformOf, composeLinear, elementTransformOf } from './ui/elementTransform';
 export type { LinearMap } from './ui/elementTransform';

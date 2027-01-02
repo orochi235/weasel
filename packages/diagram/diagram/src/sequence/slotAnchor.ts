@@ -4,7 +4,7 @@
  */
 import type { SequenceHit } from './authorPlace';
 import { findStep, hasId, placeOf, stepListOf } from './edit';
-import type { SeqFragment, SeqStep, SequenceData, StepPlace } from './types';
+import type { SequenceData, StepPlace } from './types';
 
 /**
  * Where `was[index]`, told only by its identity, stands in `now`: at the same turn among the places holding that object,
@@ -16,30 +16,11 @@ function sameTurn<T>(was: readonly T[], now: readonly T[], index: number): numbe
   return before.length === after.length ? after[before.indexOf(index)] ?? null : null;
 }
 
-const idsOf = (steps: readonly SeqStep[]): string[] => steps.flatMap((s) => (hasId(s) ? [s.id] : []));
-
-/**
- * Which section of `now` section `index` of `was` is: the one with its `steps` array, else the only one holding a step
- * of its own and none of another section's. `null` where no section is it for certain.
- */
-function sectionNow(was: SeqFragment, now: SeqFragment, index: number): number | null {
-  const same = sameTurn(was.sections.map((s) => s.steps), now.sections.map((s) => s.steps), index);
-  if (same !== null) return same;
-  const home = new Map(was.sections.flatMap((s, i) => idsOf(s.steps).map((id) => [id, i] as const)));
-  const held = now.sections.flatMap((s, i) => {
-    const homes = idsOf(s.steps).flatMap((id) => home.get(id) ?? []);
-    return homes.length > 0 && homes.every((h) => h === index) ? [i] : [];
-  });
-  return held.length === 1 ? held[0]! : null;
-}
-
-/** The list `parent` names in `was`, as `now` names it; `undefined` where it can't be told or is gone. */
-function listNow(was: SequenceData, now: SequenceData, parent: StepPlace['parent']): StepPlace['parent'] | undefined {
-  if (parent === null) return null;
-  const [before, after] = [findStep(was.steps, parent.fragment), findStep(now.steps, parent.fragment)];
-  if (before?.kind !== 'fragment' || after?.kind !== 'fragment') return undefined;
-  const section = sectionNow(before, after, parent.section);
-  return section === null ? undefined : { fragment: parent.fragment, section };
+function listNow(now: SequenceData, fragment: string, sectionId: string | undefined): StepPlace['parent'] | undefined {
+  const step = findStep(now.steps, fragment);
+  if (step?.kind !== 'fragment' || sectionId === undefined) return undefined;
+  const section = step.sections.findIndex(({ id }) => id === sectionId);
+  return section < 0 ? undefined : { fragment, section };
 }
 
 /**
@@ -49,10 +30,12 @@ function listNow(was: SequenceData, now: SequenceData, parent: StepPlace['parent
 export function slotAnchor(hit: SequenceHit, place: StepPlace): (data: SequenceData) => StepPlace | null {
   const was = stepListOf(hit.data.steps, place.parent);
   const step = was?.[place.index];
+  const original = place.parent === null ? null : findStep(hit.data.steps, place.parent.fragment);
+  const sectionId = original?.kind === 'fragment' && place.parent !== null ? original.sections[place.parent.section]?.id : undefined;
   return (data) => {
     if (data === hit.data) return place;
     if (step !== undefined && hasId(step)) return placeOf(data.steps, step.id);
-    const parent = listNow(hit.data, data, place.parent);
+    const parent = place.parent === null ? null : listNow(data, place.parent.fragment, sectionId);
     const list = parent === undefined ? null : stepListOf(data.steps, parent);
     if (was === null || parent === undefined || list === null) return null;
     const index = step === undefined ? list.length : sameTurn(was, list, place.index);

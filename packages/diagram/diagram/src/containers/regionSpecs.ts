@@ -87,7 +87,7 @@ export function regionSpecs<TLayer extends string>(
   };
   if (title === null) return [region];
   return [region, {
-    id: titleIdOf(opts.id) as NodeId, kind: 'mark', layer: opts.layer, parent: opts.id as NodeId, pickable: false,
+    id: titleIdOf(opts.id) as NodeId, kind: 'mark', layer: opts.layer, parent: opts.id as NodeId, pickable: false, scrollWithParent: false,
     pose: titlePose(pose, header), data: titleData(title, style, opts.fontFamily),
   }];
 }

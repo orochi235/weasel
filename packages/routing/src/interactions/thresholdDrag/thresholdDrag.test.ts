@@ -286,40 +286,30 @@ describe('startThresholdDrag', () => {
     expect(onCancel).not.toHaveBeenCalled();
   });
 
-  it('ends a drag whose onStart throws as a cancel, with no later move or end', () => {
-    const quiet = (e: Event) => e.preventDefault();
-    window.addEventListener('error', quiet);
+  it.each(['move', 'release'])('preserves the start error when cancel also throws on %s', (crossing) => {
+    const original = new Error('item gone');
+    const cleanup = new Error('rollback failed');
+    const uncaught = vi.fn((e: ErrorEvent) => { e.preventDefault(); });
+    window.addEventListener('error', uncaught);
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
     const calls: string[] = [];
-    startThresholdDrag(makeStart() as unknown as React.PointerEvent, {
-      onStart: () => { calls.push('start'); throw new Error('item gone'); },
-      onMove: () => { calls.push('move'); },
-      onEnd: () => { calls.push('end'); },
-      onCancel: () => { calls.push('cancel'); },
-    });
-    fireMove(200, 200);
-    fireMove(220, 220);
-    fireUp(220, 220);
-    window.removeEventListener('error', quiet);
-    logged.mockRestore();
-    expect(calls).toEqual(['start', 'cancel']);
-  });
-
-  it('ends a drag whose onStart throws on its release as a cancel, not an end', () => {
-    const calls: string[] = [];
-    startThresholdDrag(makeStart() as unknown as React.PointerEvent, {
-      onStart: () => { calls.push('start'); throw new Error('item gone'); },
-      onMove: () => { calls.push('move'); },
-      onEnd: () => { calls.push('end'); },
-      onCancel: () => { calls.push('cancel'); },
-    });
-    const quiet = (e: Event) => e.preventDefault();
-    window.addEventListener('error', quiet);
-    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
-    fireUp(220, 220);
-    window.removeEventListener('error', quiet);
-    logged.mockRestore();
-    expect(calls).toEqual(['start', 'cancel']);
+    try {
+      startThresholdDrag(makeStart() as unknown as React.PointerEvent, {
+        onStart: () => { calls.push('start'); throw original; },
+        onMove: () => { calls.push('move'); },
+        onEnd: () => { calls.push('end'); },
+        onCancel: () => { calls.push('cancel'); throw cleanup; },
+      });
+      if (crossing === 'move') fireMove(200, 200);
+      fireUp(220, 220);
+      expect(calls).toEqual(['start', 'cancel']);
+      expect(uncaught).toHaveBeenCalledTimes(1);
+      expect(uncaught.mock.calls[0]![0].error).toBe(original);
+      expect(logged).toHaveBeenCalledWith(cleanup);
+    } finally {
+      window.removeEventListener('error', uncaught);
+      logged.mockRestore();
+    }
   });
 
   it('delivers no move after onStart cancels the drag', () => {

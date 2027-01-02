@@ -46,7 +46,7 @@ describe('no-break spaces at the ends of a label', () => {
       steps: [
         { kind: 'message', id: 'm', from: 'a', to: 'b', line: 'solid', head: 'arrow', text: held('R&') },
         { kind: 'note', id: 'n', over: ['a'], text: held('note') },
-        { kind: 'fragment', id: 'f', type: 'loop', sections: [{ label: held('again'), steps: [] }] },
+        { kind: 'fragment', id: 'f', type: 'loop', sections: [{ id: '0', label: held('again'), steps: [] }] },
       ],
     } }, ['Title', 'Ann', 'Team', 'R&', 'note', 'again'])).toEqual([]);
   });

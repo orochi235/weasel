@@ -9,7 +9,7 @@ import { clamp01, type Path } from '@weasel-js/geom';
 import { createPart } from '@weasel-js/registry';
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { RenderLayer } from 'core/layers/render';
-import { composeChildFrame, composesFrames, frameAtOrAbove, type PoseAdapter } from 'core/scene/posing/composePose';
+import { composeChildFrame, composeWorldPose, composesFrames, frameAtOrAbove, type PoseAdapter } from 'core/scene/posing/composePose';
 import { scrolledFrames, viewPoseAdapter } from 'core/scene/layout/scrollOffsets';
 import { carryBoxPath } from 'core/scene/derived/depFrame';
 import { definesFrame } from 'core/scene/posing/effectivePose';
@@ -45,7 +45,7 @@ const NOTHING_ABOVE: Held<never, never> = { frame: null, levels: [], containers:
 
 /** What is above a node whose parent is `parent`, still in `scene`. */
 function heldUnder<TData, TLayer extends string, TPose>(
-  scene: Scene<TData, TLayer, TPose>, parent: NodeId, poseOf: (node: Node<TData, TLayer, TPose>) => TPose,
+  scene: Scene<TData, TLayer, TPose>, parent: NodeId, child: Node<TData, TLayer, TPose>, poseOf: (node: Node<TData, TLayer, TPose>) => TPose,
   slot: WiredSceneSlot<Node<TData, TLayer, TPose>, TPose>,
 ): Held<Node<TData, TLayer, TPose>, TPose> {
   let frame: TPose | null = null;
@@ -57,7 +57,11 @@ function heldUnder<TData, TLayer extends string, TPose>(
       definesFrame: (id: string) => definesFrame(scene.get(id as NodeId)!),
     } as PoseAdapter<TPose>);
     const frameId = frameAtOrAbove(frames, parent);
-    if (frameId !== null) frame = composeChildFrame(frames, frameId, scene.composition.compose);
+    if (frameId !== null) {
+      frame = child.scrollWithParent === false
+        ? composeWorldPose(frames, frameId, scene.composition.compose)
+        : composeChildFrame(frames, frameId, scene.composition.compose);
+    }
   }
   const containers = [...sceneAncestors((id: never) => scene.get(id), { parent } as Node<TData, TLayer, TPose>)];
   const shown = containers.map((n) => nodeAsShown(scene.overrides, n));
@@ -104,7 +108,7 @@ function removedIds<TPose, N>(root: RemovedNode<TPose, N>): string[] {
 }
 
 function heldThrough<TData, TLayer extends string, TPose>(
-  scene: Scene<TData, TLayer, TPose>, parent: NodeId | null,
+  scene: Scene<TData, TLayer, TPose>, parent: NodeId | null, child: Node<TData, TLayer, TPose>,
   gone: ReadonlyMap<NodeId, RemovedNode<TPose, Node<TData, TLayer, TPose>>>,
   slot: WiredSceneSlot<Node<TData, TLayer, TPose>, TPose> | undefined,
 ): Held<Node<TData, TLayer, TPose>, TPose> {
@@ -122,17 +126,22 @@ function heldThrough<TData, TLayer extends string, TPose>(
   const { compose } = scene.composition;
   const framed = composesFrames(scene.composition);
   let frame: TPose | null = null;
+  let unscrolled: TPose | null = null;
   const levels: DepartureLevel[] = [];
   for (const reading of [...chain].reverse()) {
     const { node, pose } = reading;
-    const world: TPose = frame === null ? pose : compose(frame, pose);
-    if (framed && definesFrame(node)) frame = reading.scroll && scene.composition.scroll ? scene.composition.scroll(world, reading.scroll) : world;
+    const parentFrame = node.scrollWithParent === false ? unscrolled : frame;
+    const world: TPose = parentFrame === null ? pose : compose(parentFrame, pose);
+    if (framed && definesFrame(node)) {
+      unscrolled = world;
+      frame = reading.scroll && scene.composition.scroll ? scene.composition.scroll(world, reading.scroll) : world;
+    }
     if (!node.copiesFromPose && !node.clipFromPose && !node.clip && !slot?.clipOf) continue;
     const drawn = slot?.drawnPose ? slot.drawnPose(node, world) : world;
     const level = departureLevel(scene, node, drawn, slot, reading.path && carryBoxPath(reading.path, pose, drawn));
     if (level) levels.push(level);
   }
-  return { frame, levels, containers: chain.map(({ node }) => node) };
+  return { frame: child.scrollWithParent === false ? unscrolled : frame, levels, containers: chain.map(({ node }) => node) };
 }
 
 /** Removals next to each other that stand under the same copying container, or under none, drawn in one walk. */
@@ -148,9 +157,10 @@ function ghostMaker<TData, TLayer extends string, TPose>(scene: Scene<TData, TLa
   const { compose } = scene.composition;
   const composes = composesFrames(scene.composition);
   const scrolls = scrolledFrames(scene) !== undefined;
-  const ghostOf = (r: RemovedNode<TPose, N>, pose: TPose, parentFrame: TPose | null, fade: number): GhostNode<N, TPose> => {
+  const ghostOf = (r: RemovedNode<TPose, N>, pose: TPose, parentFrame: TPose | null, fade: number, parentUnscrolled = parentFrame): GhostNode<N, TPose> => {
+    const framed = composes && definesFrame(r.node);
     const frame = !composes ? null
-      : !definesFrame(r.node) ? parentFrame
+      : !framed ? parentFrame
       : r.scroll && scrolls && scene.composition.scroll ? scene.composition.scroll(pose, r.scroll) : pose;
     const alpha = fade * (r.alpha ?? 1);
     return {
@@ -158,7 +168,11 @@ function ghostMaker<TData, TLayer extends string, TPose>(scene: Scene<TData, TLa
       pose,
       alpha: alpha === 1 ? undefined : alpha,
       ...(r.path ? { path: r.path, pathPose: r.pose } : {}),
-      children: r.children.length === 0 ? NONE : r.children.map((c) => ghostOf(c, frame !== null ? compose(frame, c.pose) : c.pose, frame, fade)),
+      children: r.children.length === 0 ? NONE : r.children.map((c) => {
+        const unscrolled = framed ? pose : parentUnscrolled;
+        const childFrame = c.node.scrollWithParent === false ? unscrolled : frame;
+        return ghostOf(c, childFrame !== null ? compose(childFrame, c.pose) : c.pose, frame, fade, unscrolled);
+      }),
     };
   };
   return ghostOf;
@@ -193,7 +207,7 @@ export function useDepartureGhostLayer<TData, TLayer extends string, TPose>(args
       for (const removal of tracking) {
         const parent = removal.parent;
         if (parent === null || (!scene.get(parent) && !removed.has(parent))) continue;
-        placed.set(removal, heldThrough(scene, parent, removed, slot && !isCustomEntry(slot) ? slot : undefined));
+        placed.set(removal, heldThrough(scene, parent, removal.node, removed, slot && !isCustomEntry(slot) ? slot : undefined));
       }
     });
   }, [scene, departures, capture, placed, rungs, slotRef]);
@@ -219,7 +233,7 @@ export function useDepartureGhostLayer<TData, TLayer extends string, TPose>(args
           // As the scene paints it: nothing under a hidden container still in the scene.
           if (hiddenAtOrAbove(shownGateSource(sc), parent)) continue;
           // A parent that leaves during the glide leaves its child where, and as, it last drew it.
-          const held: Held<N, TPose> = parent === null ? placed.get(removal) ?? NOTHING_ABOVE : heldUnder(sc, parent, poseOf, slot);
+          const held: Held<N, TPose> = parent === null ? placed.get(removal) ?? NOTHING_ABOVE : heldUnder(sc, parent, removal.node, poseOf, slot);
           if (parent !== null) placed.set(removal, held);
           const { frame, levels, containers } = held;
           if (containers.length > 0) above.set(removal.id, containers);

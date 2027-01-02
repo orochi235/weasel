@@ -6,7 +6,7 @@
  */
 import { getOwn } from '@weasel-js/registry';
 import { freshSeqId, seqIdTaken, seqIdsOf } from './author';
-import { flatSteps, idleDeactivates } from './columns';
+import { flatSteps, idleMarks } from './columns';
 import { findStep, hasId, keepingCreates, mapSteps, placeOf, pruneSteps, stepListOf, withList } from './edit';
 import type { SeqFragment, SeqMark, SeqMarkRef, SeqMessage, SeqNote, SeqNoteAnchor, SeqStep, SequenceData, StepPlace } from './types';
 
@@ -63,18 +63,18 @@ function idsFree(data: SequenceData, step: SeqStep): boolean {
   return true;
 }
 
-/** Whether `step`, standing in `data`, is or holds a `deactivate` that ends nothing there. */
+/** Whether `step`, standing in `data`, is or holds a mark that draws nothing there. */
 function endsNothing(data: SequenceData, step: SeqStep): boolean {
   const start = [...flatSteps(data.steps)].indexOf(step);
   const end = start + [...flatSteps([step])].length;
-  return [...idleDeactivates(data)].some((at) => at >= start && at < end);
+  return [...idleMarks(data)].some((at) => at >= start && at < end);
 }
 
 /**
  * `step` inserted at `at`, whose index is clamped to its list. Nothing changes where `at` names no list, where an id
  * the step holds, its own or one inside it, is taken or used twice, or where a mark would draw nothing: a `create`
  * left below a step that names its participant or below another `create` of it, whichever of them is the new one, or an
- * inserted `deactivate` with no activation open there.
+ * inserted `deactivate` with no activation open there, an activation mark after destruction, or a repeated destroy.
  */
 export function insertStep(data: SequenceData, step: SeqStep, at: StepPlace): SequenceData {
   const list = stepListOf(data.steps, at.parent);
@@ -210,7 +210,7 @@ export function wrapSteps(data: SequenceData, parent: StepPlace['parent'], start
   const lo = Math.max(0, Math.min(start, end, list.length));
   const hi = Math.max(lo, Math.min(Math.max(start, end), list.length));
   const frag: SeqFragment = {
-    kind: 'fragment', id, type: f.type, sections: [{ ...(f.label ? { label: f.label } : {}), steps: list.slice(lo, hi) }],
+    kind: 'fragment', id, type: f.type, sections: [{ id: '0', ...(f.label ? { label: f.label } : {}), steps: list.slice(lo, hi) }],
   };
   return { ...data, steps: withList(data.steps, parent, (l) => [...l.slice(0, lo), frag, ...l.slice(hi)]) };
 }
@@ -230,12 +230,20 @@ function withFragment(data: SequenceData, id: string, fn: (f: SeqFragment) => Se
   return steps === data.steps ? data : { ...data, steps };
 }
 
+let sectionSerial = 0;
+
+function freshSectionId(fragment: SeqFragment): string {
+  let id: string;
+  do { id = `s${++sectionSerial}`; } while (fragment.sections.some((section) => section.id === id));
+  return id;
+}
+
 /** An empty section added to an alt, par, or critical, at `index` among its sections (default last). Other types hold one. */
 export function addSection(data: SequenceData, id: string, label?: string, index?: number): SequenceData {
   return withFragment(data, id, (f) => {
     if (!SEQ_MULTI_SECTION.has(f.type)) return f;
     const at = Math.max(0, Math.min(index ?? f.sections.length, f.sections.length));
-    const section = { ...(label ? { label } : {}), steps: [] };
+    const section = { id: freshSectionId(f), ...(label ? { label } : {}), steps: [] };
     return { ...f, sections: [...f.sections.slice(0, at), section, ...f.sections.slice(at)] };
   });
 }

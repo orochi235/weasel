@@ -15,7 +15,8 @@ export { activatesFocusedControl, fieldChord, focusedControlOwnsKey, historyKey,
 
 /**
  * A key plus a modifier policy, as {@link matchesKeyBinding} tests it against a
- * `KeyboardEvent`. Every modifier left unset is forbidden, so `{ key: 'a' }`
+ * `KeyboardEvent`. Every modifier left unset is forbidden except the key's own
+ * modifier, so `{ key: 'a' }`
  * does not fire on Cmd+A. The matcher ignores `skipInEditable`, `enabled` and
  * `preventDefault`; those are for whatever attaches the listener. Tools
  * declaring an activation key use `ToolKeybinding` instead.
@@ -30,14 +31,14 @@ export interface KeyBinding {
   /**
    * Require `mod`: Cmd on an Apple platform, Ctrl elsewhere, with the other
    * key forbidden — `mod` as `@weasel-js/gestures` defines it. Default `false`
-   * (both forbidden).
+   * (both forbidden except the key's own modifier).
    */
   mod?: boolean;
-  /** Require Alt. Default `false` (forbidden). */
+  /** Require Alt. Default `false` (forbidden except for the Alt key). */
   alt?: boolean;
   /**
-   * Shift policy. `undefined`/`false` forbids shift, `true` requires
-   * shift, `'optional'` allows either. Default `undefined`.
+   * Shift policy. `undefined`/`false` forbids Shift except for the Shift key,
+   * `true` requires Shift, and `'optional'` allows either. Default `undefined`.
    */
   shift?: boolean | 'optional';
   /** Skip when focus is in an editable element. Default `true`. */

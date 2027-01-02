@@ -42,7 +42,7 @@ function sequence(ids: fc.Arbitrary<string[]>): fc.Arbitrary<SequenceData> {
       sections: fc.array(fc.record({ label: fc.option(oddText, { nil: undefined }), steps: fc.array(step, { minLength: 1, maxLength: 3 }) }), { minLength: 1, maxLength: 2 }),
     }).map(({ type, sections }) => ({
       kind: 'fragment', id: 'f', type,
-      sections: (type === 'loop' ? sections.slice(0, 1) : sections).map((s) => ({ ...(s.label !== undefined ? { label: s.label } : {}), steps: s.steps })),
+      sections: (type === 'loop' ? sections.slice(0, 1) : sections).map((s, i) => ({ id: String(i), ...(s.label !== undefined ? { label: s.label } : {}), steps: s.steps })),
     }));
     return fc.tuple(fc.tuple(...pids.map(participant)), fc.array(fc.oneof({ weight: 4, arbitrary: step }, { weight: 1, arbitrary: fragment }), { maxLength: 6 }))
       .map(([participants, steps]) => ({ participants, steps }));

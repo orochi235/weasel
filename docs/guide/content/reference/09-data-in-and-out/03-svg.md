@@ -309,7 +309,7 @@ What a scene holds that SVG has no word for rides on its element as attributes u
 
 | On | `wzs:` attributes |
 |---|---|
-| Any node | `label`, `locked="true"`, `pickable="false"`, `min-size`, and as JSON its `units` and `lod`. The node's id is the element's own `id`. |
+| Any node | `label`, `locked="true"`, `pickable="false"`, `scroll-with-parent="false"`, `min-size`, and as JSON its `units` and `lod`. The node's id is the element's own `id`. |
 | A container | `layout` and, for a pose taken from its children, `derive-pose`: the keys the scene's registry holds each under |
 | A group whose box its content does not give | `box`, `box-content`, `box-turn`, `box-linear` |
 | A polygon or star | `generator`, its parameters as JSON |

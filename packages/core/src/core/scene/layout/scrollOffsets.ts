@@ -112,6 +112,7 @@ function memoScroll<TPose>(composition: Scrolling<TPose>, frame: TPose, offset: 
 export interface ScrollSource<TPose> {
   readonly overrides?: unknown;
   readonly scroll?: ScrollOffsets;
+  get?(id: NodeId): { scrollWithParent?: boolean } | undefined;
   readonly composition?: PoseComposition<TPose>;
 }
 
@@ -123,21 +124,23 @@ export interface ScrollSource<TPose> {
  */
 export function scrolledFrames<TPose>(
   scene: ScrollSource<TPose>,
-): ((id: string, world: TPose) => TPose) | undefined {
+  childOf = (id: string) => scene.get?.(id as NodeId),
+): ((id: string, world: TPose, child?: string) => TPose) | undefined {
   const store = scene.scroll;
   const composition = scene.composition;
   if (store === undefined || composition?.scroll === undefined) return undefined;
   if (scene.overrides !== undefined && isDocument(scene as { overrides: unknown })) return undefined;
   const scrolling = composition as Scrolling<TPose>;
-  return (id, world) => {
+  return (id, world, child) => {
     const offset = store.get(id as NodeId);
-    return offset === undefined ? world : memoScroll(scrolling, world, offset);
+    return offset === undefined || (child !== undefined && childOf(child)?.scrollWithParent === false)
+      ? world : memoScroll(scrolling, world, offset);
   };
 }
 
 /** Read an unscrolled adapter through the view, applying scroll offsets to its child frames. */
-export function viewPoseAdapter<TPose>(scene: ScrollSource<TPose>, adapter: PoseAdapter<TPose>): PoseAdapter<TPose> {
-  const childFrame = scrolledFrames(scene);
+export function viewPoseAdapter<TPose>(scene: ScrollSource<TPose>, adapter: PoseAdapter<TPose>, childOf?: (id: string) => { scrollWithParent?: boolean } | undefined): PoseAdapter<TPose> {
+  const childFrame = scrolledFrames(scene, childOf);
   if (childFrame === undefined) return adapter;
   // A spread alone drops the methods a class instance holds on its prototype, so the adapter's own are bound in.
   const { definesFrame } = adapter;
@@ -146,6 +149,6 @@ export function viewPoseAdapter<TPose>(scene: ScrollSource<TPose>, adapter: Pose
     getPose: (id: string) => adapter.getPose(id),
     getParent: (id: string) => adapter.getParent(id),
     ...(definesFrame === undefined ? {} : { definesFrame: (id: string) => definesFrame.call(adapter, id) }),
-    childFrame: (id, world) => childFrame(id, adapter.childFrame ? adapter.childFrame(id, world) : world),
+    childFrame: (id, world, child) => childFrame(id, adapter.childFrame ? adapter.childFrame(id, world, child) : world, child),
   };
 }

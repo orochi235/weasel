@@ -66,11 +66,11 @@ export function poseFrame<TPose>(
     },
     parentWorld: (id) => {
       const frame = frameAtOrAbove(adapter, adapter.getParent(id as string));
-      return frame === null ? null : composeChildFrame(adapter, frame, pc.compose);
+      return frame === null ? null : composeChildFrame(adapter, frame, pc.compose, id);
     },
     childFrame: (id, world) => childFrameAt(adapter, id as string, world),
     local: (id, worldPose) =>
-      rebaseLocalPose(adapter, worldPose, adapter.getParent(id as string), pc.compose, pc.decompose),
+      rebaseLocalPose(adapter, worldPose, adapter.getParent(id as string), pc.compose, pc.decompose, id),
     localUnder: (parentId, worldPose) =>
       rebaseLocalPose(adapter, worldPose, parentId as string | null, pc.compose, pc.decompose),
   };

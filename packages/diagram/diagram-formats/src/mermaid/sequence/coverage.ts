@@ -41,7 +41,7 @@ export const SEQUENCE_COVERAGE: SequenceCoverage = {
       colors: { lost: OTHER_COLORS, unless: (v) => setsNone(v, ['fill', 'stroke', 'text']), carries: (_v, f) => f.type === 'region' },
     },
   },
-  section: { label: 'kept', steps: 'kept' },
+  section: { id: NAMED, label: 'kept', steps: 'kept' },
   box: { id: NAMED, label: 'kept', members: 'kept', colors: 'kept' },
   boxColors: fillAlone('Box colors other than the fill were dropped.'),
   regionColors: fillAlone('Region colors other than the fill were dropped.'),

@@ -64,11 +64,11 @@ export const STEP_SAMPLES: { readonly [K in SeqStep['kind']]: SequenceSample<Kin
   },
   activate: marked('activate'), deactivate: marked('deactivate'), create: marked('create'), destroy: marked('destroy'),
   fragment: {
-    base: { id: 'f', type: 'loop', sections: [{ steps: [] }] }, within: (f) => of({ ...f, kind: 'fragment' }),
+    base: { id: 'f', type: 'loop', sections: [{ id: '0', steps: [] }] }, within: (f) => of({ ...f, kind: 'fragment' }),
     samples: {
       id: IDS,
       type: { changes: membersOf<SeqFragment['type']>({ loop: true, alt: true, opt: true, par: true, critical: true, break: true, region: true }).filter((t) => t !== 'loop') },
-      sections: { changes: [[{ label: 'x', steps: [] }], [{ steps: [] }, { steps: [call] }], [{ steps: [note] }]] },
+      sections: { changes: [[{ id: '0', label: 'x', steps: [] }], [{ id: '0', steps: [] }, { id: '1', steps: [call] }], [{ id: '0', steps: [note] }]] },
       colors: { changes: [{ fill: '#123456' }, { stroke: '#123456' }, { text: '#123456' }], same: [{}, { strokeWidth: 3 }] },
     },
   } satisfies SequenceSample<Fragment>,
@@ -76,8 +76,8 @@ export const STEP_SAMPLES: { readonly [K in SeqStep['kind']]: SequenceSample<Kin
 
 /** A section of a fragment of type `type`, its second. */
 export const sectionSample = (type: SeqFragment['type']): SequenceSample<SeqSection> => ({
-  base: { steps: [] }, within: (s) => of({ kind: 'fragment', id: 'f', type, sections: [{ steps: [] }, s] }),
-  samples: { label: { ...TEXT, same: [''] }, steps: { changes: [[call], [note]] } },
+  base: { id: '1', steps: [] }, within: (s) => of({ kind: 'fragment', id: 'f', type, sections: [{ id: '0', steps: [] }, s] }),
+  samples: { id: IDS, label: { ...TEXT, same: [''] }, steps: { changes: [[call], [note]] } },
 });
 
 export const BOX_SAMPLE: SequenceSample<SeqBox> = {
@@ -96,5 +96,5 @@ export const BOX_COLOR_SAMPLE: SequenceSample<Partial<NodeStyle>> = {
   base: {}, samples: COLORS, within: (colors) => ({ participants, steps: [], boxes: [{ id: 'k', members: ['a'], colors }] }),
 };
 export const REGION_COLOR_SAMPLE: SequenceSample<Partial<NodeStyle>> = {
-  base: {}, samples: COLORS, within: (colors) => of({ kind: 'fragment', id: 'f', type: 'region', sections: [{ steps: [] }], colors }),
+  base: {}, samples: COLORS, within: (colors) => of({ kind: 'fragment', id: 'f', type: 'region', sections: [{ id: '0', steps: [] }], colors }),
 };

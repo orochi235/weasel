@@ -5,14 +5,14 @@
  * from their root's data, one edit per root, and the rest of the selection as
  * core's delete would.
  */
-import { commitOps, defineAction, type Action, type ActionDeps, type NodeId, type SelectionApi, type AnyScene } from '@weasel-js/core';
+import { ActionDisabledReason, commitOps, defineAction, type Action, type ActionDeps, type NodeId, type SelectionApi, type AnyScene } from '@weasel-js/core';
 import { removeBox, removeParticipant } from './author';
 import { removeMarks, removeStep } from './authorSteps';
 import { sequenceCommitOf, type SequenceEditOptions } from './commit';
-import { sequenceScratchOf, type SequenceScratch } from './layer';
+import { sequenceLocked, sequenceScratchOf, type SequenceScratch } from './layer';
 import { seqPartId } from './partId';
-import { partNodesOf } from './parts';
-import { sequencePartOf, sequenceRootOf } from './trait';
+import { ownedSequencePart, partNodesOf } from './parts';
+import { sequenceRootOf } from './trait';
 import type { SeqMarkRef, SequenceData } from './types';
 import type {} from '../actionParamSchema';
 import { commitDeleteToScene, createDeleteAction } from '@weasel-js/editing';
@@ -22,7 +22,8 @@ export const SELECT_SEQUENCE_PART_ACTION_ID = 'diagram.sequence.select';
 
 /** The id of the node that draws what `s` names, among its root's parts: a head, a message, a note, a fragment's box, a box. */
 export function sequencePartNodeOf(scene: AnyScene, s: Pick<SequenceScratch, 'root' | 'part' | 'id' | 'painted'>): string | null {
-  if (s.painted !== undefined && scene.get(s.painted as never)?.parent === s.root) return s.painted;
+  const painted = s.painted === undefined ? undefined : scene.get(s.painted as never);
+  if (painted !== undefined && ownedSequencePart(scene, painted)?.root === s.root) return s.painted!;
   const names = s.part === 'mark' ? [s.id]
     : s.part === 'head' ? [seqPartId('head', s.id)]
     : s.part === 'box' ? [seqPartId('box', s.id)]
@@ -71,7 +72,7 @@ export function sequenceDeletes(scene: AnyScene, ids: readonly string[]): { edit
   const rest: string[] = [];
   for (const id of ids) {
     const node = scene.get(id as never);
-    const part = node === undefined ? null : sequencePartOf(node);
+    const part = node === undefined ? null : ownedSequencePart(scene, node);
     if (part === null) {
       rest.push(id);
       continue;
@@ -108,6 +109,22 @@ export function createSequenceDeleteAction(opts: SequenceDeleteOptions = {}): Ac
   const commit = sequenceCommitOf(opts);
   const others = opts.others ?? commitDeleteToScene;
   return createDeleteAction({
+    canCommit: (ids, deps) => {
+      const scene = deps.scene as AnyScene;
+      const checked = new Set<string>();
+      for (const id of ids) {
+        const node = scene.get(id);
+        if (node === undefined) continue;
+        const part = ownedSequencePart(scene, node);
+        if (part === null || checked.has(part.root)) continue;
+        checked.add(part.root);
+        const root = scene.get(part.root as never);
+        if (root !== undefined && sequenceRootOf(root) !== null && sequenceLocked(scene, part.root)) {
+          return ActionDisabledReason.Locked;
+        }
+      }
+      return true;
+    },
     commit: (ids, deps) => {
       const scene = deps.scene as AnyScene | undefined;
       if (scene === undefined) return;

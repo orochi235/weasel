@@ -33,8 +33,9 @@ function isStepList(steps: unknown, check: SequenceChecks): boolean {
         if (typeof s.id !== 'string' || !Array.isArray(s.sections)) return false;
         check.fragment(s);
         ifRecord(s.colors, check.colors);
-        for (const section of s.sections as unknown[]) {
-          if (!isRecord(section)) return false;
+        for (const [index, section] of (s.sections as unknown[]).entries()) {
+          if (!isRecord(section) || (section.id !== undefined && typeof section.id !== 'string')) return false;
+          section.id ??= String(index);
           check.section(section);
           if (!isStepList(section.steps, check)) return false;
         }

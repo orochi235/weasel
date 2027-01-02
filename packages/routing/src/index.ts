@@ -226,7 +226,7 @@ export type {
   ControlDrag, ControlDragEnd, ControlDragRun, ControlPress, ControlRelease, EditRunOptions,
 } from './interactions/controlDrag';
 export { createSweepAction, createSweepDrag, SWEEP_SPEC } from './interactions/sweep';
-export type { SweepItem, SweepOptions, SweepPress, SweepRun } from './interactions/sweep';
+export type { SweepBinding, SweepItem, SweepOptions, SweepPress, SweepRun, SweepSpec } from './interactions/sweep';
 export type {
   PointerSession, PointerSessionOptions, PointerSessionCallbacks, PointerSessionCancelReason, SwallowClickOptions,
   SwallowReleaseOptions,

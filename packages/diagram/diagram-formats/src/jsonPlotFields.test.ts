@@ -25,7 +25,7 @@ describe('Diagram JSON charts and sequences', () => {
     const pie = { kind: 'pie', slices: [{ label: 'a', value: 1, hue: 2 }], donut: true };
     const said = (...fields: string[]) => [`Diagram JSON fields a diagram does not have were ignored: ${fields.join(', ')}.`];
     expect(back(plot(pie)).warnings).toEqual(said('donut', 'hue'));
-    const steps = [{ kind: 'fragment', id: 'f', type: 'loop', sections: [{ guard: 'x', steps: [{ kind: 'activate', participant: 'A', depth: 2 }] }] }];
+    const steps = [{ kind: 'fragment', id: 'f', type: 'loop', sections: [{ id: '0', guard: 'x', steps: [{ kind: 'activate', participant: 'A', depth: 2 }] }] }];
     const sequence = { participants: [{ id: 'A', role: 'db' }], steps } as never;
     expect(back({ kind: 'sequence', ...sheet, data: sequence }).warnings).toEqual(said('role', 'guard', 'depth'));
     const box = { x: 0, y: 0, width: 10, height: 10 };

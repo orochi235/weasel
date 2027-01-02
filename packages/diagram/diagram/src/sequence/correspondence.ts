@@ -28,16 +28,7 @@ const stepId = (step: SeqStep) => 'id' in step ? step.id : undefined;
 
 function pairSections(before: readonly SeqSection[], after: readonly SeqSection[]): SectionPairs {
   const pairs = new Map<number, number>();
-  uniquePairs(before, after, pairs, (section) => section);
-  uniquePairs(before, after, pairs, (section) => {
-    const ids = section.steps.flatMap((step) => stepId(step) ?? []).sort();
-    return ids.length === 0 ? undefined : JSON.stringify(ids);
-  });
-  uniquePairs(before, after, pairs, (section) => section.label);
-  const used = new Set(pairs.values());
-  const old = before.flatMap((_, index) => pairs.has(index) ? [] : [index]);
-  const next = after.flatMap((_, index) => used.has(index) ? [] : [index]);
-  if (old.length === next.length) old.forEach((index, k) => pairs.set(index, next[k]!));
+  uniquePairs(before, after, pairs, (section) => section.id);
   return pairs;
 }
 

@@ -45,6 +45,7 @@ export const SEQ = {
   footer: 16,
   /** The X at a destroyed lifeline's end. */
   cross: 12,
+  messageCross: 9.6,
 } as const;
 
 /** Measures text as the layout and the specs both read it. */

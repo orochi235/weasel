@@ -53,11 +53,11 @@ describe('setSequenceText', () => {
     let next = setSequenceText(data, { participant: 'b' }, 'Robert');
     next = setSequenceText(next, { step: 'm3' }, 'Bad');
     next = setSequenceText(next, { step: 'n1' }, 'Usual');
-    next = setSequenceText(next, { fragment: 'f1', section: 0 }, 'ok');
+    next = setSequenceText(next, { fragment: 'f1', section: '0' }, 'ok');
     expect(sequenceTextOf(next, { participant: 'b' })).toBe('Robert');
     expect(sequenceTextOf(next, { step: 'm3' })).toBe('Bad');
     expect(sequenceTextOf(next, { step: 'n1' })).toBe('Usual');
-    expect(sequenceTextOf(next, { fragment: 'f1', section: 0 })).toBe('ok');
+    expect(sequenceTextOf(next, { fragment: 'f1', section: '0' })).toBe('ok');
   });
 
   it('clears a message text set empty, and returns the same data when nothing changes', () => {
@@ -131,7 +131,7 @@ it('refuses to move or reconnect an opener that would strand its closing mark', 
   const seq = { ...data, steps: [call, close] };
   expect(moveStep(seq, 'm', { parent: null, index: 2 })).toBe(seq);
   expect(reconnectMessage(seq, 'm', 'to', 'c')).toBe(seq);
-  const nested: SequenceData = { ...seq, steps: [{ kind: 'fragment', id: 'f', type: 'loop', sections: [{ steps: [call] }] }, close] };
+  const nested: SequenceData = { ...seq, steps: [{ kind: 'fragment', id: 'f', type: 'loop', sections: [{ id: '0', steps: [call] }] }, close] };
   expect(moveStep(nested, 'f', { parent: null, index: 2 })).toBe(nested);
 });
 
@@ -140,7 +140,7 @@ it.each([false, true])('preserves the effective creation when its mark object is
   const seq: SequenceData = {
     ...data, steps: [
       create,
-      { kind: 'fragment', id: 'f', type: 'loop', sections: [{ steps: [shared ? create : { ...create }] }] },
+      { kind: 'fragment', id: 'f', type: 'loop', sections: [{ id: '0', steps: [shared ? create : { ...create }] }] },
     ],
   };
   expect(moveStep(seq, 'f', { parent: null, index: 0 })).toBe(seq);

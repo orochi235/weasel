@@ -76,6 +76,8 @@ export interface SeqFragment {
 
 /** One section of a fragment: its guard or title, and its steps. */
 export interface SeqSection {
+  /** A stable ID, unique within this fragment. */
+  id: string;
   label?: string;
   steps: readonly SeqStep[];
 }
@@ -116,7 +118,7 @@ export interface StepPlace {
 export type SeqTextTarget =
   | { participant: string }
   | { step: string }
-  | { fragment: string; section: number }
+  | { fragment: string; section: string }
   | { box: string };
 
 /**

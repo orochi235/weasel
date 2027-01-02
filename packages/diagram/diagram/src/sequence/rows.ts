@@ -67,10 +67,7 @@ function spreadSlots(slots: readonly SeqSlot[]): void {
   }
 }
 
-const spanOf = (rects: readonly Rect[]) => {
-  const x0 = minOf(rects, (r) => r.x);
-  return { x0, x1: maxOf(rects, (r) => r.x + r.width) };
-};
+type FrameReach = { x0: number; x1: number; bottom: number };
 
 class RowWalk {
   readonly out: Rows = { heads: [], lifelines: [], messages: [], activations: [], notes: [], fragments: [], slots: [], bottom: 0 };
@@ -78,9 +75,7 @@ class RowWalk {
   readonly created: Set<string>;
   readonly lifeline = new Map<string, Lifeline>();
   readonly bars = new Map<string, { y: number; opener: SeqMarkRef }[]>();
-  /** Lifelines a `destroy` ends at the next message to them, each with where it ends if none comes: the mark's own row. */
-  readonly destroying = new Map<string, number>();
-  readonly frames: Rect[][] = [];
+  readonly frames: FrameReach[] = [];
   last: { y: number; ends: readonly string[] } | null = null;
   /** The place among `flatSteps` of the step being placed. */
   at = -1;
@@ -98,9 +93,12 @@ class RowWalk {
 
   cx(id: string): number { return this.cols.x[this.index.get(id)!]!; }
 
-  headRect(id: string): Rect {
-    const size = this.cols.heads[this.index.get(id)!]!;
-    return { x: this.cx(id) - size.width / 2, y: 0, width: size.width, height: 0 };
+  touchParticipant(id: string): void {
+    if (this.frames.length === 0) return;
+    const half = this.cols.heads[this.index.get(id)!]!.width / 2;
+    const x = this.cx(id);
+    const depth = this.bars.get(id)?.length ?? 0;
+    this.touch(x - half, x + Math.max(half, barEdge(depth, 1)));
   }
 
   placeHead(id: string, y: number, created: boolean): number {
@@ -112,15 +110,24 @@ class RowWalk {
     return y + size.height;
   }
 
-  /** Into every open fragment's reach. */
-  touch(rect: Rect): void {
-    for (const f of this.frames) f.push(rect);
+  touch(x0: number, x1: number, bottom = 0): void {
+    const frame = this.frames.at(-1);
+    if (frame === undefined) return;
+    frame.x0 = Math.min(frame.x0, x0);
+    frame.x1 = Math.max(frame.x1, x1);
+    frame.bottom = Math.max(frame.bottom, bottom);
+  }
+
+  touchBox(box: Rect): void {
+    this.touch(box.x, box.x + box.width, box.y + box.height);
   }
 
   open(id: string, y: number, opener: SeqMarkRef): void {
+    if (this.at > (this.spans.ends.get(id)?.row ?? Infinity)) return;
     const stack = this.bars.get(id) ?? [];
     stack.push({ y, opener });
     this.bars.set(id, stack);
+    this.touchParticipant(id);
   }
 
   /** The innermost bar on `id` ended at `y`: at least 8 tall, unless `y` is where its lifeline is destroyed, which it never passes. */
@@ -132,7 +139,19 @@ class RowWalk {
     const depth = stack!.length;
     const x = this.cx(id) + barEdge(depth + 1, -1);
     const box = { x, y: start, width: SEQ.barWidth, height: Math.max(y, atCross ? start : start + 8) - start };
+    this.touchBox(box);
     this.out.activations.push({ participant: id, depth, box, opener: bar.opener, ...(closer ? { closer } : {}) });
+  }
+
+  destroy(id: string, y: number): void {
+    const line = this.lifeline.get(id);
+    if (line !== undefined) {
+      line.y1 = y;
+      const half = SEQ.cross / 2;
+      this.touch(line.x - half, line.x + half, y + half);
+    }
+    const stack = this.bars.get(id);
+    while (stack !== undefined && stack.length > 0) this.close(id, y, undefined, true);
   }
 
   steps(list: readonly SeqStep[], parent: StepPlace['parent']): void {
@@ -160,37 +179,41 @@ class RowWalk {
     this.y += SEQ.rowGap;
     const { text, number } = span;
     const badge = number?.width ?? 0;
-    const labelGap = Math.max(SEQ.textGap, badge / 2 + (badge > 0 ? SEQ.textGap : 0));
-    const lineY = this.y + Math.max(badge / 2, text === null ? 0 : text.height + labelGap, 6);
+    const raised = badge > 0 && s.both && s.head !== 'none';
+    const badgeAbove = raised ? badge + Math.max(SEQ.textGap, SEQ.messageCross / 2) : badge / 2;
+    const labelGap = badgeAbove + SEQ.textGap;
+    const lineY = this.y + Math.max(badgeAbove, text === null ? 0 : text.height + labelGap, 6);
     const self = s.from === s.to;
     const opener = { message: s.id, flag: 'activate' } as const;
-    if (s.activate !== undefined) this.open(s[s.activate], lineY, opener);
     const x1 = this.cx(s.from) + span.x1;
     const x2 = this.cx(s.to) + span.x2;
     const place: SeqMessagePlace = { id: s.id, y: lineY, x1, x2 };
     if (self) place.loopY = lineY + SEQ.loopHeight;
+    if (s.activate !== undefined) this.open(s[s.activate], s.activate === 'to' ? place.loopY ?? lineY : lineY, opener);
     if (text !== null) {
       const [left, right] = [this.cx(s.from), this.cx(s.to)].sort((p, q) => p - q);
       const x = self ? x1 + SEQ.textGap + 2 : (left! + span.clear[0] + right! + span.clear[1] - text.width) / 2;
       place.text = { x, y: lineY - labelGap - text.height, ...text };
-      this.touch(place.text);
+      this.touchBox(place.text);
     }
     if (number !== undefined) {
-      place.number = { n: number.n, box: { x: x1 - badge / 2, y: lineY - badge / 2, width: badge, height: badge } };
-      this.touch(place.number.box);
+      place.number = { n: number.n, box: { x: x1 - badge / 2, y: lineY - badgeAbove, width: badge, height: badge } };
+      this.touchBox(place.number.box);
     }
     this.out.messages.push(place);
-    this.touch(this.headRect(s.from));
-    this.touch(this.headRect(s.to));
-    if (self) this.touch({ x: x1, y: lineY, width: SEQ.loopWidth, height: 0 });
-    if (s.deactivate !== undefined) this.close(s[s.deactivate], self ? place.loopY! : lineY, { message: s.id, flag: 'deactivate' });
-    // A destruction ends its lifeline at the next message to it; one the participant sends leaves it alive.
-    if (this.destroying.delete(s.to)) {
-      const line = this.lifeline.get(s.to);
-      if (line !== undefined) line.y1 = self ? place.loopY! : lineY;
-    }
+    this.touchParticipant(s.from);
+    this.touchParticipant(s.to);
     const endY = place.loopY ?? lineY;
-    this.y = Math.max(endY, lineY + badge / 2);
+    this.touch(Math.min(x1, x2), Math.max(x1 + (self ? SEQ.loopWidth : 0), x2), endY);
+    if (s.head === 'cross') {
+      const half = SEQ.messageCross / 2;
+      this.touch(x2 - half, x2 + half, endY + half);
+      if (s.both) this.touch(x1 - half, x1 + half, lineY + half);
+    }
+    const destroys = this.spans.ends.get(s.to)?.row === this.at;
+    if (s.deactivate !== undefined) this.close(s[s.deactivate], endY, { message: s.id, flag: 'deactivate' }, destroys && s[s.deactivate] === s.to);
+    if (destroys) this.destroy(s.to, endY);
+    this.y = raised ? endY : Math.max(endY, lineY + badge / 2);
     this.last = { y: endY, ends: [s.from, s.to] };
   }
 
@@ -211,20 +234,20 @@ class RowWalk {
     const height = noteHeight(boxWidth, t.height + SEQ.notePad * 2);
     const box = { x, y: this.y, width: boxWidth, height };
     this.out.notes.push({ id: s.id, box });
-    this.touch(box);
-    for (const id of over) this.touch(this.headRect(id));
+    this.touchBox(box);
+    for (const id of over) this.touchParticipant(id);
     this.y += height;
     this.last = null;
   }
 
   mark(s: SeqMark, at: StepPlace): void {
     if (drawnOn(s, this.index).length === 0) return;
-    this.touch(this.headRect(s.participant));
+    this.touchParticipant(s.participant);
     const y = this.last?.ends.includes(s.participant) ? this.last.y : this.y + SEQ.rowGap / 2;
     if (s.kind === 'activate') this.open(s.participant, y, { place: at });
     else if (s.kind === 'deactivate') this.close(s.participant, y, { place: at });
     else if (s.kind === 'destroy') {
-      this.destroying.set(s.participant, y);
+      if (this.spans.ends.get(s.participant)?.row === this.at) this.destroy(s.participant, y);
       const line = this.lifeline.get(s.participant);
       if (line !== undefined) (line.destroyedBy ??= []).push(at);
     } else if (this.created.has(s.participant) && this.out.heads.every((h) => h.id !== s.participant)) {
@@ -240,7 +263,7 @@ class RowWalk {
     const tab = tabText === null ? null : { width: tabText.width + SEQ.tabPad * 2, height: tabText.height + SEQ.tabPad };
     const labels = s.sections.map((sec) => ((sec.label ?? '') === '' ? null : this.m.text(sec.label!)));
     this.y += Math.max(tab?.height ?? 0, (labels[0]?.height ?? 0) + 4, 8);
-    const frame: Rect[] = [];
+    const frame = { x0: Infinity, x1: -Infinity, bottom: top };
     this.frames.push(frame);
     const sections: { y: number; height: number }[] = [];
     s.sections.forEach((sec, k) => {
@@ -255,8 +278,8 @@ class RowWalk {
       this.last = null;
     });
     this.frames.pop();
-    this.y += SEQ.rowGap / 2;
-    const reach = frame.length > 0 ? spanOf(frame) : { x0: this.cols.x[0] ?? 0, x1: this.cols.x.at(-1) ?? 0 };
+    this.y = Math.max(this.y + SEQ.rowGap / 2, frame.bottom);
+    const reach = frame.x0 !== Infinity ? frame : { x0: this.cols.x[0] ?? 0, x1: this.cols.x.at(-1) ?? 0 };
     // The first label sits beside the tab; each later one is centered on its divider.
     const minWidth = Math.max(
       (tab?.width ?? 0) + (labels[0]?.width ?? 0) + SEQ.tabPad * 4,
@@ -278,7 +301,7 @@ class RowWalk {
     };
     if (tab !== null) place.tab = { x: x0, y: top, ...tab };
     this.out.fragments.push(place);
-    this.touch({ x: box.x - SEQ.fragmentNest, y: top, width: box.width + SEQ.fragmentNest * 2, height: 0 });
+    this.touch(box.x - SEQ.fragmentNest, box.x + box.width + SEQ.fragmentNest, this.y);
   }
 }
 
@@ -287,14 +310,8 @@ export function walkRows(data: SequenceData, m: SeqMeasure, spans: StepSpans, co
   const walk = new RowWalk(data, m, spans, cols, top);
   walk.steps(data.steps, null);
   const bottom = walk.y + SEQ.rowGap;
-  for (const [id, fallback] of walk.destroying) {
-    const line = walk.lifeline.get(id);
-    if (line !== undefined) line.y1 = fallback;
-  }
-  // A bar still open where its lifeline was destroyed ends at the cross; the rest run to the foot.
   for (const [id, stack] of walk.bars) {
-    const cross = walk.lifeline.get(id)?.y1 ?? null;
-    while (stack.length > 0) walk.close(id, cross ?? bottom + SEQ.footer, undefined, cross !== null);
+    while (stack.length > 0) walk.close(id, bottom + SEQ.footer);
   }
   // Bars close inner first; drawn in that order an outer bar would cover the one nested in it. Outer ones go first.
   walk.out.activations.sort((p, q) => p.depth - q.depth);

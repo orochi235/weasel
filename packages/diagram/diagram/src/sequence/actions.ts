@@ -4,7 +4,7 @@
  * parts it carries and, on release, hands one edit of the root's data to
  * `commit`, which by default replaces it in the scene as one undo entry.
  */
-import type { Action, InvocationCtx, OngoingHandle, RectPose, SurfaceContribution, Vec2, AnyScene } from '@weasel-js/core';
+import { scenePoseFrame, worldPoses, type Action, type InvocationCtx, type OngoingHandle, type RectPose, type SurfaceContribution, type Vec2, type AnyScene } from '@weasel-js/core';
 import { findStep, hasId, isInside, moveParticipant, moveStep, placeOf, reconnectMessage } from './edit';
 import { intoSlot, nearestIndex, sequenceHitOf, slotNear } from './authorPlace';
 import { flatSteps } from './columns';
@@ -12,7 +12,7 @@ import { proposedLayout, sequenceCommitOf, type SequenceDrawOptions, type Sequen
 import { SELECT_SEQUENCE_PART_ACTION_ID, selectSequencePartAction } from './select';
 import { SEQUENCE_AFFORDANCE_KIND, SEQUENCE_LAYER_ID, placedSequences, createSequenceLayer, sequenceScratchOf, type PlacedSequence, type SequenceScratch } from './layer';
 import { seqPartId } from './partId';
-import { partNodesOf } from './parts';
+import { partNodesOf, sequencePartIds } from './parts';
 import { sequencePartOf, sequenceRootOf, type SeqPartKind, type SeqPartTrait } from './trait';
 import type { DiagramSceneData } from '../dataTypes';
 import { messagePaths } from './specs';
@@ -36,7 +36,7 @@ interface Press {
 }
 
 /** A part a drag carries: its pose at the press, and which of its top and bottom edges move. */
-interface Carried { pose: RectPose; edges: Edges }
+interface Carried { pose: RectPose; edges: Edges; localize?: (pose: RectPose) => RectPose | null }
 interface Edges { top: boolean; foot: boolean }
 const WHOLE: Edges = { top: true, foot: true };
 
@@ -88,11 +88,25 @@ function pressOf(scene: AnyScene | undefined, scratch: SequenceScratch, start: V
   if (scene === undefined || held === null || root === undefined) return null;
   const carried = new Map<string, Carried>();
   const steps = scratch.part === 'step' ? stepsMoved(held.sequence, scratch.id) : new Set<string>();
-  for (const id of scene.childrenOf(scratch.root as never)) {
+  const world = worldPoses(scene, 'document');
+  const frames = scenePoseFrame(scene);
+  for (const id of sequencePartIds(scene, scratch.root)) {
     const child = scene.get(id)!;
     const part = sequencePartOf(child);
     const edges = part === null ? null : carries(scratch, part, steps);
-    if (edges !== null) carried.set(id, { pose: child.pose as RectPose, edges });
+    if (edges === null) continue;
+    const parent = child.parent === scratch.root ? child.parent : frames.frame(id);
+    if (parent === null || parent === scratch.root) {
+      carried.set(id, { pose: child.pose as RectPose, edges });
+      continue;
+    }
+    const rootWorld = world(scratch.root as never);
+    const parentWorld = world(parent);
+    const pose = scene.composition.decompose(rootWorld, world(id)) as RectPose | null;
+    if (pose !== null) carried.set(id, {
+      pose, edges,
+      localize: (next: RectPose) => scene.composition.decompose(parentWorld, scene.composition.compose(rootWorld, next)) as RectPose | null,
+    });
   }
   return { scratch, scene, root, data: held.sequence, start, carried };
 }
@@ -217,7 +231,9 @@ export function createSequenceDragAction(opts: SequenceEditOptions = {}): Action
           previewIds: () => (open && at !== null && p !== null ? [...p.carried.keys()] : null),
           previewPose: (id) => {
             const part = p?.carried.get(id);
-            return open && at !== null && p !== null && part !== undefined ? endpoints?.get(id)?.pose ?? previewOf(p, part, at) : null;
+            if (!open || at === null || p === null || part === undefined) return null;
+            const pose = endpoints?.get(id)?.pose ?? previewOf(p, part, at);
+            return part.localize === undefined ? pose : part.localize(pose);
           },
           previewData: (id) => open ? endpoints?.get(id)?.data : undefined,
           onEnd(end: InvocationCtx, reason: 'commit' | 'cancel'): void {

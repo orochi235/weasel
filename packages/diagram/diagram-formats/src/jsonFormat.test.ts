@@ -92,7 +92,7 @@ describe('DIAGRAM_JSON', () => {
     const seq = (data: object) => ({ kind: 'sequence', id: 's', width: 10, height: 10, data });
     const plot = (data: object) => ({ kind: 'plot', id: 'c', width: 10, height: 10, data });
     const message = { kind: 'message', id: 'm', from: 'a', to: 'a', line: 'solid', head: 'arrow' };
-    const fragment = { kind: 'fragment', id: 'f', type: 'loop', sections: [{ steps: [message] }] };
+    const fragment = { kind: 'fragment', id: 'f', type: 'loop', sections: [{ id: '0', steps: [message] }] };
     for (const page of [
       seq({ participants: [{ id: 'a' }], steps: [message, fragment, { kind: 'activate', participant: 'a' }] }),
       seq({ participants: [], steps: [], boxes: [{ id: 'b', members: [] }] }),

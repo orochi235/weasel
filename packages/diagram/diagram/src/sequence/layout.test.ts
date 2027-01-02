@@ -4,7 +4,7 @@ import { messageReach } from './layer';
 import { sequenceLayout } from './layout';
 import { contentBox } from '../outline';
 import { SEQ, seqMeasure } from './metrics';
-import type { SequenceData } from './types';
+import type { SeqStep, SequenceData } from './types';
 
 const msg = (id: string, from: string, to: string, text = '') =>
   ({ kind: 'message', id, from, to, text, line: 'solid', head: 'arrow' }) as const;
@@ -120,8 +120,8 @@ describe('sequenceLayout', () => {
     const l = sequenceLayout({
       participants: [{ id: 'a' }, { id: 'b' }],
       steps: [{ kind: 'fragment', id: 'f', type: 'alt', sections: [
-        { label: 'ok', steps: [msg('m1', 'a', 'b')] },
-        { label: 'a guard far wider than the fragment its short contents give', steps: [msg('m2', 'b', 'a')] },
+        { id: '0', label: 'ok', steps: [msg('m1', 'a', 'b')] },
+        { id: '1', label: 'a guard far wider than the fragment its short contents give', steps: [msg('m2', 'b', 'a')] },
       ] }],
     });
     const f = l.fragments[0]!;
@@ -156,8 +156,8 @@ it('contains nested fragments and activations in the root bounds', () => {
   const participants = [{ id: 'a' }];
   const fragments = sequenceLayout({
     participants,
-    steps: [{ kind: 'fragment', type: 'region', id: 'outer', sections: [{ steps: [
-      { kind: 'fragment', type: 'region', id: 'inner', sections: [{ steps: [msg('m', 'a', 'a')] }] },
+    steps: [{ kind: 'fragment', type: 'region', id: 'outer', sections: [{ id: '0', steps: [
+      { kind: 'fragment', type: 'region', id: 'inner', sections: [{ id: '0', steps: [msg('m', 'a', 'a')] }] },
     ] }] }],
   });
   const bars = sequenceLayout({
@@ -176,6 +176,25 @@ it('keeps two adjacent wide participant boxes clear of each other', () => {
   });
   const [a, b] = layout.boxes;
   expect(a!.box.x + a!.box.width).toBeLessThanOrEqual(b!.box.x);
+});
+
+it('sizes a number badge for the height of the number', () => {
+  const font = { fontFamily: 'sans-serif', fontSize: 24 };
+  const l = sequenceLayout({
+    participants: [{ id: 'a' }, { id: 'b' }], steps: [msg('m', 'a', 'b')], autonumber: 1,
+  }, { font });
+  const text = seqMeasure(undefined, font).text('1', { fontSize: 22 });
+  expect(l.messages[0]!.number!.box.height).toBeGreaterThanOrEqual(text.height + 6);
+});
+
+it.each(['arrow', 'cross'] as const)('keeps the number above a bidirectional %s sender head', (head) => {
+  const l = sequenceLayout({
+    participants: [{ id: 'a' }, { id: 'b' }],
+    steps: [{ ...msg('m', 'a', 'b'), head, both: true }], autonumber: 1,
+  });
+  const message = l.messages[0]!;
+  const badge = message.number!.box;
+  expect(badge.y + badge.height).toBeLessThanOrEqual(message.y - SEQ.messageCross / 2);
 });
 
 it('keeps the number badge clear of a self-message label', () => {
@@ -197,7 +216,7 @@ it('includes the entire autonumber badge in the message grip', () => {
 it('starts a fragment\'s first activation inside its border, not at the message before it', () => {
   const l = sequenceLayout({
     participants: [{ id: 'a' }, { id: 'b' }],
-    steps: [msg('m0', 'a', 'b'), { kind: 'fragment', id: 'f', type: 'loop', sections: [{ steps: [{ kind: 'activate', participant: 'b' }, msg('m1', 'a', 'b')] }] }],
+    steps: [msg('m0', 'a', 'b'), { kind: 'fragment', id: 'f', type: 'loop', sections: [{ id: '0', steps: [{ kind: 'activate', participant: 'b' }, msg('m1', 'a', 'b')] }] }],
   });
   const bar = l.activations.find((a) => a.participant === 'b')!;
   expect(bar.box.y).toBeGreaterThan(l.fragments[0]!.box.y);
@@ -232,6 +251,43 @@ it('ends a bar opened by the destroying message at the cross, however short', ()
   expect(bar.box.y + bar.box.height).toBeCloseTo(line.y1);
 });
 
+it('ends activations once, even when saved steps deactivate or destroy again', () => {
+  const l = sequenceLayout({
+    participants: [{ id: 'a' }, { id: 'b' }],
+    steps: [
+      { kind: 'activate', participant: 'b' },
+      { kind: 'destroy', participant: 'b' },
+      { ...msg('m1', 'a', 'b'), activate: 'to', deactivate: 'to' },
+      { kind: 'deactivate', participant: 'b' },
+      { kind: 'destroy', participant: 'b' },
+      msg('m2', 'a', 'b'),
+    ],
+  });
+  const first = l.messages[0]!;
+  const line = l.lifelines.find((entry) => entry.id === 'b')!;
+  expect(line.y1).toBe(first.y);
+  expect(line.destroyedBy).toHaveLength(2);
+  expect(l.activations).toHaveLength(2);
+  for (const bar of l.activations) expect(bar.box.y + bar.box.height).toBe(first.y);
+});
+
+it('closes a lifeline at a destroy with no incoming message', () => {
+  const l = sequenceLayout({
+    participants: [{ id: 'a' }, { id: 'b' }],
+    steps: [
+      { kind: 'activate', participant: 'b' },
+      { kind: 'destroy', participant: 'b' },
+      msg('m1', 'a', 'a'),
+      { kind: 'deactivate', participant: 'b' },
+      { kind: 'activate', participant: 'b' },
+    ],
+  });
+  const line = l.lifelines.find((entry) => entry.id === 'b')!;
+  expect(l.activations).toHaveLength(1);
+  const bar = l.activations[0]!;
+  expect(bar.box.y + bar.box.height).toBe(line.y1);
+});
+
 it('keeps a head at the top when its creation comes below a message to it', () => {
   const l = sequenceLayout({
     participants: [{ id: 'a' }, { id: 'b' }],
@@ -261,6 +317,7 @@ it('sends a self-call that opens a nested bar from the outer bar and returns it 
   const self = l.messages.find((q) => q.id === 'm2')!;
   expect(self.x1).toBeCloseTo(b + SEQ.barWidth / 2);
   expect(self.x2).toBeCloseTo(b + SEQ.barWidth / 2 + SEQ.barStep);
+  expect(l.activations.find((a) => 'message' in a.opener && a.opener.message === 'm2')?.box.y).toBe(self.loopY);
 });
 
 it('sizes a tall note so the box below its fold holds its measured text', () => {
@@ -303,7 +360,7 @@ it('reserves nothing for a box holding no participant of the sequence', () => {
 
 describe('the margin at the left and right edges', () => {
   const nested = (depth: number, inner: SequenceData['steps']): SequenceData['steps'] => Array.from({ length: depth }).reduce<SequenceData['steps']>(
-    (steps, _, i) => [{ kind: 'fragment', id: `f${i}`, type: 'loop', sections: [{ steps }] }], inner,
+    (steps, _, i) => [{ kind: 'fragment', id: `f${i}`, type: 'loop', sections: [{ id: '0', steps }] }], inner,
   );
   const participants = [{ id: 'a' }, { id: 'b' }];
   const note = (side: 'left' | 'right', over: string) => ({ kind: 'note', id: `n-${side}`, over: [over], side, text: 'a note beside the lifeline' }) as const;
@@ -350,4 +407,30 @@ it('gathers interleaved box members and gives a shared member to its first box',
   expect(layout.columns.map(({ id }) => id)).toEqual(['a', 'c', 'b']);
   const [first, second] = layout.boxes;
   expect(first!.box.x + first!.box.width).toBeLessThan(second!.box.x);
+});
+
+
+it.each([false, true])('contains nested activation bars, message endpoints, and a final cross (nested: %s)', (nested) => {
+  const marks = (kind: 'activate' | 'deactivate', count: number): SeqStep[] =>
+    Array.from({ length: count }, () => ({ kind, participant: 'b' }));
+  const fragment = (id: string, steps: SeqStep[]): SeqStep => ({ kind: 'fragment', id, type: 'region', sections: [{ id: '0', steps }] });
+  const within = (id: string, steps: SeqStep[]) => fragment(id, nested ? [fragment(`${id}-inner`, steps)] : steps);
+  const l = sequenceLayout({
+    participants: [{ id: 'a' }, { id: 'b' }],
+    steps: [
+      within('activations', [...marks('activate', 10), msg('inside', 'a', 'a'), ...marks('deactivate', 10)]),
+      ...marks('activate', 12),
+      within('incoming', [msg('deep', 'a', 'b')]),
+      within('destroy', [{ kind: 'destroy', participant: 'b' }]),
+      msg('after', 'a', 'a'),
+    ],
+  });
+  const inner = nested ? '-inner' : '';
+  const box = (id: string) => l.fragments.find((entry) => entry.id === id + inner)!.box;
+  const bar = l.activations.find((entry) => entry.depth === 9 && entry.box.y < box('incoming').y)!;
+  const incoming = l.messages.find((entry) => entry.id === 'deep')!;
+  const cross = l.lifelines.find((entry) => entry.id === 'b')!.y1;
+  expect(box('activations').x + box('activations').width).toBeGreaterThanOrEqual(bar.box.x + bar.box.width);
+  expect(box('incoming').x + box('incoming').width).toBeGreaterThanOrEqual(incoming.x2);
+  expect(box('destroy').y + box('destroy').height).toBeGreaterThanOrEqual(cross + SEQ.cross / 2);
 });

@@ -26,7 +26,7 @@ export interface HierarchicalAdapter<TNode, TPose> {
   composePose?(parent: TPose, child: TPose): TPose;
   /** The frame a container gives its children from its world pose: moved by
    *  its scroll offset where the view scrolls it. Absent means the pose itself. */
-  childFrame?(id: string, world: TPose): TPose;
+  childFrame?(id: string, world: TPose, child?: string): TPose;
   /** The `pickId` a node's paint carries into an id frame — `scenePickIds`
    *  for a scene. Absent, nodes carry none, as does one it answers undefined for. */
   pickIdOf?(id: string): number | undefined;
@@ -249,7 +249,7 @@ function prepareLayers(
  * null no layer is a plane, and every node draws at its world pose.
  */
 export function buildSceneTree<
-  TNode extends { id: string; layer: string; hidden?: boolean; consumesChildren?: boolean },
+  TNode extends { id: string; layer: string; hidden?: boolean; consumesChildren?: boolean; scrollWithParent?: boolean },
   TPose,
 >(
   adapter: HierarchicalAdapter<TNode, TPose>,
@@ -275,6 +275,7 @@ export function buildSceneTree<
     v: View,
     ancestorClips: readonly ChainEntry[],
     parentFrame: TPose | null,
+    parentUnscrolled: TPose | null,
     copied: boolean,
     /** The `pickId` everything below carries in place of its own, null for none: what a rung keeps is part of its node. */
     as: number | null | undefined,
@@ -287,18 +288,20 @@ export function buildSceneTree<
     const ownClip: ChainEntry | null = clip ? { path: clip, layer: node.layer } : null;
     const ownClips = ownClip ? [...ancestorClips, ownClip] : ancestorClips;
     // An envelope's children share its own parent's frame.
-    const childFrame = definesFrame(node as never) ? (scrolled ? scrolled(id, pose) : pose) : parentFrame;
+    const framed = definesFrame(node as never);
+    const childFrame = framed ? (scrolled ? scrolled(id, pose) : pose) : parentFrame;
+    const unscrolled = framed ? pose : parentUnscrolled;
     const copies = ownCopiesOf(node as CopyBearing<TPose>, drawn);
     if (copies.length === 0) {
-      for (const cid of keep && !copied ? keep(id, children) : children) visit(cid, ownClips, childFrame, copied, as, undefined, outgoing);
+      for (const cid of keep && !copied ? keep(id, children) : children) visit(cid, ownClips, childFrame, copied, as, undefined, outgoing, unscrolled);
       return;
     }
 
     // Uncut, or under a copy already, the children as authored draw what a copy draws.
     const alike = copied || (keep === null && culled === undefined);
-    if (!alike) for (const cid of keep ? keep(id, children) : children) visit(cid, ownClips, childFrame, false, as, undefined, outgoing);
+    if (!alike) for (const cid of keep ? keep(id, children) : children) visit(cid, ownClips, childFrame, false, as, undefined, outgoing, unscrolled);
     pushCopied(buckets, { copies, layer: node.layer, ownClip, original: alike }, ancestorClips, carry, () => {
-      for (const cid of children) visit(cid, NO_CHAIN, childFrame, true, as, undefined, outgoing);
+      for (const cid of children) visit(cid, NO_CHAIN, childFrame, true, as, undefined, outgoing, unscrolled);
     });
   }
 
@@ -312,6 +315,7 @@ export function buildSceneTree<
     /** The rung to draw it at, for one of the two drawn while it changes. Absent, `lod` picks. */
     forced?: LodPick,
     outgoing = false,
+    parentUnscrolled = parentFrame,
   ): void {
     const stored = adapter.getNode(id);
     if (!stored) return;
@@ -322,7 +326,8 @@ export function buildSceneTree<
     const local = adapter.getPose(id);
     // Fold once, on the way down: O(1) per node where walking the parent chain
     // per node would be O(depth).
-    const pose = compose && parentFrame !== null ? compose(parentFrame, local) : local;
+    const frame = node.scrollWithParent === false ? parentUnscrolled : parentFrame;
+    const pose = compose && frame !== null ? compose(frame, local) : local;
     // Skip the (potentially expensive) painter for nodes we won't emit; their
     // clip still extends the chain for descendants below.
     const bucket = (forLayer === undefined || node.layer === forLayer) && !(leave !== undefined && leave.has(node.layer)) ? layerBucket : undefined;
@@ -332,7 +337,7 @@ export function buildSceneTree<
     const pick = forced ?? ((own & DRAWS_SELF) !== 0 ? lod?.pick(node, drawn, v) ?? null : null);
     if (pick?.fade !== undefined && (pick.skip || pick.fade.from.skip)) {
       return pushFading(buckets, pick, pick.fade, as === undefined ? adapter.pickIdOf?.(id) : as,
-        (old, at, retiring) => visit(id, ancestorClips, parentFrame, copied, old === undefined ? as : old, at, outgoing || retiring));
+        (old, at, retiring) => visit(id, ancestorClips, parentFrame, copied, old === undefined ? as : old, at, outgoing || retiring, parentUnscrolled));
     }
     const parts = pick === null ? own : partsAtRung(own, pick);
     if (parts === DRAWS_NOTHING) return;
@@ -348,11 +353,11 @@ export function buildSceneTree<
     const pickId = as === null ? undefined : as ?? adapter.pickIdOf?.(id);
     const wrap = wrapperFor(pickId, ancestorClips, node.layer, carry);
     if (bucket) bucket.push(wrap(self));
-    if ((parts & DRAWS_CHILDREN) !== 0) visitBelow(id, adapter.getChildren(id), node, pose, drawn, v, ancestorClips, parentFrame, copied, as, outgoing);
+    if ((parts & DRAWS_CHILDREN) !== 0) visitBelow(id, adapter.getChildren(id), node, pose, drawn, v, ancestorClips, parentFrame, parentUnscrolled, copied, as, outgoing);
     const standInCopies = bucket && (parts & DRAWS_STAND_IN) !== 0 ? ownCopiesOf(node as CopyBearing<TPose>, drawn) : null;
     if (bucket && standInCopies) pushStandInCopies(bucket, standInCopies, self, pickId, ancestorClips, node.layer, carry);
     const kept = pick?.keeps !== undefined && (parts & DRAWS_STAND_IN) !== 0 ? keptOf(adapter, id, node, pick.keeps, lod?.selected ?? NO_IDS) : NO_IDS;
-    if (kept.length > 0) visitBelow(id, kept, node, pose, drawn, v, ancestorClips, parentFrame, copied, pickId ?? null, outgoing);
+    if (kept.length > 0) visitBelow(id, kept, node, pose, drawn, v, ancestorClips, parentFrame, parentUnscrolled, copied, pickId ?? null, outgoing);
 
     if (bucket && over.length > 0) {
       if (standInCopies) pushStandInCopies(bucket, standInCopies, over, pickId, ancestorClips, node.layer, carry);

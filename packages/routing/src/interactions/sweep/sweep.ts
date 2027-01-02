@@ -6,11 +6,12 @@
  * tier outranks it on a tie, and an item running a drag of its own takes the
  * press before it opens. A press either sweeps or drags, never both.
  */
-import { ANY_MODS, type GestureSpec } from '@weasel-js/gestures';
+import { ANY_MODS, type DragSpec, type PointerDownSpec } from '@weasel-js/gestures';
 import { ActionDisabledReason, type Action } from '../actions/action';
-import type { InvocationCtx } from '../actions/invoker';
+import type { WithoutKeyReach } from '../actions/binding';
+import type { BindingOptions, InvocationCtx } from '../actions/invoker';
 import type { ControlDrag } from '../controlDrag/controlDrag';
-import { containsComposed, deepElementAt, flatParentOf } from '../elementAt';
+import { containsComposed, deepElementAt, flatParentSeenFrom } from '../elementAt';
 
 /** One item a sweep reaches: its key, and the element `keyOf` named it from. */
 export interface SweepItem<K> {
@@ -40,6 +41,11 @@ export interface SweepRun<K> {
   live?(): boolean;
 }
 
+/** A gesture that can start a sweep: one that holds the pointer down. */
+export type SweepSpec = DragSpec | PointerDownSpec;
+/** A {@link SweepSpec}, alone or with its binding options. */
+export type SweepBinding = SweepSpec | { spec: SweepSpec; opts?: WithoutKeyReach<BindingOptions<Record<string, unknown>>> };
+
 /** What {@link createSweepAction} needs from the surface it sweeps. */
 export interface SweepOptions<K> {
   /** Action id. Default `'sweep'`; a surface with two sweeps names them apart. */
@@ -57,11 +63,11 @@ export interface SweepOptions<K> {
    */
   accepts?(item: SweepItem<K>, ctx: { deps?: InvocationCtx['deps'] }): boolean;
   /**
-   * The input that sweeps. Default {@link SWEEP_SPEC}: a drag under any
+   * The drag or pointer-down binding that starts a sweep. Default {@link SWEEP_SPEC}: a drag under any
    * modifiers, which any drag naming a modifier or a target outranks. A
    * surface that sweeps only with Alt held, or only for a pen, says so here.
    */
-  binding?: NonNullable<Action['defaultBinding']>;
+  binding?: SweepSpec | SweepBinding[];
   /**
    * Start a sweep from `press`, or answer `null` to decline it as the drag
    * opens, when the modifiers, deps and pointer are all known: the drag is
@@ -71,7 +77,7 @@ export interface SweepOptions<K> {
 }
 
 /** A drag under any modifiers: the lowest-ranked drag binding there is. */
-export const SWEEP_SPEC: GestureSpec = {
+export const SWEEP_SPEC: DragSpec = {
   kind: 'drag',
   mods: ANY_MODS,
 };
@@ -92,13 +98,7 @@ function itemAt<K>(surface: Element, keyOf: SweepOptions<K>['keyOf'], x: number,
 /** The item `el` is or is inside, up to `surface`, or `null`. */
 function itemOf<K>(surface: Element, keyOf: SweepOptions<K>['keyOf'], from: Element | null): SweepItem<K> | null {
   if (!from || !containsComposed(surface, from)) return null;
-  const root = surface.getRootNode() as Partial<ShadowRoot>;
-  const parent = (el: Element): Element | null => {
-    if (root.mode === 'closed' && el.parentElement === root.host) {
-      return [...root.querySelectorAll!('slot')].find((slot) => slot.assignedNodes().includes(el)) ?? null;
-    }
-    return flatParentOf(el);
-  };
+  const parent = flatParentSeenFrom(surface);
   for (let el: Element | null = from; el && el !== surface; el = parent(el)) {
     const key = keyOf(el);
     if (key !== undefined) return { key, element: el };
@@ -169,9 +169,15 @@ function sweepDriver<K>(
       try {
         if (firstEnter) run.enter(first);
         if (!ended()) travel(at);
-      } finally {
-        finish(how);
+      } catch (error) {
+        try {
+          finish('cancel');
+        } catch (cleanupError) {
+          console.error(cleanupError);
+        }
+        throw error;
       }
+      finish(how);
     },
   };
 }
@@ -209,7 +215,11 @@ export function createSweepAction<K>(opts: SweepOptions<K>): Action {
         try {
           driver.move(ctx.world);
         } catch (error) {
-          driver.end('cancel');
+          try {
+            driver.end('cancel');
+          } catch (cleanupError) {
+            console.error(cleanupError);
+          }
           throw error;
         }
         // A release the page never saw says nothing of where the pointer was let go: the sweep ends at its last held

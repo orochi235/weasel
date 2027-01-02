@@ -149,7 +149,7 @@ function buildPreviews<TData, TLayer extends string, TPose>(
       const node = nodeOf(id);
       return node === undefined || definesFrame(node);
     },
-  } as PoseAdapter<TPose>);
+  } as PoseAdapter<TPose>, nodeOf);
 
   // `riding`: the frame `id` is stored in is drawn here, which an envelope's
   // children share with it.

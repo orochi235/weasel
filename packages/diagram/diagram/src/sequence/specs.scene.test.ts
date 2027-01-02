@@ -6,10 +6,11 @@ import { DIAGRAM_THEMES } from '../theme/themes';
 import { dataKeyReader } from '../trait';
 import { commitSequence, foldSequenceText } from './commit';
 import { moveStep } from './edit';
+import { sequenceDeletes } from './select';
 import { SEQ_FIXTURE as data } from './fixture';
 import { sequenceSpecs } from './specs';
 import { sequencePartOf, sequenceRootOf } from './trait';
-import type { SeqStep } from './types';
+import type { SeqStep, SequenceData } from './types';
 
 const sceneOf = () => createScene<unknown, 'main', RectPose>({
   systemLayers: [{ id: 'main' }], initial: sequenceSpecs(data, { id: 'seq', at: { x: 100, y: 50 } }) as never, registry: withDiagramRegistry(),
@@ -20,9 +21,26 @@ type Painted = { stroke?: { paint: { color: string } }; text?: string };
 describe('sequenceSpecs', () => {
   const specs = sequenceSpecs(data, { id: 'seq', at: { x: 100, y: 50 } });
 
-  it('refuses data two of whose participants share an id', () => {
-    const clash = { participants: [{ id: 'A' }, { id: 'A' }], steps: [] };
-    expect(() => sequenceSpecs(clash, { id: 'seq' })).toThrow('"seq/life:A"');
+  it.each<SequenceData>([
+    { participants: [{ id: 'A' }, { id: 'A' }], steps: [] },
+    { participants: [{ id: 'A' }, { id: 'A' }], steps: [{ kind: 'create', participant: 'A' }] },
+  ])('refuses duplicate participant IDs before drawing parts', (clash) => {
+    expect(() => sequenceSpecs(clash, { id: 'seq' })).toThrow('two participants share the id "A"');
+  });
+
+  it('refuses duplicate box IDs even when one box draws nothing', () => {
+    const clash = { participants: [{ id: 'A' }], steps: [], boxes: [{ id: 'box', members: [] }, { id: 'box', members: ['A'] }] };
+    expect(() => sequenceSpecs(clash, { id: 'seq' })).toThrow('two boxes share the id "box"');
+  });
+
+  it('draws a destruction cross above the activation ending there', () => {
+    const parts = sequenceSpecs({
+      participants: [{ id: 'A' }],
+      steps: [{ kind: 'activate', participant: 'A' }, { kind: 'destroy', participant: 'A' }],
+    }, { id: 'seq' });
+    const activation = parts.findIndex((part) => part.id === 'seq/act:0');
+    expect(activation).toBeGreaterThan(-1);
+    expect(parts.findIndex((part) => part.id === 'seq/destroy:A')).toBeGreaterThan(activation);
   });
 
   it('draws every part of ids that spell another part\'s, or an escaped one', () => {
@@ -123,6 +141,26 @@ describe('editing a sequence in a scene', () => {
     expect((scene.get('seq/msg:m5' as never)!.pose as RectPose).y).toBeGreaterThan((scene.get('seq/msg:m1' as never)!.pose as RectPose).y);
   });
 
+  it('treats a separately pasted part as standalone', () => {
+    const scene = sceneOf();
+    const original = scene.get('seq/msg:m1' as never)!;
+    const copy = scene.add({ kind: 'mark', layer: 'main', pose: original.pose, data: original.data } as never);
+    expect(sequenceDeletes(scene, [copy])).toEqual({ edits: [], rest: [copy] });
+  });
+
+  it('retains an editable message label after clearing it', () => {
+    const scene = sceneOf();
+    const id = 'seq/msg:m1/text' as never;
+    const write = (text: string) => {
+      scene.update(id, { data: { ...(scene.get(id)!.data as object), text } });
+      foldSequenceText(scene, id, true, (edit) => commitSequence(scene, edit.id, edit.data, edit.label));
+    };
+    write('');
+    expect((scene.get(id)!.data as Painted).text).toBe('');
+    write('new label');
+    expect((scene.get(id)!.data as Painted).text).toBe('new label');
+  });
+
   it('folds a text edit on a part into one edit of the data', () => {
     const scene = sceneOf();
     const before = scene.historyIndex();
@@ -132,6 +170,20 @@ describe('editing a sequence in a scene', () => {
     expect(scene.historyIndex()).toBe(before + 1);
     expect(sequenceRootOf(scene.get('seq' as never)!)?.sequence.participants[1]!.label).toBe('Robert');
     expect((scene.get(textId as never)!.data as Painted).text).toBe('Robert');
+  });
+
+  it('restores a text part when a sibling locks the sequence', () => {
+    const scene = sceneOf();
+    const textId = 'seq/head:b/text';
+    scene.setLocked('seq/head:a' as never, true);
+    const before = scene.historyIndex();
+    scene.update(textId as never, { data: { ...(scene.get(textId as never)!.data as object), text: 'Robert' } });
+    const commit = vi.fn();
+    foldSequenceText(scene, textId, true, commit);
+    expect(commit).not.toHaveBeenCalled();
+    expect(scene.historyIndex()).toBe(before);
+    expect((scene.get(textId as never)!.data as Painted).text).toBe('Bob');
+    expect(scene.canRedo()).toBe(false);
   });
 
   it('restores a head\'s default text when its label is cleared', () => {

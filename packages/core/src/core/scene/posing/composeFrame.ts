@@ -14,7 +14,7 @@ export interface PoseAdapter<TPose> {
    *  folds to. Absent means `world` itself. A view that scrolls a container's
    *  content answers the frame moved by that offset (`scrolledFrames`); the
    *  document's own readers and writers never carry it. */
-  childFrame?(id: string, world: TPose): TPose;
+  childFrame?(id: string, world: TPose, child?: string): TPose;
 }
 
 /** How far a container's content is scrolled, in the container's own axes:
@@ -100,7 +100,7 @@ export function composeWorldPose<TPose>(
   let world = adapter.getPose(chain[chain.length - 1]);
   const childFrame = adapter.childFrame;
   for (let i = chain.length - 2; i >= 0; i--) {
-    const frame = childFrame === undefined ? world : childFrame.call(adapter, chain[i + 1], world);
+    const frame = childFrame === undefined ? world : childFrame.call(adapter, chain[i + 1], world, chain[i]);
     world = compose(frame, adapter.getPose(chain[i]));
   }
   return world;
@@ -115,15 +115,16 @@ export function composeChildFrame<TPose>(
   adapter: PoseAdapter<TPose>,
   id: string,
   compose: (parent: TPose, child: TPose) => TPose,
+  child?: string,
 ): TPose {
   const frame = frameAtOrAbove(adapter, id) ?? id;
-  return childFrameAt(adapter, frame, composeWorldPose(adapter, frame, compose));
+  return childFrameAt(adapter, frame, composeWorldPose(adapter, frame, compose), child);
 }
 
 /** The frame `id` gives its children when its own pose folds to `world`. */
-export function childFrameAt<TPose>(adapter: PoseAdapter<TPose>, id: string, world: TPose): TPose {
+export function childFrameAt<TPose>(adapter: PoseAdapter<TPose>, id: string, world: TPose, child?: string): TPose {
   if (adapter.childFrame === undefined || !(adapter.definesFrame?.(id) ?? true)) return world;
-  return adapter.childFrame(id, world);
+  return adapter.childFrame(id, world, child);
 }
 
 /**
@@ -141,10 +142,11 @@ export function rebaseLocalPose<TPose>(
   newParentId: string | null,
   compose: (parent: TPose, child: TPose) => TPose,
   decompose: (parent: TPose, world: TPose) => TPose | null,
+  child?: string,
 ): TPose | null {
   const frame = frameAtOrAbove(adapter, newParentId);
   if (frame === null) return worldPose;
-  return decompose(composeChildFrame(adapter, frame, compose), worldPose);
+  return decompose(composeChildFrame(adapter, frame, compose, child), worldPose);
 }
 
 /** Whether a pose stored under `id` can keep any world place: false when the

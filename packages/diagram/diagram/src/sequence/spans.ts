@@ -5,7 +5,7 @@
  * so the columns are spaced from the same numbers the rows are drawn with.
  */
 import { minOf } from '@weasel-js/geom';
-import { createdHeads, drawnOn, flatSteps } from './columns';
+import { createdHeads, drawnOn, flatSteps, lifelineEnds, type LifelineEnd } from './columns';
 import { SEQ, type SeqMeasure } from './metrics';
 import type { SeqMessage, SequenceData } from './types';
 
@@ -28,6 +28,7 @@ export interface NoteSpan { own: number; before: number }
 export interface StepSpans {
   /** By a step's place among `flatSteps`; none for a step layout skips. */
   messages: ReadonlyMap<number, MessageSpan>;
+  ends: ReadonlyMap<string, LifelineEnd>;
   notes: ReadonlyMap<number, NoteSpan>;
   /** The bar reach on the previous lifeline when a created head appears, by column. */
   beforeCreatedHead: ReadonlyMap<number, number>;
@@ -42,6 +43,8 @@ export const barEdge = (depth: number, side: 1 | -1): number =>
 /** The spans of `data`'s steps, its activations opened and closed in step order. */
 export function stepSpans(data: SequenceData, m: SeqMeasure): StepSpans {
   const index = new Map(data.participants.map((p, i) => [p.id, i]));
+  const ends = lifelineEnds(data.steps, index);
+  let at = -1;
   const depth = data.participants.map(() => 0);
   const widest = data.participants.map(() => 0);
   const messages = new Map<number, MessageSpan>();
@@ -50,6 +53,7 @@ export function stepSpans(data: SequenceData, m: SeqMeasure): StepSpans {
   const beforeCreatedHead = new Map<number, number>();
   const reach = (i: number) => barEdge(depth[i] ?? 0, 1);
   const open = (id: string) => {
+    if (at > (ends.get(id)?.row ?? Infinity)) return;
     const i = index.get(id)!;
     depth[i]!++;
     widest[i] = Math.max(widest[i]!, reach(i));
@@ -73,15 +77,15 @@ export function stepSpans(data: SequenceData, m: SeqMeasure): StepSpans {
       text: (s.text ?? '') === '' ? null : m.text(s.text!),
     };
     if (number !== undefined) {
-      const { width } = m.text(String(number), { fontSize: Math.max(8, m.font.fontSize - 2) });
-      span.number = { n: number, width: Math.max(16, width + 6) };
+      const { width, height } = m.text(String(number), { fontSize: Math.max(8, m.font.fontSize - 2) });
+      span.number = { n: number, width: Math.max(16, Math.max(width, height) + 6) };
       number++;
     }
     if (s.deactivate !== undefined) close(s[s.deactivate]);
+    if (ends.get(s.to)?.row === at) depth[to] = 0;
     return span;
   };
 
-  let at = -1;
   for (const s of flatSteps(data.steps)) {
     at++;
     const on = drawnOn(s, index);
@@ -92,12 +96,13 @@ export function stepSpans(data: SequenceData, m: SeqMeasure): StepSpans {
       notes.set(at, { own: reach(first), before: reach(first - 1) });
     } else if (s.kind === 'activate') open(s.participant);
     else if (s.kind === 'deactivate') close(s.participant);
+    else if (s.kind === 'destroy' && ends.get(s.participant)?.row === at) depth[index.get(s.participant)!] = 0;
     else if (s.kind === 'create' && created.delete(s.participant)) {
       const column = index.get(s.participant)!;
       if (column > 0) beforeCreatedHead.set(column, reach(column - 1));
     }
   }
-  return { messages, notes, widest, beforeCreatedHead };
+  return { messages, notes, widest, beforeCreatedHead, ends };
 }
 
 /** Where a note on `side` of a lifeline starts, off the lifeline: past the bars open on that side. */
