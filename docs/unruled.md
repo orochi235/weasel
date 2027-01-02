@@ -13248,3 +13248,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-02 (the ruling's direction, scour fix 2725): A scene has at most one root page run. Its immediate
   page children make up the document, with distinct public IDs. Loading drops additional run declarations
   and replaces conflicting page IDs with their node IDs, with warnings (core.core.pages D41, D56, D57).
+
+## Authored fallbacks when moving derived nodes
+
+- 2027-01-02 (the ruling's direction, scour fix 2725): A move rebases a derived node's authored pose only when
+  that pose preserves the intended displayed result. A stored offset that would change the displayed result stays
+  in place (core.core.pages D48, D59).

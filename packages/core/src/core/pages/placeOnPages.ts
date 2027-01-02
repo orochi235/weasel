@@ -2,7 +2,7 @@
 import { poseDescriptorForNode, translatePoseViaDescriptor, visualBoundsViaDescriptor, type PoseDescriptor } from '../geometry/poseDescriptor';
 import { AUTO_POSE_DESCRIPTOR } from '../geometry/autoPoseDescriptor';
 import { composeWorldPose, rebaseLocalPose } from '../scene/posing/composePose';
-import { authoredWorldPose } from '../scene/posing/authoredWorldPose';
+import { authoredPoseForWorld, authoredWorldPose } from '../scene/posing/authoredWorldPose';
 import { dependencyIdsOf } from '../scene/derived/dependents';
 import { sameValue } from '../scene/posing/sameValue';
 import { scenePoseAdapter } from '../scene/store/scenePoseAdapter';
@@ -202,7 +202,6 @@ interface PlacementPose {
 
 function settleDerivedPoses(scene: AnyScene, pending: Map<NodeId, PlacementPose>): void {
   const poses = scenePoseAdapter(scene);
-  const { compose, decompose } = scene.composition;
   const settle = (id: NodeId): void => {
     const at = pending.get(id);
     if (at === undefined) return;
@@ -210,8 +209,7 @@ function settleDerivedPoses(scene: AnyScene, pending: Map<NodeId, PlacementPose>
     const node = scene.get(id)!;
     if (node.parent !== null) settle(node.parent);
     for (const dep of dependencyIdsOf(node, (id) => scene.childrenOf(id))) settle(dep);
-    if (sameValue(composeWorldPose(poses, id, compose), at.shown)) return;
-    const local = rebaseLocalPose(poses, at.authored, node.parent, compose, decompose);
+    const local = authoredPoseForWorld(scene, poses, scene.composition, node, at.authored, at.shown);
     if (local !== null && !sameValue(local, node.pose)) scene.setPose(id, local);
   };
   for (const id of pending.keys()) settle(id);

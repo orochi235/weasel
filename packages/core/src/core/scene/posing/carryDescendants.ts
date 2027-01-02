@@ -7,7 +7,9 @@
 import { appendAll } from '@weasel-js/registry';
 import { composesFrames, composeWorldPose, frameAtOrAbove, rebaseLocalPose, type PoseAdapter, type PoseComposition } from './composeFrame';
 import { scenePoseAdapter } from '../store/scenePoseAdapter';
-import { definesFrame } from './effectivePose';
+import { definesFrame, documentPose, type PoseSource } from './effectivePose';
+import { authoredPoseForWorld, authoredWorldPose } from './authoredWorldPose';
+import { dependencyIdsOf } from '../derived/dependents';
 import type { NodeId, Scene } from '../types';
 
 /** What carrying reads: the tree, every stored pose, and how poses compose. */
@@ -15,6 +17,8 @@ export interface CarrySource<TPose> {
   childrenOf(id: NodeId): readonly NodeId[];
   poses: PoseAdapter<TPose>;
   composition: PoseComposition<TPose>;
+  /** Authored and derived poses when the source can distinguish them. */
+  source?: PoseSource<TPose>;
 }
 
 /** A {@link CarrySource} over a scene's document poses. */
@@ -23,6 +27,7 @@ export function sceneCarrySource(scene: Scene<unknown, string, unknown>): CarryS
     childrenOf: (id) => scene.childrenOf(id),
     poses: scenePoseAdapter(scene),
     composition: scene.composition,
+    source: scene,
   };
 }
 
@@ -47,6 +52,7 @@ export function carriedDescendants<TPose>(
   const carries = composesFrames(composition);
   const under = new Set<NodeId>([root]);
   const out = new Map<NodeId, TPose>();
+  let derived: Map<NodeId, { authored: TPose; shown: TPose }> | undefined;
   const walk = (at: NodeId): void => {
     for (const id of source.childrenOf(at)) {
       if (moving(id)) continue;
@@ -55,14 +61,58 @@ export function carriedDescendants<TPose>(
       const frame = frameAtOrAbove(poses, parent);
       if (!carries || frame === null || !under.has(frame as NodeId)) {
         const world = translate(composeWorldPose(poses, id, composition.compose), id);
-        const stored = world === null ? null : rebaseLocalPose(poses, world, parent, composition.compose, composition.decompose);
-        if (stored !== null) out.set(id, stored);
+        if (world !== null) {
+          const node = source.source?.get(id);
+          if (node?.derivePose !== undefined) {
+            const authored = translate(authoredWorldPose(poses, composition, id, node.pose), id);
+            if (authored !== null) (derived ??= new Map()).set(id, { authored, shown: world });
+          } else {
+            const stored = rebaseLocalPose(poses, world, parent, composition.compose, composition.decompose);
+            if (stored !== null) out.set(id, stored);
+          }
+        }
       }
       walk(id);
     }
   };
   walk(root);
+  if (derived !== undefined) settleCarriedPoses(source.source!, poses, composition, out, derived);
   return out;
+}
+
+function settleCarriedPoses<TPose>(
+  source: PoseSource<TPose>, poses: PoseAdapter<TPose>, composition: PoseComposition<TPose>,
+  out: Map<NodeId, TPose>, pending: Map<NodeId, { authored: TPose; shown: TPose }>,
+): void {
+  const staged: PoseSource<TPose> = {
+    composition,
+    overrides: source.overrides,
+    childrenOf: (id) => source.childrenOf(id),
+    get(id) {
+      const node = source.get(id);
+      return node && out.has(id) ? { ...node, pose: out.get(id)! } : node;
+    },
+    ...(source.layers === undefined ? {} : { layers: source.layers }),
+  };
+  const adapter: PoseAdapter<TPose> = {
+    ...poses,
+    getPose: (id) => {
+      const node = staged.get(id as NodeId);
+      return node === undefined ? poses.getPose(id) : documentPose(staged, node);
+    },
+  };
+  const settle = (id: NodeId): void => {
+    const target = pending.get(id);
+    if (target === undefined) return;
+    pending.delete(id);
+    const node = source.get(id)!;
+    for (const dep of dependencyIdsOf(node, (at) => source.childrenOf(at))) settle(dep);
+    const parent = frameAtOrAbove(poses, poses.getParent(id));
+    if (parent !== null) settle(parent as NodeId);
+    const value = authoredPoseForWorld(staged, adapter, composition, node, target.authored, target.shown);
+    if (value !== null) out.set(id, value);
+  };
+  for (const id of pending.keys()) settle(id);
 }
 
 /** The nodes whose stored pose is in `id`'s frame: its children, and through
