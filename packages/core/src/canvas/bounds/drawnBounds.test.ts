@@ -5,7 +5,7 @@ import { PATH_L, PATH_M, PATH_Z, type Scale2 } from '@weasel-js/geom';
 import { createScene } from 'core/scene/scene';
 import { asNodeId, type RectPose } from 'core/scene/types';
 import { polylineFromPoints, type Path } from '@weasel-js/geom';
-import { drawnBoundsOf, contentBoxes, inkExtentsOf } from './drawnBounds';
+import { drawnBoundsOf, contentBoxes, inkExtentsOf, scaleInPlane } from './drawnBounds';
 import { drawnBoundsScene } from '../nodeDraw/derivedPath';
 
 const RED = { kind: 'solid', color: '#f00' } as const;
@@ -107,6 +107,21 @@ describe('drawnBoundsOf, a { px } stroke on screen', () => {
     expect(b.x).toBeCloseTo(-5 * Math.SQRT2, 9);
     expect(b.width).toBeCloseTo(100 + 10 * Math.SQRT2, 9);
     expect(b).toMatchObject({ y: -5, height: 110, transform: [1, 0, 1, 1] });
+  });
+
+  it('measures equivalent view scales alike on a transformed pose', () => {
+    const transformed = { ...BOX, rotation: 0.4, transform: [2, 0, 1, 1] as const };
+    const data = { shape: 'rect', stroke: stroke({ width: { px: 10 } }) };
+    const perAxis = boxOf(data, transformed, { scale: { x: 1, y: 1 } });
+    expect(boxOf(data, transformed, { scale: 1 })).toEqual(perAxis);
+    expect(boxOf(data, transformed)).toEqual(perAxis);
+  });
+
+  it('converts the default view scale to the layer plane', () => {
+    const planeOf = () => ({ scale: { x: 2, y: 4 }, offset: { x: 0, y: 0 } });
+    const perAxis = { x: 0.5, y: 0.25 };
+    expect(scaleInPlane({ planeOf, scale: 1 }, 'far')).toEqual(perAxis);
+    expect(scaleInPlane({ planeOf }, 'far')).toEqual(perAxis);
   });
 
   it('builds a path\'s ribbon in screen space', () => {

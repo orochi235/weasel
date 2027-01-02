@@ -182,8 +182,9 @@ interface ContentReaderOptions extends ReaderOptions { includeLabels?: boolean }
 
 export function scaleInPlane(opts: ReaderOptions, layer: string): number | Scale2 | undefined {
   const plane = opts.planeOf?.(layer);
-  if (!plane || !opts.scale) return opts.scale;
-  const scale = typeof opts.scale === 'number' ? { x: opts.scale, y: opts.scale } : opts.scale;
+  if (!plane) return opts.scale;
+  const scale = opts.scale ?? 1;
+  if (typeof scale === 'number') return { x: scale / plane.scale.x, y: scale / plane.scale.y };
   return { x: scale.x / plane.scale.x, y: scale.y / plane.scale.y };
 }
 
@@ -326,14 +327,17 @@ function descriptorFor(scene: DrawnBoundsScene, id: NodeId, opts: DrawnBoundsOpt
   return node ? poseDescriptorForNode(d, node) : d;
 }
 
-/** A per-axis view scale also carries the map from `own`'s frame to screen,
- *  so a `{ px }` stroke is measured there rather than at the mean. */
+/** Measures screen-pixel widths in the same frame as the paint. */
 function inkCtx(scale: number | Scale2 | undefined, own: Bounds): NodeInkCtx | undefined {
-  if (scale === undefined) return undefined;
-  if (typeof scale === 'number') return { scale };
   const xf = targetTransformOf(own);
-  const [a, b, c, d] = xf.identity ? [1, 0, 0, 1] : xf.toWorld;
-  return { scale: meanScale(scale), screen: [scale.x * a, scale.y * b, scale.x * c, scale.y * d] };
+  const zoom = scale ?? 1;
+  if (xf.identity && typeof zoom === 'number') return scale === undefined ? undefined : { scale: zoom };
+  const sx = typeof zoom === 'number' ? zoom : zoom.x;
+  const sy = typeof zoom === 'number' ? zoom : zoom.y;
+  const mean = typeof zoom === 'number' ? zoom : meanScale(zoom);
+  if (xf.identity) return { scale: mean, screen: [sx, 0, 0, sy] };
+  const [a, b, c, d] = xf.toWorld;
+  return { scale: mean, screen: [sx * a, sy * b, sx * c, sy * d] };
 }
 
 function withInherited(
