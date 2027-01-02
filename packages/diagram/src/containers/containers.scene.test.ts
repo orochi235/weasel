@@ -216,7 +216,7 @@ describe('containers in a scene', () => {
     const before = frame.world(title) as RectPose;
     scene.scroll.set(region, { x: 11, y: 20 });
     expect(frame.world(title)).toEqual(before);
-    const at = localToWorld(targetTransformOf(before), before.width / 2, before.height / 2);
+    const at = localToWorld(targetTransformOf(before), before.x + before.width / 2, before.y + before.height / 2);
     const deps = { scene, nodeAtPoint: () => region } as unknown as ActionDeps;
     const edits: string[] = [];
     const action = createEditContainerTitleAction((id) => { edits.push(id); });
