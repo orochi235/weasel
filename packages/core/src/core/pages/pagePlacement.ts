@@ -78,10 +78,24 @@ export function followerLandings(
   landed: ReadonlyMap<string, string | null>,
   followers: readonly FollowerOf[],
 ): Map<string, string | null> {
+  return resolveFollowerLandings(scene, landed, followers);
+}
+
+interface RehomeRule {
+  before(id: NodeId): string | null;
+  choose(id: NodeId, carried: string | null, page: string | null, sourcesChanged: boolean): string | null;
+}
+
+function resolveFollowerLandings(
+  scene: PageTreeReader,
+  landed: ReadonlyMap<string, string | null>,
+  followers: readonly FollowerOf[],
+  rehome?: RehomeRule,
+): Map<string, string | null> {
   const byId = new Map(followers.map((f) => [f.id, f]));
   const out = new Map<string, string | null>();
   const visiting = new Set<string>();
-  const siteOf = (dep: NodeId): NodeId | null => {
+  const siteOf = (dep: NodeId | null): NodeId | null => {
     for (let at: NodeId | null | undefined = dep; at != null; at = scene.get(at)?.parent) {
       if (landed.has(at) || byId.has(at)) return at;
     }
@@ -91,11 +105,13 @@ export function followerLandings(
     follower: FollowerOf;
     next: number;
     page: string | null;
+    carried: string | null;
+    sourcesChanged: boolean;
   }
   const stack: Frame[] = [];
   const enter = (follower: FollowerOf): void => {
     visiting.add(follower.id);
-    stack.push({ follower, next: 0, page: null });
+    stack.push({ follower, next: rehome ? -1 : 0, page: null, carried: null, sourcesChanged: false });
   };
   for (const follower of followers) {
     if (out.has(follower.id)) continue;
@@ -104,19 +120,27 @@ export function followerLandings(
       const frame = stack[stack.length - 1]!;
       const { id, dependsOn } = frame.follower;
       if (frame.next === dependsOn.length) {
-        out.set(id, frame.page);
+        const actual = rehome ? rehome.choose(id as NodeId, frame.carried, frame.page, frame.sourcesChanged) : frame.page;
+        out.set(id, actual);
         visiting.delete(id);
         stack.pop();
         continue;
       }
-      const dep = dependsOn[frame.next] as NodeId;
+      const carrying = frame.next === -1;
+      const dep = carrying ? scene.get(id as NodeId)?.parent ?? null : dependsOn[frame.next] as NodeId;
       const site = siteOf(dep);
       if (site !== null && !landed.has(site) && !out.has(site) && !visiting.has(site)) {
         enter(byId.get(site)!);
         continue;
       }
-      const page = site === null ? pageIdOf(scene, dep) : (landed.has(site) ? landed.get(site)! : out.get(site) ?? null);
-      frame.page = frame.next === 0 || page === frame.page ? page : null;
+      const page = site === null ? pageIdOf(scene, carrying ? id as NodeId : dep!)
+        : landed.has(site) ? landed.get(site)! : out.get(site) ?? null;
+      if (carrying) {
+        frame.carried = page;
+      } else {
+        frame.page = frame.next === 0 || page === frame.page ? page : null;
+        if (rehome && page !== rehome.before(dep!)) frame.sourcesChanged = true;
+      }
       frame.next++;
     }
   }
@@ -157,40 +181,27 @@ function planFollowerHomes<TData, TLayer extends string, TPose>(
   before: (id: NodeId) => string | null = (id) => pageIdOf(scene, id),
   force: (id: NodeId) => boolean = () => false,
 ): Map<NodeId, NodeId> {
-  const resolved = followerLandings(scene, landed, followers);
   const homes = new Map<NodeId, NodeId>();
-  const moving = new Map(landed);
-  const pageAfter = (id: NodeId): string | null => {
-    for (let at: NodeId | null | undefined = id; at != null; at = scene.get(at)?.parent) {
-      if (landed.has(at)) return landed.get(at)!;
-      if (resolved.has(at)) return resolved.get(at)!;
-    }
-    return pageIdOf(scene, id);
+  resolveFollowerLandings(scene, landed, followers, {
+    before,
+    choose(node, carried, page, sourcesChanged) {
+      if (!force(node) && (page === carried || (carried === before(node) && !sourcesChanged))) return carried;
+      const home = homeOfPage(scene, page);
+      if (home === null) return carried;
+      homes.set(node, home);
+      return page;
+    },
+  });
+  const depth = new Map<NodeId, number>();
+  const depthOf = (id: NodeId): number => {
+    const pending: NodeId[] = [];
+    let at: NodeId | null = id;
+    for (; at !== null && !depth.has(at); at = scene.get(at)?.parent ?? null) pending.push(at);
+    let value = at === null ? -1 : depth.get(at)!;
+    while (pending.length > 0) depth.set(pending.pop()!, ++value);
+    return depth.get(id)!;
   };
-  const depth = new Map<string, number>();
-  const depthOf = (id: string): number => {
-    const known = depth.get(id);
-    if (known !== undefined) return known;
-    const parent = scene.get(id as NodeId)?.parent;
-    const value = parent == null ? 0 : depthOf(parent) + 1;
-    depth.set(id, value);
-    return value;
-  };
-  for (const { id, dependsOn } of [...followers].sort((a, b) => depthOf(a.id) - depthOf(b.id))) {
-    const node = id as NodeId;
-    const page = resolved.get(id)!;
-    const ancestor = landedRootOf(scene, moving, node);
-    const carried = ancestor === null ? pageIdOf(scene, node) : moving.get(ancestor)!;
-    if (!force(node)) {
-      if (page === carried) continue;
-      if (carried === before(node) && dependsOn.every((id) => pageAfter(id as NodeId) === before(id as NodeId))) continue;
-    }
-    const home = homeOfPage(scene, page);
-    if (home === null) continue;
-    moving.set(id, page);
-    homes.set(node, home);
-  }
-  return homes;
+  return new Map([...homes].sort(([a], [b]) => depthOf(a) - depthOf(b)));
 }
 
 /** The nearest node of `landed` that `id` lies under, itself left out, or `null` when it lies under none: for a
