@@ -17,7 +17,7 @@ function wrapInChain(
   chain: readonly ChainEntry[],
   toLayer: string,
   carry: Carriers,
-): DrawCommand {
+): GroupDrawCommand {
   let node = inner;
   for (let i = chain.length - 1; i >= 0; i--) {
     const e = chain[i];

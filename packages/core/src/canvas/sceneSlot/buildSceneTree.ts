@@ -1,10 +1,10 @@
 import { NO_CHAIN, pushCopied, pushStandInCopies, wrapperFor, type Carriers, type ChainEntry, type StandInCopy } from './sceneTreePaint';
 import { composeInFrame, type WorldFrame } from 'core/scene/posing/composeFrame';
 import type { NodeShapes } from '../shapeTrait/nodeShapeRegistry';
-import type { DrawCommand, GroupDrawCommand } from '@weasel-js/renderer';
+import type { DrawCommand } from '@weasel-js/renderer';
 import type { View } from 'core/viewport/view';
 import { ownClipOf, type ClipBearing } from '../nodeDraw/ownClip';
-import { mat3, meanScale, type Path } from '@weasel-js/geom';
+import { meanScale, type Path } from '@weasel-js/geom';
 import { definesFrame } from 'core/scene/posing/effectivePose';
 import { deriveParallaxView, planeMap, type ParallaxOptions, type PlaneMap } from 'core/viewport/parallax';
 import { createLayerPlaneLookup } from '../picking/pickWalk';
