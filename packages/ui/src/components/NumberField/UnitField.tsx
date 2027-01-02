@@ -1,4 +1,5 @@
-import { type FocusEventHandler, forwardRef, type ReactNode, type Ref, type RefObject, useEffect, useImperativeHandle, useRef } from 'react';
+import { type FocusEventHandler, forwardRef, type ReactNode, type Ref, type RefObject, useEffect, useImperativeHandle } from 'react';
+import { useLatest } from '@weasel-js/react';
 import { useObjectRef } from 'react-aria';
 import { decimal, entryScale, parseAs, parseNumber, qty, type Display, type Endless, type UnitTable } from '@weasel-js/quantity';
 import f from '../Field/Field.module.css';
@@ -225,13 +226,8 @@ function UnitFieldBody({
   const labelledBy = useLabelledByResolves(input, steppers ? ids : undefined) ? ids : undefined;
   const nativeLabel = useNativeLabel(input, !!steppers && !labelledBy && !ariaLabel);
 
-  // The latest `spin` and `spent`, for the listeners below, which outlive a render.
-  const latestSpin = useRef(typing.spin);
-  const latestSpent = useRef(typing.spent);
-  useEffect(() => {
-    latestSpin.current = typing.spin;
-    latestSpent.current = typing.spent;
-  });
+  const latestSpin = useLatest(typing.spin);
+  const latestSpent = useLatest(typing.spent);
 
   useWheelSteps(input, latestSpin, latestSpent);
 
