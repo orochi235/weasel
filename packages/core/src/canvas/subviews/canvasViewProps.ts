@@ -79,7 +79,8 @@ export interface CanvasViewCommonProps {
    * Whether the surface paints the view. Default `true`. `false` is for a
    * host that draws the view inside chrome of its own — a HUD window's
    * interior — through `SceneCanvasApi.addView`'s `draw`, so it lands in
-   * that chrome's z-order rather than the surface's.
+   * that chrome's z-order rather than the surface's. Return empty bounds
+   * while the host is hiding the view so it is excluded from point lookup.
    */
   paint?: boolean;
   /**

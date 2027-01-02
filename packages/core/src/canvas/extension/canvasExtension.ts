@@ -40,7 +40,7 @@ export interface ViewAt {
   /** `null` for the canvas itself. */
   id: string | null;
   view: View;
-  /** Where the view paints, in canvas CSS px. */
+  /** The view’s live bounds, in canvas CSS px. */
   rect: ViewRect;
 }
 
@@ -328,9 +328,10 @@ export interface SceneCanvasApi extends CanvasExtensionApi {
    */
   addView(props: CanvasViewProps): CanvasViewHandle;
   /**
-   * The innermost view painted under `at`, a point in CSS px from the
-   * canvas's top-left, whether or not that view takes input: its id, its
-   * camera, and the rect it paints into. Where no view is, the canvas itself,
+   * The innermost view the current stack places under `at`, in CSS px from the
+   * canvas's top-left, by its live bounds. This includes host-drawn views and
+   * views awaiting a paint. A host can return empty bounds while hiding its view.
+   * Where no view is, the canvas itself,
    * with `id: null`. Views declared with `follows`, the view named by
    * `except`, and their descendants are skipped.
    */
