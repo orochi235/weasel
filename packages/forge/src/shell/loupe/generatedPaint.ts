@@ -67,13 +67,23 @@ function split(element: Element, at: number, generated: readonly Pseudo[], hit: 
 }
 
 /** Splits retargeted hits into the originating box and generated boxes, ordered against subsequent element hits. */
-export function generatedHits(hits: readonly Element[], hit: HitTest): readonly PaintHit[] {
+export function generatedHits(hits: readonly Element[], hit: HitTest): readonly (Element | PaintHit)[] {
   let positions: Map<Element, number> | undefined;
-  const layers = hits.flatMap((element, at): OrderedHit[] => {
-    const generated = PSEUDOS.filter((pseudo) => generates(getComputedStyle(element, pseudo)));
-    if (generated.length === 0) return [{ element, order: at * 2 }];
-    positions ??= new Map(hits.map((el, i) => [el, i]));
-    return split(element, at, generated, hit, positions);
-  });
-  return positions ? layers.sort((a, b) => a.order - b.order) : layers;
+  let layers: OrderedHit[] | undefined;
+  for (let at = 0; at < hits.length; at++) {
+    const element = hits[at]!;
+    const before = generates(getComputedStyle(element, '::before'));
+    const after = generates(getComputedStyle(element, '::after'));
+    if (before || after) {
+      positions ??= new Map(hits.map((el, i) => [el, i]));
+      layers ??= hits.slice(0, at).map((el, i) => ({ element: el, order: i * 2 }));
+      const generated: Pseudo[] = [];
+      if (before) generated.push('::before');
+      if (after) generated.push('::after');
+      layers.push(...split(element, at, generated, hit, positions));
+    } else if (layers) {
+      layers.push({ element, order: at * 2 });
+    }
+  }
+  return layers ? layers.sort((a, b) => a.order - b.order) : hits;
 }

@@ -196,7 +196,11 @@ export function paintsAt(within: Element, client: LoupePoint): readonly Paint[] 
   const contextOf = contextsIn(within);
   const out: Paint[] = [];
   const hits = withStack(within, client, (hit) => generatedHits(hit(), hit), true);
-  const hitSet = new Set(hits.filter(({ pseudo }) => !pseudo).map(({ element }) => element));
+  const hitSet = new Set<Element>();
+  for (const hit of hits) {
+    if ('nodeType' in hit) hitSet.add(hit);
+    else if (!hit.pseudo) hitSet.add(hit.element);
+  }
   const add = (element: Element, boxHit: boolean): void => {
     const { faded: gone, groups } = contextOf(element);
     if (gone) return;
@@ -214,6 +218,10 @@ export function paintsAt(within: Element, client: LoupePoint): readonly Paint[] 
     if (paintsBox(style) && !isUnset(style, 'backdrop-filter', 'none')) out.push({ kind: 'backdrop', element, groups });
   };
   for (const hit of hits) {
+    if ('nodeType' in hit) {
+      add(hit, true);
+      continue;
+    }
     const { element, pseudo, uncertain } = hit;
     if (!pseudo && !uncertain) add(element, true);
     else {
