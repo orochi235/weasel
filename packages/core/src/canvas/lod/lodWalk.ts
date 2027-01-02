@@ -1,5 +1,5 @@
 /** The rung choice a scene walk makes for each node it visits. */
-import { boundsOfPath } from '@weasel-js/geom';
+import { boundsOfPath, poseLinearOf } from '@weasel-js/geom';
 import { createPart, getOwn } from '@weasel-js/registry';
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { View } from 'core/viewport/view';
@@ -154,7 +154,7 @@ export function rungsNodeCanFadeFrom(node: LadderNode, shapes: NodeShapes | unde
   return ladder ? fadingRungs(ladder) : GROUP_RUNGS;
 }
 
-/** The longest side of `pose`'s box in world units, or `Infinity` for a pose with none. */
+/** The longest untransformed side of `pose`'s box in world units, or `Infinity` for a pose with none. */
 export function poseSizeOf(pose: unknown): number {
   if (isRectPose(pose)) return Math.max(Math.abs(pose.width), Math.abs(pose.height));
   if (isPathLike(pose)) {
@@ -162,6 +162,22 @@ export function poseSizeOf(pose: unknown): number {
     return Math.max(b.width, b.height);
   }
   return Infinity;
+}
+
+/** Device-pixel length of the longer projected edge of a 2D pose box. */
+function projectedPoseSize(pose: unknown, view: View, dpr: number): number {
+  const box = isRectPose(pose) ? pose : isPathLike(pose) ? boundsOfPath(pose) : null;
+  if (box === null) return Infinity;
+  const { x: sx, y: sy } = view.scale;
+  const rotation = (pose as { rotation?: number }).rotation ?? 0;
+  const linear = poseLinearOf(pose);
+  if (linear === null && rotation === 0) return Math.max(Math.abs(box.width * sx), Math.abs(box.height * sy)) * dpr;
+  const cos = Math.cos(rotation), sin = Math.sin(rotation);
+  const a = linear?.[0] ?? 1, b = linear?.[1] ?? 0;
+  const c = linear?.[2] ?? 0, d = linear?.[3] ?? 1;
+  const width = Math.abs(box.width) * Math.hypot((a * cos - b * sin) * sx, (a * sin + b * cos) * sy);
+  const height = Math.abs(box.height) * Math.hypot((c * cos - d * sin) * sx, (c * sin + d * cos) * sy);
+  return Math.max(width, height) * dpr;
 }
 
 function prevIndexIn(r: Resolved, before: LodPick, size: number): number {
@@ -249,13 +265,20 @@ export function createLodWalk<TNode extends LadderNode, TPose>(args: {
       if (implicit && before === undefined) return null;
       let wanted = FULL_PICK;
       if (!implicit) {
-        const world = r.sizeOf ? r.sizeOf(node as never, pose) : args.sizeOf ? args.sizeOf(node, pose) : poseSizeOf(pose);
-        if (Number.isNaN(world) || world === Infinity) {
-          wanted = r.picks[r.picks.length - 1]!;
+        let size: number;
+        if (view && !r.sizeOf && !args.sizeOf && !args.pixelsPerUnitAt) {
+          size = projectedPoseSize(pose, view, dpr);
         } else {
-          if (args.pixelsPerUnitAt) pxPerUnit = args.pixelsPerUnitAt(node, pose);
-          else if (view && view !== lastView) { lastView = view; pxPerUnit = pixelScaleAt(view, dpr); }
-          const size = world * pxPerUnit;
+          const world = r.sizeOf ? r.sizeOf(node as never, pose) : args.sizeOf ? args.sizeOf(node, pose) : poseSizeOf(pose);
+          if (world === Infinity || Number.isNaN(world)) size = Infinity;
+          else {
+            if (args.pixelsPerUnitAt) pxPerUnit = args.pixelsPerUnitAt(node, pose);
+            else if (view && view !== lastView) { lastView = view; pxPerUnit = pixelScaleAt(view, dpr); }
+            size = world * pxPerUnit;
+          }
+        }
+        if (size === Infinity || Number.isNaN(size)) wanted = r.picks[r.picks.length - 1]!;
+        else {
           const prev = before === undefined ? -1 : prevIndexIn(r, before, size);
           wanted = r.picks[rungIndexAt(r.from, size, prev, r.h)]!;
         }

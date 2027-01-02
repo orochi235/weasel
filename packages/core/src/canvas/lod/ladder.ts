@@ -64,7 +64,7 @@ export const DEFAULT_HYSTERESIS: LodHysteresis = { up: 1.5, down: 0.67 };
 export interface Ladder<TData = unknown, TPose = unknown> {
   /** Ascending `fromPx`; the first is shown from 0 whatever it says. */
   rungs: readonly Rung<TData, TPose>[];
-  /** The world length measured against `fromPx`. Default: the longest side of the pose box.
+  /** The world length measured against `fromPx`. Default in 2D: the longest projected edge of the pose box.
    *  `Infinity` keeps the finest rung, as for text sized in screen pixels. */
   sizeOf?(node: Node<TData, string, TPose>, pose: TPose): number;
   /** Default {@link DEFAULT_HYSTERESIS}. */
