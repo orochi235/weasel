@@ -86,6 +86,66 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
    "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.17993320000000002,
+   "minutes": 0.16938333333333333,
+   "at": "2026-12-27T19:37:31.187Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.7200507,
+   "minutes": 3.6009166666666665,
+   "at": "2026-12-27T19:41:13.078Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.7506692,
+   "minutes": 3.6273,
+   "at": "2026-12-27T19:45:07.101Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.6126481,
+   "minutes": 2.6532333333333336,
+   "at": "2026-12-27T19:47:55.323Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.6623266999999999,
+   "minutes": 3.0942833333333333,
+   "at": "2026-12-27T19:51:03.628Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -105,11 +165,15 @@
    "confidence": "likely",
    "firstOccasion": 4,
    "sightings": [
-    4
+    4,
+    7
    ],
    "sources": {
     "claude": [
      4
+    ],
+    "codex": [
+     7
     ]
    }
   },
@@ -288,10 +352,497 @@
      21
     ]
    }
+  },
+  {
+   "id": "D12",
+   "claim": "The range picker always uses the surface camera and surface layer gate, so a range click inside a declared CanvasView misses visible nodes or includes nodes the view does not display",
+   "where": "packages/core/src/canvas/SceneCanvas/useScenePickers.ts:234",
+   "severity": "medium",
+   "scenario": "Both endpoints are visible in the declared view on a layer hidden by the surface gate; point picking resolves them but centersAmong returns an empty range",
+   "cause": "range picker builds its source from the surface camera and layer gate instead of the routed view's",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/presetBuild.ts",
+    "packages/core/src/canvas/selectRange.ts",
+    "packages/editing/src/tools/select/usePickerSelectTool.ts",
+    "packages/editing/src/tools/select/selectPick.ts",
+    "packages/editing/src/tools/select/selectDeep.ts"
+   ],
+   "size": "design",
+   "confidence": "sure"
+  },
+  {
+   "id": "D13",
+   "claim": "A tool takeover installed after mount inherits the internal tools' active id captured in a ref, so Escape does nothing or switches to the wrong tool",
+   "where": "packages/core/src/canvas/SceneCanvas/useToolKeybindings.ts:39",
+   "severity": "low",
+   "scenario": "A canvas starts with internal tools and later receives a consumer ToolsApi; Escape still reads the internal tool id",
+   "cause": "the disabled useKeybindings call captures tools.active in a useRef on first render",
+   "recurs": "D2",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A selected node suppressed by the overlay's getSuppressedIds still hit-tests its hidden resize handles, so a drag there starts a resize",
+   "where": "packages/core/src/canvas/SceneCanvas/useSelectionOverlayLayer.ts:62",
+   "severity": "medium",
+   "scenario": "Resize is enabled and its visibility rule allows handles; the user drags where a suppressed node's hidden handle would have been and a resize starts",
+   "cause": "gesture dispatcher hit-testing does not apply the overlay's suppression callback",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/useSceneCanvasLayers.ts",
+    "packages/core/src/canvas/SceneCanvas/SceneCanvasInput.tsx"
+   ],
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D15",
+   "claim": "A pointer-ineligible range endpoint still determines the range",
+   "where": "packages/core/src/canvas/SceneCanvas/useScenePickers.ts:197 (useScenePickers)",
+   "severity": "medium",
+   "scenario": "Select A, then change isPointerInteractive so A no longer accepts pointer input, leaving A selected as the range anchor. Shift-click C. The centers walk still constructs a box from A to C and can add B between them, although the range contract returns an empty range when either endpoint is unreachable.",
+   "size": "line",
+   "cause": "eligibility applied after resolving endpoints",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Range selection includes nodes that level of detail has removed",
+   "where": "packages/core/src/canvas/SceneCanvas/useScenePickers.ts:189 (useScenePickers)",
+   "severity": "medium",
+   "scenario": "Put two visible shapes on either side of a tiny group and set the scene slot's collapseBelowPx so the group draws nothing at the current zoom. A range click between the shapes can add the invisible group. Point picks supply the drawn LOD to the walk and skip its 'none' rung, while the range source omits LOD entirely.",
+   "size": "function",
+   "cause": "drawn LOD missing from range source",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Moving an inset camera under a stationary pointer leaves onHover stale",
+   "where": "packages/core/src/canvas/SceneCanvas/useSceneChrome.ts:43 (useSceneHover)",
+   "severity": "medium",
+   "scenario": "Hover a shape inside an inset CanvasView, then pan the inset through its camera handle with the pointer stationary. The inset redraws and the hover getter can see a different hit, but onHover keeps its old id until a pointer event, a root camera change, or a scene write. The change subscription only listens to the scene and the root camera.",
+   "fix": [
+    "packages/core/src/canvas/CanvasView.tsx",
+    "packages/core/src/canvas/viewRegistry.tsx"
+   ],
+   "size": "design",
+   "cause": "inset camera changes are outside the hover subscription",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The eyedropper (colorAt) drops layer-group compositing, so it samples a different color from the one drawn",
+   "where": "packages/core/src/canvas/SceneCanvas/useSceneColorAt.ts:43 (useSceneColorAt)",
+   "severity": "medium",
+   "scenario": "Group document layers with a mask or compositing effect, as supported by SceneCanvas layerGroups. Sample a point where the group changes the visible color. The sample flattens the selected layers individually through planLayerSample, so it can return an unmasked or uncomposited color.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/SceneCanvasInput.tsx",
+    "packages/core/src/canvas/deps/colorAt.ts",
+    "packages/core/src/canvas/layerSample.ts"
+   ],
+   "size": "design",
+   "cause": "sample path drops layer-group state",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The eyedropper (colorAt) drops the canvas image-minification option",
+   "where": "packages/core/src/canvas/SceneCanvas/useSceneColorAt.ts:40 (useSceneColorAt)",
+   "severity": "medium",
+   "scenario": "Set the documented imageMinification prop to 'linear', then sample a downscaled photograph. Rendering uses linear filtering, but the sampler falls back to 'auto', which can use mipmaps and return different RGB values.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/SceneCanvasInput.tsx"
+   ],
+   "size": "function",
+   "cause": "renderer option omitted from sampler source",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A scene slot's alphaFor is silently overwritten",
+   "where": "packages/core/src/canvas/SceneCanvas/useSceneSlotLayers.ts:71 (useSceneSlotLayers)",
+   "severity": "medium",
+   "scenario": "Supply layers.scene.alphaFor to fade a node out on a page-painted SceneCanvas. The prop type exposes SceneSlotConfig.alphaFor, but wireSceneSlotToScene overwrites it using only the top-level alpha and scene overrides. The node remains fully painted unless a separate alpha source changes it.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/props.ts",
+    "packages/core/src/canvas/sceneSlotWiring.ts"
+   ],
+   "size": "design",
+   "cause": "two accepted alpha sources with only one consumed",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The worker scene slot type accepts a page-only cache option",
+   "where": "packages/core/src/canvas/SceneCanvas/workerProps.ts:19 (WorkerSceneSlot)",
+   "severity": "low",
+   "scenario": "Pass a worker factory and layers.scene.cache set to true. SceneCanvasProps intersects the worker slot with its ordinary partial scene slot, and WorkerSceneSlot leaves cache undeclared. The value typechecks, but workerInputs never sends it to the worker. The documented worker prop boundary should reject an option the worker cannot honor.",
+   "size": "design",
+   "cause": "worker branch does not forbid cache",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "An inset click can select one node and report another to the click observer",
+   "where": "packages/core/src/canvas/SceneCanvas/useSceneGestureDispatcher.ts:301 (useSceneGestureDispatcher)",
+   "severity": "medium",
+   "scenario": "Stack A over B, then hide A's layer only in a CanvasView. Click the visible B in that view. Routing uses the inset gate for the select binding, but the canvas's click observer receives only a world point and calls the root picker, which can report A. The double-click observer has the same discrepancy.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/SceneCanvasInput.tsx",
+    "packages/core/src/canvas/useHitObserver.ts",
+    "packages/routing/src/interactions/dispatcher/channels/pointer.ts"
+   ],
+   "size": "design",
+   "cause": "observer omits the routed view",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "An outline-only selection overlay still has invisible resize handles that hit-test",
+   "where": "packages/core/src/canvas/SceneCanvas/useSceneCanvasLayers.ts:205 (useSceneCanvasLayers)",
+   "severity": "medium",
+   "scenario": "Set layers.selectionOverlay.handles to false, select a rectangle, and drag near a corner. The overlay draws only the outline, but SceneCanvas still passes the preset's unfiltered selection chrome to both gesture hit-test paths. The resize affordance can claim the drag at a handle that the layer suppressed. Turning the entire selection overlay off leaves the same resize zones.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas.tsx",
+    "packages/core/src/canvas/SceneCanvas/useChromeAffordances.ts",
+    "packages/editing/src/chrome/selectionChrome.ts",
+    "packages/core/src/canvas/SceneCanvas/useSceneGestureDispatcher.ts",
+    "packages/core/src/canvas/SceneCanvas/useSelectionOverlayLayer.ts",
+    "packages/core/src/canvas/SceneCanvas/useSurfaceViewInputs.ts",
+    "packages/core/src/canvas/useViewPicking.ts"
+   ],
+   "size": "design",
+   "cause": "overlay configuration does not reach the resize hit-test",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A custom point picker can keep a fully faded node clickable",
+   "where": "packages/core/src/canvas/SceneCanvas/useScenePicking.ts:121 (useScenePicking)",
+   "severity": "medium",
+   "scenario": "Supply a geometry.pickEvery that returns shape hits and fade a node to alpha zero through scene.overrides, with no top-level alphaFor prop. The default walk drops the node, but the custom-picker branch only filters using an alpha function passed by the caller. This hook omits that function in this case, so the invisible node still wins over hits beneath it.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/usePointPick.ts"
+   ],
+   "size": "function",
+   "cause": "default walk handles override alpha implicitly but the custom path depends on explicit wiring",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Eyedropper presses in a CanvasView sample through the surface camera instead of the view's own camera",
+   "where": "packages/core/src/canvas/SceneCanvas/useSceneColorAt.ts:43 (useSceneColorAt)",
+   "severity": "medium",
+   "scenario": "Put differently colored objects far apart and show the second in a panned interactive CanvasView. Click it with the eyedropper. The tool converts the press to pixels using the routed view's camera, but the color dep redraws the surface's scene layers using the surface camera and size. It can therefore report the first object's color or no color. A view with a different layer gate has the same disagreement even when its camera matches.",
+   "fix": [
+    "packages/core/src/canvas/useViewOwnDeps.ts",
+    "packages/core/src/canvas/deps/colorAt.ts",
+    "packages/core/src/canvas/CanvasView.tsx"
+   ],
+   "size": "design",
+   "cause": "surface-only sampling dep inherited by routed views",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Closing path edit can leave a pending host open request in place",
+   "where": "packages/core/src/canvas/SceneCanvas/useSceneCanvasPathEdit.ts:55 (useSceneCanvasPathEdit)",
+   "severity": "medium",
+   "scenario": "Supply a controlled PathEditHost whose setter queues a React state update and whose getter reads the committed state. Starting closed, call `setPathEdit({ id })` followed by `setPathEdit(null)` in the same event. The second call sees the still-closed stored id and skips the close write, so the path opens on commit even though the last command closed it.",
+   "fix": [
+    "packages/core/src/domains/paths/pathEditState.ts"
+   ],
+   "size": "function",
+   "cause": "comparison against committed id ignores pending request",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "An empty scene slot still lets unpainted objects claim clicks",
+   "where": "packages/core/src/canvas/SceneCanvas/useScenePicking.ts:109 (useScenePicking)",
+   "severity": "medium",
+   "scenario": "Render a scene with the select preset but set `layers.scene` to null, for example while showing a page of controls without the document. Clicking an old object's location still picks it. The picker always walks the scene and has no input for the disabled slot. Even with a layer gate, the gate intentionally passes scene layers with no known carrier.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas.tsx",
+    "packages/core/src/canvas/SceneCanvas/useScenePickers.ts"
+   ],
+   "size": "function",
+   "cause": "disabled scene slot missing from picking inputs",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "An undefined worker tile entry crashes the page before worker rendering",
+   "where": "packages/core/src/canvas/SceneCanvas/useSceneSlotLayers.ts:112 (useTilesByContent)",
+   "severity": "medium",
+   "scenario": "For a worker SceneCanvas with string layer IDs, pass `tiles={{ backdrop: enableTiles ? { tilePx: 128 } : undefined }}` with tiling disabled. The worker prop explicitly permits undefined entries and the worker frame writer skips them, but SceneCanvas also passes the map through page-side layer setup. That setup reads `opts.bounds` on the undefined entry and throws.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas.tsx"
+   ],
+   "size": "function",
+   "cause": "sparse worker tile map read as a dense page map",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A still pointer misses hover notifications when a scene override animation moves nodes under it, leaving onHover stale",
+   "where": "packages/core/src/canvas/SceneCanvas/useSceneChrome.ts:44 (useSceneHover)",
+   "severity": "medium",
+   "scenario": "Animate a node away from a stationary pointer through scene pose overrides. The override change repaints and changes the pick result without bumping the scene's committed version. onHover keeps the last announced id until a pointer event or a subscribed scene or camera change.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas.tsx"
+   ],
+   "size": "function",
+   "cause": "hover omits the scene override subscription",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A custom dispatcher overlay loses the default stacking position",
+   "where": "packages/core/src/canvas/SceneCanvas/useSceneCanvasLayers.ts:191 (useSceneCanvasLayers)",
+   "severity": "medium",
+   "scenario": "Replace `layers.dispatcherOverlay` with a prebuilt layer using the supported `{ layer }` form. The default entry is anchored after effectSources, but the replacement is passed through without an anchor. composeOrderedLayers emits it at the tail, above selection and path-edit chrome, where it can obscure their handles. A replacement with no explicit placement should occupy the slot it replaces.",
+   "size": "function",
+   "cause": "default anchor omitted on custom replacement",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "target": 2600,
  "parent": "core.canvas.SceneCanvas.part2",
  "lines": 2111,
- "firstArea": "core.canvas.SceneCanvas.part2_2"
+ "firstArea": "core.canvas.SceneCanvas.part2_2",
+ "reviewAt": "d9eb0d5a41986d715e9fcc1aa9614d83b5cb1b54",
+ "fixMoves": [
+  {
+   "run": 443,
+   "after": 6,
+   "from": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+   "to": "3a4feaf0b67ad4d632974d44dc92784577d80271",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "3a4feaf0b67ad4d632974d44dc92784577d80271",
+   "to": "d9eb0d5a41986d715e9fcc1aa9614d83b5cb1b54",
+   "kept": 0.894
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D12",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 11,
+   "from": "d9eb0d5a41986d715e9fcc1aa9614d83b5cb1b54",
+   "to": "d9eb0d5a41986d715e9fcc1aa9614d83b5cb1b54",
+   "changed": false
+  }
+ ]
 }

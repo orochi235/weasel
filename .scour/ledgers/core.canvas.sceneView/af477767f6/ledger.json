@@ -1,0 +1,1116 @@
+{
+ "area": "core.canvas.sceneView",
+ "commit": "af477767f687cfb826b8edd4558ec4706fd60cae",
+ "files": [
+  "packages/core/src/canvas/sceneView/SceneViewCanvas.tsx",
+  "packages/core/src/canvas/sceneView/alphaChanges.ts",
+  "packages/core/src/canvas/sceneView/proposedBoxes.ts",
+  "packages/core/src/canvas/sceneView/sceneLayerPaint.ts",
+  "packages/core/src/canvas/sceneView/sceneLayerStamps.ts",
+  "packages/core/src/canvas/sceneView/sceneViewRender.ts",
+  "packages/core/src/canvas/sceneView/sceneViewTiles.ts",
+  "packages/core/src/canvas/sceneView/tileHosts.ts",
+  "packages/core/src/canvas/sceneView/tiledView.fixture.ts",
+  "packages/core/src/canvas/sceneView/useTiledAlphas.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.498367,
+   "minutes": 2.1414999999999997,
+   "at": "2027-01-01T19:40:14.186Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.5431828000000001,
+   "minutes": 2.525733333333333,
+   "at": "2027-01-01T19:42:48.643Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.5719011,
+   "minutes": 2.7885833333333334,
+   "at": "2027-01-01T19:45:40.441Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5873663,
+   "minutes": 3.12175,
+   "at": "2027-01-01T19:49:12.918Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.7726957000000001,
+   "minutes": 4.145833333333333,
+   "at": "2027-01-01T19:53:36.909Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A cached upper layer misses changes to a lower-layer ancestor's clip or copies, so it stays stale",
+   "where": "packages/core/src/canvas/sceneLayerStamps.ts:43 (createSceneLayerStamps)",
+   "severity": "medium",
+   "scenario": "A group on a lower layer clips or copies a child on an upper layer. Changing the group's clip or copy transform changes what the upper layer draws, but the touched-node loop only bumps the group's layer. The upper layer keeps its cached commands.",
+   "size": "function",
+   "cause": "invalidation only follows the changed node's own layer",
+   "confidence": "likely",
+   "fix": [
+    "packages/core/src/canvas/sceneLayerStamps.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D58",
+    "sightings": [
+     13,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Rotated proposed nodes can be clipped by the tile overlay",
+   "where": "packages/core/src/canvas/proposedBoxes.ts:29 (proposedBoxes)",
+   "severity": "medium",
+   "scenario": "Propose a tall, narrow mark with a quarter-turn pose on a tiled layer. The live slot applies the pose frame through wrapNodeOutput, but the overlay measures the unturned drawOne commands. The horizontal parts of the mark outside that narrow overlay never reach the frame.",
+   "size": "function",
+   "cause": "overlay bounds omit the pose transform",
+   "confidence": "sure",
+   "fix": [
+    "packages/core/src/canvas/proposedBoxes.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D59",
+    "sightings": [
+     13,
+     14,
+     16,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Changing a detached view's custom painter leaves its tiles painted by the old callback",
+   "where": "packages/core/src/canvas/sceneViewTiles.ts:62 (createSceneViewTiles)",
+   "severity": "medium",
+   "scenario": "A tiled SceneViewCanvas changes its custom drawOne prop from a red painter to a blue painter while keeping the scene and paintBounds unchanged. The view builds a new live draw closure but retains the same damage source, and the tiled layer has no deps. Existing tiles stay red while newly baked tiles use blue.",
+   "size": "function",
+   "cause": "damage source identity excludes the painter",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D69",
+    "sightings": [
+     14,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Proposed tile coverage drops cross-plane placement",
+   "where": "packages/core/src/canvas/proposedBoxes.ts:35 (proposedBoxes)",
+   "severity": "medium",
+   "scenario": "A proposed child under a clipping or copying parent on a different parallax plane is drawn with the parent's clip or copy carried into the child's plane. The coverage walk disables the camera, so it computes bounds with the parent in document coordinates. Where those bounds are smaller or elsewhere, the tile's live overlay can miss the proposal.",
+   "fix": [
+    "packages/core/src/canvas/buildSceneLayer.ts"
+   ],
+   "size": "function",
+   "cause": "coverage and live walks use different plane maps",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D76",
+    "sightings": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Tiled views infer built-in bounds for a custom painter",
+   "where": "packages/core/src/canvas/sceneViewTiles.ts:60 (createSceneViewTiles)",
+   "severity": "medium",
+   "scenario": "A detached tiled view supplies a custom drawOne that paints beyond its nodes' poses and omits paintBounds. The actual draw can reach neighboring tiles, but the tile source measures the built-in shape. Moving or removing a node can leave the neighboring baked ink stale, or the source's bounded extent can exclude that ink entirely.",
+   "fix": [
+    "packages/core/src/canvas/reach/tileDamage.ts"
+   ],
+   "size": "function",
+   "cause": "tile damage assumes default painter geometry",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D77",
+    "sightings": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Selection and hidden-node cache keys can collide",
+   "where": "packages/core/src/canvas/sceneLayerStamps.ts:96 (sceneLayerDeps)",
+   "severity": "low",
+   "scenario": "A scene imports nodes with IDs a, b, and a single ID containing a newline between a and b. Hiding the first two for a gesture and then hiding only the third produces the same stamp string. A cached layer can keep painting the frame with the wrong nodes suppressed. The same collision applies to the selection stamp for a folded container.",
+   "size": "line",
+   "cause": "delimiter-based encoding of unrestricted IDs",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D78",
+    "sightings": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Proposing a node on a tiled layer measures existing containers before the slot's pose projection, so the proposed tile coverage is computed from unprojected poses",
+   "where": "packages/core/src/canvas/proposedBoxes.ts:31 (proposedBoxes)",
+   "severity": "medium",
+   "scenario": "A scene slot uses toPose to adjust an existing container's frame, then an insert gesture proposes a child under that container. buildSceneLayer walks the projected adapter for live output, while proposedBoxes walks the original adapter and applies toPose only to proposed nodes. The child is drawn at the projected location and the tile cutout can be opened at its old location.",
+   "fix": [
+    "packages/core/src/canvas/buildSceneLayer.ts"
+   ],
+   "size": "function",
+   "cause": "different adapters for paint and coverage",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D80",
+    "sightings": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Reordering children can reuse a stale cached upper layer",
+   "where": "packages/core/src/canvas/sceneLayerStamps.ts:50 (createSceneLayerStamps)",
+   "severity": "medium",
+   "scenario": "A container on a lower layer holds two overlapping children on the same upper layer. Reorder those children with setChildOrder. The touch feed reports the parent as a child-list change and the stamp code bumps its lower layer only, so the cached upper layer continues to show the old front child.",
+   "size": "function",
+   "cause": "child-list invalidation follows the parent's layer alone",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D81",
+    "sightings": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Cached parallax commands retain the old camera placement during a pan",
+   "where": "packages/core/src/canvas/sceneLayerStamps.ts:96 (sceneLayerDeps)",
+   "severity": "medium",
+   "scenario": "Enable caching and turn off culling on a scene slot with a parallax layer whose translation follows half the camera pan. The command tree contains a plane transform that depends on view.x and view.y. A pure pan leaves this cache key unchanged, and the outer view moves the old command tree with the full camera pan instead of the layer's half-speed pan.",
+   "fix": [
+    "packages/core/src/canvas/buildSceneLayer.ts"
+   ],
+   "size": "function",
+   "cause": "camera-dependent plane transforms keyed as camera-independent",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D83",
+    "sightings": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "View layer selectors keep a stale pick gate after their state changes",
+   "where": "packages/core/src/canvas/sceneLayerPaint.ts:77 (createSceneLayerGate)",
+   "severity": "medium",
+   "scenario": "A stable layers selector reads a mutable mode and omits an overlay scene layer when the mode changes. Painting calls the selector again. The gate returns its cached closure for the same surface, selector, visibility and order references, so the omitted layer can still intercept presses.",
+   "size": "line",
+   "cause": "cached result of a stateful selector",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D93",
+    "sightings": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A proposal under an override-shown group gets no live tile region",
+   "where": "packages/core/src/canvas/proposedBoxes.ts:35 (proposedBoxes)",
+   "severity": "medium",
+   "scenario": "A stored hidden group is shown by a hidden:false override and a gesture proposes a child there. The live slot walk supplies flagsOf and draws into the shown group, but the proposed bounds walk supplies no flagsOf and prunes the stored hidden group. The tile compositor gets no live region for the proposed child, which is absent from the bake.",
+   "size": "line",
+   "cause": "shown flags omitted from the proposal bounds walk",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D94",
+    "sightings": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Detached layer filtering removes the plane needed for descendant clips",
+   "where": "packages/core/src/canvas/sceneViewRender.ts:121 (sceneAsHierarchy)",
+   "severity": "medium",
+   "scenario": "Put a clipping group on a layer with parallax pan 0.5 and a child on an ordinary layer above it. With a panned camera, show only the child's layer using layerVisibility in a detached view. The child still draws, but the removed layer no longer supplies the ancestor's plane to buildSceneTree, so the clip shifts to its document position. On SceneCanvas the visibility gate leaves the parent plane available to the child, so the clip stays where the camera places it.",
+   "fix": [
+    "packages/core/src/canvas/sceneViewRender.ts",
+    "packages/core/src/canvas/sceneLayerPaint.ts",
+    "packages/core/src/canvas/buildSceneTree.ts"
+   ],
+   "size": "design",
+   "cause": "filtered layer list doubles as the plane registry",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D104",
+    "sightings": [
+     20,
+     22,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Tiled scene views do not record the level of detail their tiles show",
+   "where": "packages/core/src/canvas/sceneViewTiles.ts:68 (createSceneViewTiles)",
+   "severity": "medium",
+   "scenario": "Mount SceneViewCanvas with its only layer tiled and a lodState for picking. Zoom out until a group collapses. The tile walk takes the collapse rung without the view's state, and buildSceneTree skips the main walk entirely when every layer is left to tiles. scenePickSource using that state therefore still allows hits on the group's hidden children.",
+   "fix": [
+    "packages/core/src/canvas/SceneViewCanvas.tsx",
+    "packages/core/src/canvas/sceneViewRender.ts",
+    "packages/core/src/canvas/sceneView/SceneViewCanvas.tsx",
+    "packages/core/src/canvas/sceneView/sceneViewRender.ts",
+    "packages/core/src/canvas/renderWorker/worker/paintedFrame.ts"
+   ],
+   "size": "design",
+   "cause": "tile paint omits the view's level-of-detail record",
+   "confidence": "sure",
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   },
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D110",
+    "sightings": [
+     21
+    ]
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D14",
+   "claim": "Tile coverage for proposed nodes ignores the representation the live layer paints",
+   "where": "packages/core/src/canvas/proposedBoxes.ts:34 (proposedBoxes)",
+   "severity": "medium",
+   "scenario": "A tiled view previews a node with a level-of-detail ladder whose coarse representation paints a larger badge than its full representation at that zoom. The bounds walk omits LOD and supplies no rung to the painter. It only requests live replacement over the full representation's measured bounds, so tiles covering the rest of the badge can remain in place and cut it off.",
+   "fix": [
+    "packages/core/src/canvas/buildSceneLayer.ts"
+   ],
+   "size": "function",
+   "cause": "preview measurement omits level-of-detail selection",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D111",
+    "sightings": [
+     21,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A cached scene layer keeps an image placeholder after the image decodes",
+   "where": "packages/core/src/canvas/sceneLayerStamps.ts:61 (createSceneLayerStamps)",
+   "severity": "medium",
+   "scenario": "A cached layer first draws an image node while its URL is loading. The image painter emits outline commands. Decode requests a redraw through `useLateContentRedraw`, but no stamp input changes when the bitmap lands, so the command cache reuses the outline until a scene edit or another dependency invalidates it.",
+   "size": "line",
+   "cause": "bitmap readiness missing from command cache stamp",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.viewHooks",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D116",
+    "sightings": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Canvas callback refs lose their React 19 cleanup, because assignRef discards the callback's return value",
+   "where": "packages/core/src/canvas/SceneViewCanvas.tsx:142",
+   "severity": "low",
+   "scenario": "A canvasRef callback registers a listener and returns its removal function: when the ref changes the cleanup never runs, so reattaching to the same canvas leaves multiple handlers active",
+   "cause": "assignRef invokes the callback ref and drops its returned cleanup",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.views",
+    "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+    "id": "D35",
+    "sightings": [
+     42
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Read-only views lose their level-of-detail record for tiled layers",
+   "where": "packages/core/src/canvas/SceneViewCanvas.tsx:219 (PageSceneView)",
+   "severity": "medium",
+   "scenario": "Give SceneViewCanvas one visible layer, tile it, and put a collapsible group on it. Pass the documented lodState to the view and to scenePickSource. With no untiled layer, buildSceneTree skips the main walk entirely. The tile path receives no lodState, so a group can paint as a box while picking still reaches its full-detail children.",
+   "fix": [
+    "packages/core/src/canvas/sceneViewTiles.ts",
+    "packages/core/src/canvas/sceneView/sceneViewTiles.ts",
+    "packages/core/src/canvas/sceneView/sceneViewRender.ts"
+   ],
+   "size": "design",
+   "cause": "the tiled path does not publish its displayed rungs",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4
+    ]
+   },
+   "carried": {
+    "area": "core.canvas.views",
+    "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+    "id": "D42",
+    "sightings": [
+     43,
+     44
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D18",
+   "claim": "Changing redraw sources can leave cached tiles at the previous alpha",
+   "where": "packages/core/src/canvas/sceneView/useTiledAlphas.ts:30 (useTiledAlphas)",
+   "severity": "medium",
+   "scenario": "A view uses a stable alpha callback that reads the active selection store. The host switches the active store and replaces redrawOn with that store's subscription. The prop commit requests a frame, but the alpha scan neither runs on the commit nor scans when it subscribes to the new store. Cached tiles keep the old selection's dimming until a source emits or the alpha callback identity changes.",
+   "fix": [
+    "packages/core/src/canvas/frame/useRedrawOn.ts"
+   ],
+   "size": "function",
+   "cause": "source replacement does not resample alpha",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Custom tile damage bypasses the detached view's alpha invalidation",
+   "where": "packages/core/src/canvas/sceneView/sceneViewTiles.ts:68 (createSceneViewTiles)",
+   "severity": "medium",
+   "scenario": "A page view supplies TileOptions.damage to track document edits and uses alphaFor with redrawOn to dim unselected nodes. A selection change queues repaint IDs in kept.sources, but buildSceneLayers picks the supplied damage feed in its place. The frame reuses the old baked alphas when the custom feed reports no document edit.",
+   "fix": [
+    "packages/core/src/canvas/sceneSlot/buildSceneLayer.ts"
+   ],
+   "size": "design",
+   "cause": "custom damage replaces view-owned invalidations",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Tiled layers use different ancestor visibility from live layers",
+   "where": "packages/core/src/canvas/sceneView/sceneViewTiles.ts:70 (createSceneViewTiles)",
+   "severity": "medium",
+   "scenario": "A container on layer A has a level-of-detail rung that folds its child on layer B. Hide A through layerVisibility, leaving B visible. The live hierarchy treats A as hidden and descends to B without choosing A's stand-in. With B tiled, its walk uses unfiltered scene layers, picks the stand-in on A, and can omit B's child. This also applies when layerOrder excludes A.",
+   "fix": [
+    "packages/core/src/canvas/sceneView/SceneViewCanvas.tsx",
+    "packages/core/src/canvas/sceneView/sceneViewRender.ts"
+   ],
+   "size": "design",
+   "cause": "disconnected layer visibility in the tile walk",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Proposal damage measures device-pixel effects at the wrong density",
+   "where": "packages/core/src/canvas/sceneView/proposedBoxes.ts:55 (proposedBoxes)",
+   "severity": "medium",
+   "scenario": "A tiled view uses a DPR of 0.5 and a proposed node whose painter emits a group with a multi-pixel blur. The live effect reaches twice as far in CSS pixels as the box computed at DPR 1. The extra one CSS pixel cannot cover that error, so the effect can be clipped at the boundary of the live tile region.",
+   "size": "line",
+   "cause": "hard-coded density in command bounds",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A live scene-layer gate can leave picking out of step with painting",
+   "where": "packages/core/src/canvas/sceneView/sceneLayerPaint.ts:83 (createSceneLayerGate)",
+   "severity": "medium",
+   "scenario": "A canvas with layerOrder includes a custom scene carrier wrapped in gateLayer. After the gate predicate closes, a redraw calls it again and removes the layer from the frame. Picking reuses the cached set of drawn carriers while the surface array and view settings retain their identities, so it can still accept objects on that layer.",
+   "size": "function",
+   "cause": "cached result of a live visibility predicate",
+   "confidence": "sure",
+   "recurs": "D10",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A drawn quantization rule invalidates tiled paint every frame",
+   "where": "packages/core/src/canvas/sceneView/sceneViewTiles.ts:68 (createSceneViewTiles)",
+   "severity": "medium",
+   "scenario": "A detached tiled view renders a scene with a quantize.drawn rule such as the grid alignment rule in outputGrid.test.ts. Each frame rewires the scene slot and creates a fresh drawnPose closure. buildSceneLayers includes that closure in tile bake dependencies. When the tile budget leaves work for the next frame, the next frame marks every tile dirty again and cancels any partial bake, even with the scene and camera unchanged.",
+   "fix": [
+    "packages/core/src/canvas/sceneSlot/buildSceneLayer.ts",
+    "packages/core/src/canvas/sceneSlot/sceneSlotWiring.ts"
+   ],
+   "size": "function",
+   "cause": "per-frame closure identity in persistent tile dependencies",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Cache stamps retain revisions for deleted layers",
+   "where": "packages/core/src/canvas/sceneView/sceneLayerStamps.ts:38 (createSceneLayerStamps)",
+   "severity": "low",
+   "scenario": "Keep a cached scene slot mounted while an editor repeatedly creates a layer with a fresh id, edits one of its nodes, and deletes it. Each edited layer gets a revision entry. Layer deletion triggers an unknown change, whose global increment already invalidates every stamp, but only the node-to-layer map is cleared. The revision map grows with the number of deleted layers.",
+   "size": "line",
+   "cause": "full stamp reset leaves the per-layer revisions behind",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A stable alpha callback can leave old tiles undimmed after a scene edit",
+   "where": "packages/core/src/canvas/sceneView/useTiledAlphas.ts:30 (useTiledAlphas)",
+   "severity": "medium",
+   "scenario": "Set a stable alphaFor callback that reads the scene and dims existing nodes once a particular node is added. Insert that node far away on another layer. SceneViewCanvas repaints on the version change, but the alpha scan never runs because the scene and callback identities stayed the same. A settled tile of the first layer keeps its old opacity.",
+   "fix": [
+    "packages/core/src/canvas/sceneView/SceneViewCanvas.tsx"
+   ],
+   "size": "function",
+   "cause": "alpha scan watches scene identity but misses scene commits",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "The tiled-view fixture types reject the painter replacement its tests perform",
+   "where": "packages/core/src/canvas/sceneView/tiledView.fixture.ts:57 (tiledView)",
+   "severity": "low",
+   "scenario": "The tiled-view tests replace paint.drawOne with an x-offset painter to check invalidation. The fixture declares that property as optional never even though it forwards the replacement to both the live and tile paths, so the tests have to cast the callback to never. The same type prevents passing a replacement paintBounds callback.",
+   "fix": [
+    "packages/core/src/canvas/sceneView/sceneViewTiles.test.ts"
+   ],
+   "size": "design",
+   "cause": "fixture override fields typed as never",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A custom tile damage feed defeats rebaking after the painter changes, so tiles keep the old painter's output",
+   "where": "packages/core/src/canvas/sceneView/sceneViewTiles.ts:64 (createSceneViewTiles)",
+   "severity": "medium",
+   "scenario": "Mount a tiled SceneViewCanvas with a stable TileOptions.damage feed that reports model edits and returns an empty list when there are none. After the tiles settle, replace drawOne with a painter that draws a different color. The view rebuilds its generated damage sources, but buildSceneLayers still passes the caller's original damage object. The tile host sees the same source and bake dependencies, so it keeps the old color despite the documented rebake on a new drawOne.",
+   "fix": [
+    "packages/core/src/canvas/sceneSlot/buildSceneLayer.ts"
+   ],
+   "size": "function",
+   "cause": "painter invalidation depends on generated damage identity",
+   "confidence": "sure",
+   "recurs": "D3",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Alpha tracking misses a new node that was first baked dimmed, so its tiles can keep the dimmed paint",
+   "where": "packages/core/src/canvas/sceneView/useTiledAlphas.ts:30 (useTiledAlphas)",
+   "severity": "medium",
+   "scenario": "Mount a tiled view with a stable alphaFor reading an external set of dimmed IDs and a redrawOn source. Insert a node whose ID is already in that set and let its tiles bake at alpha 0.5. The scene is the same object, so the alpha tracking effect does not sample the new node. Remove its ID from the set and notify redrawOn. The tracker sees alpha 1 with no previous entry, reports no damage, and the tile keeps the dimmed pixels.",
+   "fix": [
+    "packages/core/src/canvas/sceneView/SceneViewCanvas.tsx",
+    "packages/core/src/canvas/SceneCanvas/useSceneSlotLayers.ts"
+   ],
+   "size": "function",
+   "cause": "alpha baseline skips scene membership changes",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Re-registering a stroke marker leaves its old shape in tiles",
+   "where": "packages/core/src/canvas/sceneView/tileHosts.ts:22 (frameTileHost)",
+   "severity": "low",
+   "scenario": "Bake a path with a registered arrow marker, replace the registration under the same marker ID, then repaint the view. The host's drawable generation counts bitmap and late-content events but excludes the marker registry. With the same scene and tile options the old arrow remains in the tile, while an untiled draw resolves the replacement marker. The scene command cache already includes markerGeneration for this case.",
+   "size": "line",
+   "cause": "missing marker generation in tile invalidation",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Proposed groups can disappear from tiles when their painter uses the ordinary no-rung context",
+   "where": "packages/core/src/canvas/sceneView/proposedBoxes.ts:39 (proposedBoxes)",
+   "severity": "low",
+   "scenario": "Use a custom drawOne that paints a group's full geometry when ctx.rung is undefined and emits no commands for alternate representations. Propose a group without a ladder, with collapseBelowPx unset. The live walk picks no rung and paints the group, but rungsNodeCanShow returns the potential built-in group rungs and the box walk invokes the painter only with explicit rung names. No box opens in the existing tiles, so the group's live preview is omitted.",
+   "size": "function",
+   "cause": "potential LOD rungs replace the no-rung paint during measurement",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A scene preview set in a parent layout effect can miss the detached view's first redraw",
+   "where": "packages/core/src/canvas/sceneView/SceneViewCanvas.tsx:242 (PageSceneView)",
+   "severity": "medium",
+   "scenario": "Mount a visible, untiled view with explicit dimensions. Its first paint runs in a child layout effect. A parent layout effect then sets a pose override to initialize a preview before the browser paints. The override changes no scene version, and the view subscribes to overrides later in a passive effect. That subscription does not replay the missed change, so the initial pose stays on screen until something else requests a frame.",
+   "size": "function",
+   "cause": "a synchronous first paint precedes change subscription",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "carried": {
+  "area": "core.canvas.viewHooks",
+  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+  "reviewAt": "1ec77f70f8c97eb111bc7671975220113441f082",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.143168,
+    "minutes": 0.19095,
+    "at": "2026-11-25T11:24:00.391Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.3137594,
+    "minutes": 2.9995333333333334,
+    "at": "2026-11-25T11:27:04.516Z",
+    "findings": 4
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.1480828,
+    "minutes": 2.5688666666666666,
+    "at": "2026-11-25T11:29:38.720Z",
+    "findings": 6
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 0.9123051999999999,
+    "minutes": 3.5123666666666664,
+    "at": "2026-11-25T11:33:09.530Z",
+    "findings": 8
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.8718745999999999,
+    "minutes": 3.2126666666666663,
+    "at": "2026-11-25T11:36:22.367Z",
+    "findings": 5
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 0.7987787999999999,
+    "minutes": 3.1097166666666665,
+    "at": "2026-11-25T11:39:29.024Z",
+    "findings": 4
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 0.8365914,
+    "minutes": 3.361216666666667,
+    "at": "2026-11-25T11:42:50.771Z",
+    "findings": 7
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 0.8828654,
+    "minutes": 3.1921333333333335,
+    "at": "2026-11-25T11:46:02.365Z",
+    "findings": 5
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 1.356377,
+    "minutes": 4.459466666666667,
+    "at": "2026-11-25T11:50:30.006Z",
+    "findings": 3
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 1.0580626000000002,
+    "minutes": 4.2578499999999995,
+    "at": "2026-11-25T11:54:45.544Z",
+    "findings": 6
+   },
+   {
+    "n": 11,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/11-codex.md",
+    "costUsd": 0.2290438,
+    "minutes": 0.1421,
+    "at": "2026-12-04T04:46:56.081Z",
+    "matcher": "claude-opus-5-5",
+    "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+    "findings": 1
+   },
+   {
+    "n": 12,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/12-codex.md",
+    "costUsd": 0.2220042,
+    "minutes": 0.23461666666666667,
+    "at": "2026-12-23T01:40:11.697Z",
+    "matcher": "claude-opus-5-6",
+    "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "findings": 5
+   },
+   {
+    "n": 13,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/13-codex.md",
+    "costUsd": 0.6286930000000001,
+    "minutes": 2.1418,
+    "at": "2026-12-23T01:42:21.876Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 11
+   },
+   {
+    "n": 14,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/14-codex.md",
+    "costUsd": 0.7114225,
+    "minutes": 2.7114833333333332,
+    "at": "2026-12-23T01:45:06.960Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 15,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/15-codex.md",
+    "costUsd": 0.47015419999999997,
+    "minutes": 1.5982,
+    "at": "2026-12-23T01:46:46.476Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 16,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/16-codex.md",
+    "costUsd": 0.6418446,
+    "minutes": 2.2949,
+    "at": "2026-12-23T01:49:06.293Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 17,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/17-codex.md",
+    "costUsd": 0.6983843000000001,
+    "minutes": 2.8441500000000004,
+    "at": "2026-12-23T01:52:01.617Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 12
+   },
+   {
+    "n": 18,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/18-codex.md",
+    "costUsd": 0.5825277,
+    "minutes": 2.3001333333333336,
+    "at": "2026-12-23T01:54:24.388Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 11
+   },
+   {
+    "n": 19,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/19-codex.md",
+    "costUsd": 0.9693886,
+    "minutes": 4.3429,
+    "at": "2026-12-26T00:51:05.893Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 11
+   },
+   {
+    "n": 20,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/20-codex.md",
+    "costUsd": 1.1764193,
+    "minutes": 5.6542666666666666,
+    "at": "2026-12-29T01:48:17.764Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 11
+   },
+   {
+    "n": 21,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/21-codex.md",
+    "costUsd": 0.8391669,
+    "minutes": 3.6957833333333334,
+    "at": "2026-12-29T01:52:50.272Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 22,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/22-codex.md",
+    "costUsd": 1.1295937,
+    "minutes": 5.65535,
+    "at": "2026-12-29T01:59:05.892Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 12
+   },
+   {
+    "n": 23,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/23-codex.md",
+    "costUsd": 1.0408234,
+    "minutes": 6.020783333333333,
+    "at": "2026-12-29T02:05:53.061Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   }
+  ],
+  "after": 23,
+  "lines": 4086
+ },
+ "reviewAt": "8972e09b0c30e13e05bc9ee42fe1b27837c05c9c",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "af477767f687cfb826b8edd4558ec4706fd60cae",
+   "to": "8972e09b0c30e13e05bc9ee42fe1b27837c05c9c",
+   "kept": 0.951
+  }
+ ],
+ "lines": 1118
+}
