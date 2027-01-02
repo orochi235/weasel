@@ -59,3 +59,14 @@ it('hides text in a shadow root beneath a hidden host', () => {
   span.style.display = 'inline';
   expect(shown(span)).toBe(false);
 });
+
+it('shows only the first summary of a closed disclosure', () => {
+  const el = sized(
+    '<details><summary>Outer</summary><details open><summary id="text">Inner</summary></details></details>',
+    {},
+  );
+  expect(shown(el)).toBe(false);
+  expect(shown(document.querySelector('summary')!)).toBe(true);
+  document.querySelector('details')!.open = true;
+  expect(shown(el)).toBe(true);
+});
