@@ -63,3 +63,13 @@ describe('cycle', () => {
     expect(pressed).toEqual(['close']);
   });
 });
+
+it('pokes sibling story roots', async () => {
+  await cycleOnce(() => (
+    <>
+      <h2>Settings</h2>
+      <button type="button" onClick={() => pressed.push('apply')}>Apply</button>
+    </>
+  ));
+  expect(pressed).toEqual(['apply']);
+});

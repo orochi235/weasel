@@ -83,7 +83,7 @@ export async function cycle(probe: LeakProbe, Story: ComponentType): Promise<voi
     view = render(<Story />, { container: host, wrapper: withIcons });
     await actSettled(async () => {});
     const portals = [...document.body.children].filter((el) => el !== host && !before.has(el));
-    poke([host.firstElementChild, ...portals].filter((el) => el !== null));
+    poke([...host.children, ...portals]);
     await actSettled(async () => {});
   } finally {
     view?.unmount();
