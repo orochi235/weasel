@@ -1,4 +1,4 @@
-import { outsideViewport, useVisibleRaf, type VisibleRafOptions } from '@weasel-js/react';
+import { outsideViewport, type VisibleRaf, useVisibleRaf, type VisibleRafOptions } from '@weasel-js/react';
 import { useCallback, useEffect, useRef } from 'react';
 import type { ClockRegistry, ClockTarget } from './registry';
 import type { ClockHandle } from './types';
@@ -42,7 +42,8 @@ function outOfSight(entry: Entry, seen: ReadonlyMap<Element, boolean>): boolean 
 function frameTarget(entries: readonly Entry[], seen: ReadonlyMap<Element, boolean>): Element | null {
   const own = typeof document === 'undefined' ? null : document;
   if (own === null || !own.hidden) return null;
-  for (const { targets } of entries) {
+  for (const { shared, targets } of entries) {
+    if (shared) continue;
     for (const target of targets) {
       const el = target();
       if (isElement(el) && el.ownerDocument !== own && !unseen(el, seen)) return el;
@@ -63,7 +64,7 @@ function surfaced(entries: readonly Entry[], seen: ReadonlyMap<Element, boolean>
 }
 
 function waitsForTarget(entry: Entry, seen: ReadonlyMap<Element, boolean>): boolean {
-  return !entry.shared && !entry.handle.clock.inert && entry.targets.length > 0 && outOfSight(entry, seen);
+  return !entry.shared && !entry.handle.clock.inert && entry.targets.some((target) => isElement(target())) && outOfSight(entry, seen);
 }
 
 /** The intersection observers watching the targets: one per document, made from that document's own window, so a
@@ -191,19 +192,21 @@ export function useClockLoop(
     }, TARGET_WATCH_MS);
   }, []);
 
-  const loop = useVisibleRaf(
+  const loop: VisibleRaf = useVisibleRaf(
     (timestamp, loop) => {
       syncObserved(entries.current, observers.current, seen.current, named.current);
       // Each window's timestamps count from its own time origin. Where the frames move to another window, this frame
       // may still be the old window's, so every clock is rebased and none synced to it: the next frame, on the new
       // window's clock, only records the time.
       const from = options?.requestFrame ?? frameTarget(entries.current, seen.current)?.ownerDocument ?? null;
-      const moved = source.current !== undefined && from !== source.current;
+      const previous = source.current;
       source.current = from;
-      if (moved) {
+      if (previous !== undefined && from !== previous) {
         for (const { handle } of entries.current) handle.clock.rebase();
-        loop.request();
-        return;
+        if (typeof previous !== 'function' && typeof from !== 'function') {
+          loop.request();
+          return;
+        }
       }
       let live = false;
       let failed: { error: unknown } | null = null;
