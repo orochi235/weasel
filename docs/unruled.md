@@ -13062,3 +13062,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2027-01-01 (the ruling's direction, scour fix 2696, clock D59): A suspended clock loop checks unresolved target
   visibility on its existing 250 ms timer while a targeted clock needs frames. A ref-only change reports no DOM event.
+
+## Custom poses in alignment guides
+
+- 2027-01-01 (the ruling's direction, scour fix 2696, guides.guides D59): Bounds and paths may use the default
+  descriptor. Other poses must supply their descriptor so the alignment calculation can read their bounds.
