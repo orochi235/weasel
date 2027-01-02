@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { heldWithin, openPointerSession } from './pointerSession';
+import { heldWithin, openPointerSession, releasedFromCapture } from './pointerSession';
 
 function el(): HTMLElement {
   const e = document.createElement('div');
@@ -112,6 +112,38 @@ describe('openPointerSession', () => {
     target.dispatchEvent(new PointerEvent('lostpointercapture', { pointerId: 1, bubbles: true }));
     expect(onCancel).toHaveBeenCalledWith('lostcapture');
     expect(s.active).toBe(false);
+  });
+
+  it('keeps an uncaptured wait active when a removed origin loses another capture', () => {
+    const origin = el();
+    const onEnd = vi.fn();
+    const session = openPointerSession(origin, down(), { onEnd }, { capture: false });
+    origin.remove();
+    document.dispatchEvent(new PointerEvent('lostpointercapture', { pointerId: 1 }));
+    expect(session.active).toBe(true);
+    el().dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, bubbles: true }));
+    expect(onEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it('attributes a captured release to its captor only', () => {
+    const origin = el();
+    const other = el();
+    openPointerSession(origin, down(), {});
+    const up = new PointerEvent('pointerup', { pointerId: 1, bubbles: true });
+    origin.dispatchEvent(up);
+    expect(releasedFromCapture(origin, up)).toBe(true);
+    expect(releasedFromCapture(other, up)).toBe(false);
+  });
+
+  it('forgets former capture when the pointer moves after losing it', () => {
+    const origin = el();
+    openPointerSession(origin, down(), {});
+    vi.mocked(origin.hasPointerCapture).mockReturnValue(false);
+    origin.dispatchEvent(new PointerEvent('lostpointercapture', { pointerId: 1, bubbles: true }));
+    origin.dispatchEvent(move());
+    const up = new PointerEvent('pointerup', { pointerId: 1, bubbles: true });
+    origin.dispatchEvent(up);
+    expect(releasedFromCapture(origin, up)).toBe(false);
   });
 
   it('keeps tracking when capture is lost but the origin is still there', () => {

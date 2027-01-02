@@ -7,7 +7,7 @@
  * above it — thresholds, coordinate spaces, what the drag *means* — belongs to
  * its caller.
  */
-import { isMissedRelease, replayedInputSurface, reportsButtons } from '@weasel-js/gestures';
+import { isMissedRelease, pressedElementOf, replayedInputSurface, reportsButtons } from '@weasel-js/gestures';
 import { containsComposed } from '../elementAt';
 import { offerEscape } from './escapeTakers';
 
@@ -76,11 +76,13 @@ export interface PointerSession {
 const OPEN = new Map<PointerSession, { origin: Element; replay: Element | undefined; captured: () => boolean; tookHold: () => boolean }>();
 
 // Releases that ended a session whose origin had the pointer captured, which it lets go of before anyone is told.
-const CAPTURED_RELEASES = new WeakSet<Event>();
+const CAPTURED_RELEASES = new WeakMap<Event, Element>();
 
 /** Whether a session had `el`, which `up` landed on, capture the pointer it releases, though the capture may already have been let go. */
 export function releasedFromCapture(el: EventTarget, up: PointerEvent): boolean {
-  if (CAPTURED_RELEASES.has(up)) return true;
+  const captor = CAPTURED_RELEASES.get(up);
+  if (captor !== undefined) return captor === el;
+  if (pressedElementOf(up) !== el) return false;
   for (const [session, { origin, tookHold }] of OPEN) {
     if (origin === el && session.pointerId === up.pointerId && tookHold()) return true;
   }
@@ -162,6 +164,7 @@ export function openPointerSession(
   let captured = opts.capture !== false;
   // Whether the browser granted the capture asked for.
   let tookHold = false;
+  let captureLost = false;
   let withdrawEscape = () => {};
 
   const teardown = () => {
@@ -187,7 +190,7 @@ export function openPointerSession(
 
   const end = (e: PointerEvent) => {
     if (!active) return;
-    if (tookHold) CAPTURED_RELEASES.add(e);
+    if (tookHold && pressedElementOf(e) === origin) CAPTURED_RELEASES.set(e, origin);
     teardown();
     cb.onEnd?.(e);
   };
@@ -200,6 +203,10 @@ export function openPointerSession(
 
   function onMove(e: PointerEvent) {
     if (!active || !mine(e)) return;
+    if (captureLost) {
+      tookHold = origin.hasPointerCapture?.(pointerId) === true;
+      captureLost = false;
+    }
     if (buttonsReported && isMissedRelease(e, down)) {
       recoverMissedRelease(opts.missedRelease, () => { abort('missedrelease'); }, () => { end(e); });
       return;
@@ -228,15 +235,17 @@ export function openPointerSession(
   // implicitly a beat *before* it delivers `pointerup`, so cancelling here
   // unconditionally threw away releases that had already been dispatched.
   function onLostCapture(e: Event) {
-    if ((e as PointerEvent).pointerId !== pointerId) return;
+    if (!captured || !mine(e as PointerEvent)) return;
     // An origin adopted into another document is gone from the one the session listens in.
     if (!origin.isConnected || origin.ownerDocument !== doc) abort('lostcapture');
+    else if (pressedElementOf(e) === origin) captureLost = true;
   }
 
   // Best-effort: a detached element throws, and jsdom's implementation
   // records the call and does nothing. Neither is a reason to fail the drag.
   const capture = () => {
     captured = true;
+    captureLost = false;
     try {
       origin.setPointerCapture?.(pointerId);
       tookHold = origin.hasPointerCapture?.(pointerId) === true;

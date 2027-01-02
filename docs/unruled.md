@@ -1700,6 +1700,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - Ruled 2026-11-10: `keySpecRoute` writes a spec's phase in the route's phase slot, and gives `null` for a
   spec with a physical key `code` or more than one key, which the route grammar has no form for.
 
+- 2027-01-01 (scour fix 2703): a pointer release counts as captured only for the element that held the
+  capture. An uncaptured release wait keeps listening if its former press target loses another session's capture.
+
 - 2027-01-01 (scour fix 2703): sweep bindings accept drag and pointer-down gestures because the sweep
   owns a held press. Hover has no press to follow, so the options type excludes it.
 
