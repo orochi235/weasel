@@ -136,8 +136,13 @@ const kitMade = (el: Element, kit: Kit) => ownedByKit(fiberOf(el)?._debugOwner, 
 /** Whether `text` is one a kit component portaled straight into a container: its DOM parent is no element of the
  *  tree, so the portal's place in the tree says who made it. */
 function portaledByKit(text: Text, kit: Kit): boolean {
-  const portal = fiberOf(text)?.return;
-  return portal?.tag === HOST_PORTAL && ownedByKit(portal.return, kit);
+  let maker: Fiber | undefined;
+  for (let at = fiberOf(text)?.return; at; at = at.return) {
+    if (at.tag === HOST_COMPONENT) return false;
+    if (at.tag === HOST_PORTAL) return ownedByKit(maker ?? at.return, kit);
+    if (nameOf(at.type)) maker ??= at;
+  }
+  return false;
 }
 
 /** The text nodes in `root`, itself included. */
