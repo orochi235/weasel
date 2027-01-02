@@ -27,7 +27,8 @@ Each manifest declares a tier as `weasel.tier`.
 | `plugin` | High-level functionality a canvas takes in through its extension points: layers, tools, actions, and deps from core, and effects and draw commands from the renderer. | It must reach `core` or `renderer`. Reaching one does not make a package a plugin. |
 | `other` | The rest: hosts, app frames, file formats, tooling, and libraries that stand beside the engine. | Nothing. One that reaches core not at all is standalone, which is a fact about the graph and is not declared. |
 
-`npm run check:tiers` fails when a tier is missing or disagrees with the graph. `npm run graph:packages` draws
+`npm run check:tiers` fails when a tier is missing or disagrees with the graph, and when `prefs` or `prefs-schema`
+brings along a sibling it is not listed as needing. `npm run graph:packages` draws
 the graph: core and everything under it, everything above it, and all of it at once.
 
 A `base` package is built to feed core, and most do their job without it: `geom` is a geometry kernel, `history`

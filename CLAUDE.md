@@ -82,6 +82,10 @@ Every package's manifest declares `weasel.tier`: `base` (core depends on it), `c
 `other`. `npm run check:tiers` holds `base` to core's dependency closure and a `plugin` to reaching
 core or the renderer; `npm run graph:packages` draws the result.
 
+**The preferences engine stays in this repo, behind a boundary (2027-01-01).** A repo of its own was weighed and
+dropped: an internal boundary serves as well. `prefs-kernel` depends on nothing (`check:react-free`), and
+`check:tiers` holds `prefs-schema` and `prefs` to the siblings `BRINGS` names (`scripts/lib/package-tiers.mjs`).
+
 ## Todo list
 
 Active todos live in `docs/TODO.md`; the ones about a cost (runtime time, frames, allocations and

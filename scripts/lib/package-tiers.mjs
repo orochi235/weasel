@@ -18,6 +18,15 @@ export const SCOPE = '@weasel-js/';
 /** The packages that declare what a canvas accepts from outside it. */
 export const EXTENSION_POINTS = ['core', 'renderer'];
 
+/**
+ * The preferences engine stays usable by an app that has nothing else of weasel's, so each of its packages names
+ * every sibling it brings along, directly or not. prefs-kernel's own rule, no dependency at all, is check:react-free's.
+ */
+export const BRINGS = {
+  'prefs-schema': ['geom', 'icons', 'paint', 'prefs-kernel', 'quantity', 'registry', 'stroke'],
+  prefs: ['geom', 'history', 'icons', 'paint', 'prefs-kernel', 'prefs-schema', 'quantity', 'react', 'registry', 'storage', 'stroke'],
+};
+
 /** Every publishable package by short name: its directory, declared tier and @weasel-js dependencies. */
 export function readPackages(root) {
   const out = new Map();
@@ -45,7 +54,7 @@ export function closureOf(packages) {
   };
 }
 
-/** Each way the declared tiers disagree with the graph, as a sentence naming the fix. */
+/** Each way the declared tiers, or `BRINGS`, disagree with the graph, as a sentence naming the fix. */
 export function tierProblems(packages) {
   const closure = closureOf(packages);
   const base = closure('core');
@@ -64,6 +73,15 @@ export function tierProblems(packages) {
     } else if (tier === 'plugin' && !EXTENSION_POINTS.some((p) => closure(name).has(p))) {
       problems.push(`${where} says "plugin", but it reaches none of ${EXTENSION_POINTS.join(', ')}, ` +
         'so it has no canvas extension point to plug into.');
+    }
+    if (!Object.hasOwn(BRINGS, name)) continue;
+    const reached = closure(name);
+    for (const dep of [...reached].filter((d) => d !== name && !BRINGS[name].includes(d)).sort()) {
+      problems.push(`${where} now brings along ${dep}, which the preferences engine does without. Keep it out, or ` +
+        `add it to BRINGS in scripts/lib/package-tiers.mjs if every app that takes ${name} should install it.`);
+    }
+    for (const dep of BRINGS[name].filter((d) => !reached.has(d))) {
+      problems.push(`${where} no longer brings along ${dep}; drop it from BRINGS in scripts/lib/package-tiers.mjs.`);
     }
   }
   return problems;

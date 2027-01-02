@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readPackages, tierProblems } from './package-tiers.mjs';
+import { BRINGS, readPackages, tierProblems } from './package-tiers.mjs';
 
 const graph = (entries: [string, string | undefined, string[]][]) =>
   new Map(entries.map(([name, tier, deps]) => [name, { dir: '', tier, deps }]));
@@ -43,6 +43,22 @@ describe('tierProblems', () => {
       ['renderer', 'base', []], ['core', 'core', ['renderer']], ['fx', 'plugin', ['renderer']],
     ]);
     expect(tierProblems(effects)).toEqual([]);
+  });
+
+  it('holds the preferences engine to the siblings it names, reached directly or not', () => {
+    const named = BRINGS['prefs-schema']!;
+    const withSchema = (extra: [string, string, string[]][], deps: string[]) => tierProblems(graph([
+      ...named.map((n): [string, string, string[]] => [n, 'base', []]), ...extra,
+      ['prefs-schema', 'base', deps], ['core', 'core', ['prefs-schema', ...extra.map(([n]) => n)]],
+    ]));
+    expect(withSchema([], named)).toEqual([]);
+    expect(withSchema([['mid', 'base', ['deep']], ['deep', 'base', []]], [...named, 'mid'])).toEqual([
+      expect.stringMatching(/prefs-schema.*now brings along deep/),
+      expect.stringMatching(/prefs-schema.*now brings along mid/),
+    ]);
+    expect(withSchema([['paint', 'base', []]], named.filter((n) => n !== 'paint'))).toEqual([
+      expect.stringMatching(/prefs-schema.*no longer brings along paint/),
+    ]);
   });
 
   it("passes on the repo's own manifests", () => {
