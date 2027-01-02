@@ -249,5 +249,5 @@ function checkedLayersOverPresets<L extends Record<string, unknown>>(
 }
 
 function withOverlayAnchor(entry: CustomLayerEntry | null, after: string): CustomLayerEntry | null {
-  return entry && entry.before === undefined && entry.after === undefined ? { ...entry, after } : entry;
+  return entry && entry.before === undefined && entry.after === undefined ? { layer: entry.layer, after } : entry;
 }
