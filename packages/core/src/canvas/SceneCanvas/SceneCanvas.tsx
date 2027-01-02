@@ -156,6 +156,10 @@ function SceneCanvasInner<TData, TLayer extends string, TPose>(
     descriptor: descriptor as PoseDescriptor<unknown>, chromeCaps: chrome.chromeCaps, rotationBadge: layered.rotationBadge, policy: layered.policy, sampling,
   });
 
+  const passed = canvasPassThrough(props);
+  const surface = workerSurface === undefined ? passed : {
+    ...passed, worker: workerSurface, paintInto: undefined, inputElement: undefined, backend: undefined,
+  };
   return (
     <CanvasKitProviders viewInputs={viewInputs}>
       <Canvas<TPose>
@@ -171,8 +175,8 @@ function SceneCanvasInner<TData, TLayer extends string, TPose>(
         previewPoseExtra={previewPoseExtra} drawnNow={picking.drawnNow}
         {...(debug !== undefined ? { debug: canvasDebug(debug) } : {})}
         contentVersion={scene.getVersion} layerVisibility={props.layerVisibility} layerOrder={props.layerOrder}
-        viewState={viewState} redrawOn={redrawOn} worker={workerSurface}
-        {...canvasPassThrough(props)}
+        viewState={viewState} redrawOn={redrawOn}
+        {...surface}
       />
       <DevHuds
         cursorCoords={props.cursorCoordsHud} pick={props.pickHud} modality={props.modalityHud}

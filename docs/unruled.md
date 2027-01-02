@@ -13277,3 +13277,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-02 (scour fix 2746, core.canvas.bounds D7 and D22): Copy bounds transform the corners of
   each framed box before taking its upright bounds. Copies that mix axes carry member boxes separately
   within the existing placement limit. Copies that preserve axes can carry their upright union.
+
+## Canvas placement props
+
+- 2027-01-02 (scour fix 2746, core.canvas.surface D8, D9, and D17): Coordinate overrides are declared together.
+  Detached panes declare both dimensions and the input prop. A target or input element can be `null` during mounting.
+  Worker painting requires an attached canvas and uses its own backend.

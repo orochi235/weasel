@@ -31,7 +31,7 @@ import type { NodeRoutingEntry } from '../../core/scene/nodeState/NodeRouting';
 import type { ReflowTransition } from '../../layout/types';
 import type { FlattenTolerance, ShaderProgramHandle } from '@weasel-js/renderer';
 import type { SceneSlotConfig } from '../sceneSlot/buildSceneLayer';
-import type { CanvasProps } from '../surface/Canvas';
+import type { CanvasCoordinateMapping, CanvasPropsBase } from '../surface/canvasProps';
 import type { LayersMap } from '../layers/layerSlots';
 import type { CanvasViewProps } from '../subviews/CanvasView';
 import type { InsertNodeFactories } from '../deps';
@@ -74,7 +74,7 @@ export type { SceneCanvasHit };
  *  turns behavior on by preset, and the rest configures what those turn on. */
 export type SceneCanvasProps<TData, TLayer extends string, TPose> =
   Omit<
-    CanvasProps<TPose>,
+    CanvasPropsBase<TPose>,
     | 'adapter' | 'boundsOf' | 'boundsOfPose' | 'selection' | 'tools' | 'gestureSource' | 'previewPoseExtra' // wired from its own
     | 'viewState'       // SceneCanvas makes the camera from the view props below
     | 'layers'          // stripped so we can re-add as optional below
@@ -82,8 +82,8 @@ export type SceneCanvasProps<TData, TLayer extends string, TPose> =
     | 'contentVersion'  // SceneCanvas wires this to the scene's own version
     | 'drawnNow'        // SceneCanvas shares its draw predicate across root and declared views
     | 'layerVisibility' | 'layerOrder' // re-declared below: they gate picking here too
-    | 'debug' | 'worker' // `debug` re-declared below with `slops`; `worker` in `SceneCanvasPaintedBy`
-  > & SceneCameraProps & SceneCanvasSceneProps<TData, TLayer, TPose>
+    | 'debug' // re-declared below with `slops`
+  > & CanvasCoordinateMapping & SceneCameraProps & SceneCanvasSceneProps<TData, TLayer, TPose>
   & {
     /** Layer configuration. When omitted, SceneCanvas applies kit defaults
      *  (a scene slot that paints each node through its registered

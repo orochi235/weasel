@@ -85,7 +85,7 @@ function Takeover({ s, markerDrag, children }: { s: SelectionApi; markerDrag?: b
 }
 
 function mount(
-  extra: Partial<Extract<SceneCanvasProps<D, 'main', P>, { worker?: undefined }>> = {},
+  extra: Partial<Extract<SceneCanvasProps<D, 'main', P>, { worker?: undefined; paintInto?: undefined; clientToWorld?: undefined }>> = {},
   opts: { rootAim?: Partial<ViewMarkerProps>; markers?: ReactNode; takeover?: boolean; markerDrag?: boolean } = {},
 ) {
   const surface = (s: SelectionApi, tools?: ToolsApi) => (

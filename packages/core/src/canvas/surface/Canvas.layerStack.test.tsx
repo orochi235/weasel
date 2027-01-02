@@ -32,7 +32,7 @@ const tools = {
   getActiveOverlays: (position: string) => [layer(`tool:${position}`)],
 } as unknown as ToolsApi;
 
-async function stackOf(props: Partial<CanvasProps>, around?: (canvas: ReactNode) => ReactNode): Promise<string[]> {
+async function stackOf(props: Partial<Extract<CanvasProps, { worker?: undefined; paintInto?: undefined; clientToWorld?: undefined }>>, around?: (canvas: ReactNode) => ReactNode): Promise<string[]> {
   const sinkRef = { current: null as CanvasDebugSink | null };
   const canvas = <Canvas width={100} height={100} layers={{}} {...props} debug={{ layers: true }} debugSinkRef={sinkRef} />;
   render(<>{around ? around(canvas) : canvas}</>);
