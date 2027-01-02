@@ -18,6 +18,7 @@ export interface RowText {
   /** The row's label text. */
   readonly label: string;
   readonly labelSize: string;
+  readonly labelRuns: readonly TextSize[];
   /** Every other run of text in the row a reader sees, at its computed size. */
   readonly values: readonly TextSize[];
 }
@@ -67,7 +68,7 @@ function rowText(label: Element, rowOf: (el: Element) => Element | null): RowTex
     values.push(...controlText(control));
   }
   const text = own.map((run) => run.text).join(' ');
-  return { label: text, labelSize: own[0]?.size ?? sizeOf(label), values };
+  return { label: text, labelSize: own[0]?.size ?? sizeOf(label), labelRuns: own, values };
 }
 
 /**
@@ -89,14 +90,14 @@ export function rowTexts(root: ParentNode): RowText[] {
 /** Each run of text that is not at its row label's size, as `label → text: size (label size)`. */
 export function mismatches(rows: readonly RowText[]): string[] {
   return rows.flatMap((r) =>
-    r.values.filter((v) => v.size !== r.labelSize).map((v) => `${r.label} → ${v.text}: ${v.size} (label ${r.labelSize})`),
+    [...r.labelRuns, ...r.values].filter((v) => v.size !== r.labelSize).map((v) => `${r.label} → ${v.text}: ${v.size} (label ${r.labelSize})`),
   );
 }
 
 /** Each label or value not at `size`. */
 export function notAt(rows: readonly RowText[], size: string): string[] {
   return rows.flatMap((r) => [
-    ...(r.labelSize === size ? [] : [`label ${r.label}: ${r.labelSize}`]),
+    ...r.labelRuns.filter((v) => v.size !== size).map((v) => `label ${v.text}: ${v.size}`),
     ...r.values.filter((v) => v.size !== size).map((v) => `${r.label} → ${v.text}: ${v.size}`),
   ]);
 }

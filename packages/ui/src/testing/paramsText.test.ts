@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { mismatches, rowTexts } from './paramsText';
+import { mismatches, notAt, rowTexts } from './paramsText';
 
 // jsdom lays nothing out: every box gets the size given here, or a readable default.
 function page(html: string, sizes: Record<string, [number, number]> = {}): HTMLElement {
@@ -37,7 +37,7 @@ describe('rowTexts', () => {
     const root = page(
       '<div><span class="rowLabel" style="font-size: 12px">Gain <em data-row-readout="" style="font-size: 10px">3</em></span></div>',
     );
-    expect(rowTexts(root)).toEqual([{ label: 'Gain', labelSize: '12px', values: [{ text: '3', size: '10px' }] }]);
+    expect(rowTexts(root)).toEqual([{ label: 'Gain', labelSize: '12px', labelRuns: [{ text: 'Gain', size: '12px' }], values: [{ text: '3', size: '10px' }] }]);
   });
 
   it("leaves a nested row's label and value to that row", () => {
@@ -64,4 +64,11 @@ it('reads the displayed label of a collapsed select and no text from an empty se
 it('reads visible listbox options at their own sizes regardless of selection', () => {
   const root = page('<div><span class="rowLabel">Modes</span><select multiple><option selected style="font-size: 12px">Fit</option><option style="font-size: 14px">Fill</option><option style="display: none">Hidden</option></select></div>');
   expect(rowTexts(root)[0]!.values).toEqual([{ text: 'Fit', size: '12px' }, { text: 'Fill', size: '14px' }]);
+});
+
+it('checks each text run in a row label', () => {
+  const root = page('<div><span class="rowLabel" style="font-size: 12px">Blend <b style="font-size: 10px">mode</b></span></div>');
+  const rows = rowTexts(root);
+  expect(mismatches(rows)).toEqual(['Blend mode → mode: 10px (label 12px)']);
+  expect(notAt(rows, '12px')).toEqual(['label mode: 10px']);
 });
