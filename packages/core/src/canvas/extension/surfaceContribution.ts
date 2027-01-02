@@ -50,11 +50,12 @@ export interface SurfaceContribution extends Contribution {
   markers?: readonly ViewMarkerProps[];
   /**
    * Layers this entry registers on the mounted canvas, as `registerLayer`
-   * would: painted above every view and, where a layer has `hitTest`, hit-tested
+   * would: painted above views by default and, where a layer has `hitTest`, hit-tested
    * as an affordance its bindings can target. Unlike `overlay`, which is only
    * painted, these take presses.
    *
-   * The last registered is hit first: every entry's layers register in the
+   * Hit testing follows the paint stack from top to bottom. An explicit `layerOrder`
+   * can move or omit layers. By default, the last registered is hit first. Layers register in the
    * surface's entry order (registered tools, then `ambient` in array order),
    * and an entry's own in array order. When any entry's list changes, every
    * entry's layers register again, so that order holds however often an entry

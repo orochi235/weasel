@@ -232,7 +232,7 @@ export interface CanvasExtensionApi {
    */
   isLayerPainted(layer: RenderLayer<unknown>): boolean;
   /**
-   * Hit-test the registered layers and the `layers` map's painted slot layers (topmost-first, last-registered wins) at a
+   * Hit-test the registered layers and the `layers` map's painted slot layers (topmost first in paint order) at a
    * world-space point. Returns the id of the layer that claimed the point and
    * whatever its `hitTest` resolved, or `null` when none did.
    *
