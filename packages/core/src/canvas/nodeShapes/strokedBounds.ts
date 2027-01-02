@@ -197,7 +197,7 @@ function variableCapOutset(path: Path, stroke: Stroke, ctx: NodeInkCtx | undefin
   if (!ribbon) return null;
   const { metric } = ribbon;
   const width = resolveScreenLength(sized.width ?? 1, 1);
-  const { polylines } = strokePolylines(path, sized, width, flattenFor(path, ctx.scale ?? 1, screen).flatten, metric);
+  const { polylines } = strokePolylines(path, sized, width, flattenFor(path, ctx.scale ?? 1, screen, stroke).flatten, metric);
   let reach = 0;
   for (const line of polylines) {
     if (!line.widths) reach = Math.max(reach, width / 2);
