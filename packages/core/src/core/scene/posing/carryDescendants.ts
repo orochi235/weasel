@@ -51,6 +51,7 @@ export function carriedDescendants<TPose>(
   root: NodeId,
   translate: (world: TPose, id: NodeId) => TPose | null,
   moving: (id: NodeId) => boolean = () => false,
+  nextRootPose?: TPose,
 ): Map<NodeId, TPose> {
   const { poses, composition } = source;
   // Where poses are stored as world, no frame carries anything.
@@ -81,15 +82,16 @@ export function carriedDescendants<TPose>(
     }
   };
   walk(root);
-  if (derived !== undefined) settleCarriedPoses(source.source!, poses, composition, out, derived, source.staged);
+  if (derived !== undefined) settleCarriedPoses(source, root, nextRootPose, out, derived);
   return out;
 }
 
 function settleCarriedPoses<TPose>(
-  source: PoseSource<TPose>, poses: PoseAdapter<TPose>, composition: PoseComposition<TPose>,
+  carry: CarrySource<TPose>, root: NodeId, nextRootPose: TPose | undefined,
   out: Map<NodeId, TPose>, pending: Map<NodeId, { authored: TPose; shown: TPose }>,
-  scheduled: ReadonlyMap<string, TPose> | undefined,
 ): void {
+  const { poses, composition, staged: scheduled } = carry;
+  const source = carry.source!;
   const staged: PoseSource<TPose> = {
     composition,
     overrides: source.overrides,
@@ -97,6 +99,7 @@ function settleCarriedPoses<TPose>(
     get(id) {
       const node = source.get(id);
       if (node === undefined) return undefined;
+      if (id === root && nextRootPose !== undefined) return { ...node, pose: nextRootPose };
       if (out.has(id)) return { ...node, pose: out.get(id)! };
       if (scheduled?.has(id)) return { ...node, pose: scheduled.get(id)! };
       return node;

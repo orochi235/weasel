@@ -67,8 +67,11 @@ function writePagePose(scene: AnyScene, id: NodeId, from: RectPose, to: RectPose
     scene.setPose(id, to);
     return;
   }
-  const carried = carriedDescendants(sceneCarrySource(scene, new Map([[id, to]])), id, (pose, child) =>
-    translatePoseViaDescriptor(pose, dx, dy, poseDescriptorForNode(AUTO_POSE_DESCRIPTOR, scene.get(child)!)));
+  const carried = carriedDescendants(
+    sceneCarrySource(scene), id,
+    (pose, child) => translatePoseViaDescriptor(pose, dx, dy, poseDescriptorForNode(AUTO_POSE_DESCRIPTOR, scene.get(child)!)),
+    undefined, to,
+  );
   scene.setPose(id, to);
   if (carried.size === 0) return;
   scene.unlocked(() => {

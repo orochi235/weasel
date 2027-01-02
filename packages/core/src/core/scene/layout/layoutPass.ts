@@ -205,13 +205,14 @@ function createApply<TPose>(env: ApplyEnv<TPose>) {
         poses: pa,
         composition: source.composition,
         source: env.readSource(),
-        staged: new Map([[id, local]]),
       },
       id,
       (pose, cid) => {
         const b = frame.bounds(pose, cid);
         return b === null ? null : frame.remap(pose, b, { ...b, x: b.x + dx, y: b.y + dy }, cid);
       },
+      undefined,
+      local,
     );
   };
   /** Write `containerId` resized to `bounds`, keeping where every child `posed` leaves out is in the world. */
