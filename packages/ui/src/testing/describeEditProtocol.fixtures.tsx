@@ -118,6 +118,11 @@ function pointerOf<V>({ drag }: EditSubject<V>) {
       fireEvent.pointerUp(on(), { ...at, pointerId, button: 0, buttons: 0 });
       native?.change();
     },
+    afterEnd: () => {
+      down = false;
+      fireEvent.pointerMove(on(), { ...to, pointerId, button: -1, buttons: 1 });
+      fireEvent.pointerUp(on(), { ...to, pointerId, button: 0, buttons: 0 });
+    },
     lose: () => { down = false; fireEvent.pointerCancel(on(), { ...to, pointerId }); },
     escape: () => fireEvent.keyDown(on(), { key: 'Escape' }),
     blur: () => fireEvent.blur(window),
@@ -231,10 +236,21 @@ function interruptionCases<V>(subject: EditSubject<V>, setup: Setup<V>): void {
 
   it('sends nothing for a press that ends before it moves, however it ends', () => {
     const { log, hold, unmount, pointer } = setup();
-    const holding = subject.holds === false ? [] : [() => hold({ disabled: true }), () => hold({})];
-    for (const end of [() => pointer.release(pointer.from), pointer.escape, pointer.lose, pointer.blur, ...holding]) {
+    const ends: [string, () => void][] = [
+      ['release', () => pointer.release(pointer.from)],
+      ['Escape', pointer.escape],
+      ['pointer cancel', pointer.lose],
+      ['window blur', pointer.blur],
+    ];
+    if (subject.holds !== false) ends.push(
+      ['becoming disabled', () => hold({ disabled: true })],
+      ['press while disabled', () => hold({})],
+    );
+    for (const [name, end] of ends) {
       pointer.press();
       end();
+      pointer.afterEnd();
+      expect(log, name).toEqual([]);
     }
     pointer.press();
     unmount();
