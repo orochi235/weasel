@@ -13111,3 +13111,5 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   corners expanded only when requested. Open moves alone do not affect the check, and points at or beyond the
   horizon map bilinearly. A saved corner-preserving warp whose bare anchors cross the horizon may read as stale
   (geom.warp D23, D28).
+- 2027-01-01 (the ruling's direction): a pin mesh with a singular similarity system starts from a rigid fit
+  with exact pins and still runs the constrained rigid solve when its system can be factored (geom.warp D30).

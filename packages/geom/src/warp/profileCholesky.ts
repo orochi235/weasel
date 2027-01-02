@@ -85,7 +85,7 @@ export function factorSymmetric(rows: SymmetricRows): Factored | null {
       let sum = L[si + j - fi];
       for (let k = Math.max(fi, fj); k < j; k++) sum -= L[si + k - fi] * L[sj + k - fj];
       if (j === i) {
-        if (!(sum > 0)) return null;
+        if (!(sum > Number.EPSILON * L[si + i - fi])) return null;
         L[si + i - fi] = Math.sqrt(sum);
       } else {
         L[si + j - fi] = sum / L[sj + j - fj];

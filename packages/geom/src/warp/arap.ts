@@ -127,8 +127,8 @@ function rigidFit(from: readonly number[], to: ArrayLike<number>): (x: number, y
 /**
  * Factor the deformation of `mesh` with vertices `pinned` held. A piece of
  * the mesh holding two pins or more deforms as rigidly as they allow; one
- * holding a single pin moves with it, as does one whose triangles are too
- * degenerate to solve over, rigidly with its own pins; one holding none moves
+ * holding a single pin moves with it. A singular similarity system starts
+ * with a rigid fit and exact pin targets before the rigid solve; one holding none moves
  * rigidly with the pins as a whole. A vertex pinned twice goes to the first of
  * its targets, and `mesh` is read only here, so its buffers can be reused.
  */
@@ -165,7 +165,21 @@ export function createArapSolver(mesh: ArapMesh, pinned: readonly number[]): Ara
       }
       const { trace } = opts;
       const report = (stage: ArapStage, round: number) => trace?.({ stage, round, vertices: Float64Array.from(out) });
-      const pos = solved.map((piece) => similaritySolve(piece, targets));
+      const pos = solved.map((piece) => {
+        const initial = similaritySolve(piece, targets);
+        if (initial) return initial;
+        const fit = fitTo(pinsAmong(piece.verts), targets);
+        const start = new Float64Array(piece.rest.length);
+        piece.pinOf.forEach((pin, i) => {
+          const at = 2 * i;
+          if (pin < 0) [start[at], start[at + 1]] = fit(piece.rest[at], piece.rest[at + 1]);
+          else {
+            start[at] = targets[2 * pin];
+            start[at + 1] = targets[2 * pin + 1];
+          }
+        });
+        return start;
+      });
       solved.forEach((piece, k) => placePiece(piece, pos[k], out));
       report('similarity', 1);
       solved.forEach((piece, k) => { pos[k] = rigidRound(piece, targets, pos[k]).pos; placePiece(piece, pos[k], out); });
