@@ -149,6 +149,10 @@ export function messagePaths(at: SequenceLayout['messages'][number], msg: Pick<S
   return parts;
 }
 
+function emptyLabel(center: number, y: number, fontSize: number): Rect {
+  return { x: center - fontSize, y, width: fontSize * 2, height: fontSize };
+}
+
 function messageSpecs(out: PartSpecs, steps: readonly SeqStep[], layout: SequenceLayout, theme: DiagramTheme): void {
   const byId = new Map(layout.messages.map((m) => [m.id, m]));
   const edge = roleEdgeStyle(theme);
@@ -166,7 +170,10 @@ function messageSpecs(out: PartSpecs, steps: readonly SeqStep[], layout: Sequenc
       out.line(seqPartId('msg', s.id, part.suffix), 'message', s.id, part.box, part.path,
         part.suffix === '' ? stroke : { paint: { color: edge.stroke }, width });
     }
-    if (at.text) out.text(seqPartId('msg', s.id, '/text'), at.text, msg.text ?? '', edge.label ?? edge.stroke, { step: s.id }, {}, msg.from !== msg.to);
+    const self = msg.from === msg.to;
+    const center = self ? at.x1 + SEQ.loopWidth / 2 : (at.x1 + at.x2) / 2;
+    const label = at.text ?? emptyLabel(center, at.y - SEQ.textGap - out.font.fontSize, out.font.fontSize);
+    out.text(seqPartId('msg', s.id, '/text'), label, msg.text ?? '', edge.label ?? edge.stroke, { step: s.id }, {}, !self);
     if (at.number) {
       const style = roleStyle(theme, SEQUENCE_ROLES.number);
       out.body(seqPartId('msg', s.id, '/number'), 'number', s.id, at.number.box, 'ellipse', style);
@@ -209,7 +216,11 @@ function fragmentSpecs(out: PartSpecs, steps: readonly SeqStep[], layout: Sequen
         out.line(seqPartId('frag', s.id, `/divider:${k}`), 'divider', s.id, { x: at.box.x, y: sec.y, width: at.box.width, height: 0 }, 'M0 0H1',
           { paint: { color: style.stroke }, width, dash: DASH });
       }
-      if (sec.label) out.text(seqPartId('frag', s.id, `/label:${k}`), sec.label, s.sections[k]!.label ?? '', style.text, { fragment: s.id, section: k });
+      const center = k === 0
+        ? at.box.x + (at.tab?.width ?? 0) + SEQ.tabPad * 2 + out.font.fontSize
+        : at.box.x + at.box.width / 2;
+      const label = sec.label ?? emptyLabel(center, sec.y + (k === 0 ? 2 : 0), out.font.fontSize);
+      out.text(seqPartId('frag', s.id, `/label:${k}`), label, s.sections[k]!.label ?? '', style.text, { fragment: s.id, section: k });
     });
     if (at.tab) {
       const dash = style.dash !== undefined && style.dash.length > 0 ? { dash: style.dash } : {};
@@ -225,7 +236,8 @@ function boxSpecs(out: PartSpecs, data: SequenceData, layout: SequenceLayout, th
     const own = data.boxes?.find((q) => q.id === b.id);
     const style = frameStyle(theme, {}, own?.colors);
     out.body(seqPartId('box', b.id), 'box', b.id, b.box, 'rect', style);
-    if (b.label) out.text(seqPartId('box', b.id, '/text'), b.label, own?.label ?? '', style.text, { box: b.id });
+    const label = b.label ?? emptyLabel(b.box.x + b.box.width / 2, b.box.y + 2, out.font.fontSize);
+    out.text(seqPartId('box', b.id, '/text'), label, own?.label ?? '', style.text, { box: b.id });
   }
 }
 

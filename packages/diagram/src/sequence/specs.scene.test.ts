@@ -140,6 +140,19 @@ describe('editing a sequence in a scene', () => {
     expect((scene.get('seq/msg:m5' as never)!.pose as RectPose).y).toBeGreaterThan((scene.get('seq/msg:m1' as never)!.pose as RectPose).y);
   });
 
+  it('retains an editable message label after clearing it', () => {
+    const scene = sceneOf();
+    const id = 'seq/msg:m1/text' as never;
+    const write = (text: string) => {
+      scene.update(id, { data: { ...(scene.get(id)!.data as object), text } });
+      foldSequenceText(scene, id, true, (edit) => commitSequence(scene, edit.id, edit.data, edit.label));
+    };
+    write('');
+    expect((scene.get(id)!.data as Painted).text).toBe('');
+    write('new label');
+    expect((scene.get(id)!.data as Painted).text).toBe('new label');
+  });
+
   it('folds a text edit on a part into one edit of the data', () => {
     const scene = sceneOf();
     const before = scene.historyIndex();
