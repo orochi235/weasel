@@ -79,8 +79,11 @@ function flattenFor(path: Path, scale: number, screen: ScreenMap | undefined, st
   const finest = size * FINEST;
   if (!Number.isFinite(finest) || finest <= view) return { flatten: view, pad: 0 };
   const rounded = stroke.cap === 'round' || stroke.join === 'round';
-  const curved = local.kind === 'polygon' && resolveCorners(local).commands.some((command) => command === PATH_C || command === PATH_Q);
-  return { flatten: finest, pad: rounded || curved ? finest : 0 };
+  return { flatten: finest, pad: rounded || hasCurves(local) ? finest : 0 };
+}
+
+function hasCurves(path: Path): boolean {
+  return path.kind === 'polygon' && resolveCorners(path).commands.some((command) => command === PATH_C || command === PATH_Q);
 }
 
 /** `[a, b, c, d]`: a frame's linear map to screen pixels. */
@@ -288,9 +291,9 @@ function endMarkerEnvelope(path: Path, stroke: Stroke, scale: number, screen?: S
   const tolerance = flattenFor(path, scale, screen, stroke).flatten;
   const runs = markerPolylines(path, stroke, resolveScreenLength(width, metric.scale), tolerance);
   const envelope = new Box();
-  for (const { closed, points, origin, anchorA } of runs) {
+  const pad = hasCurves(path) ? tolerance : 0;
+  for (const { closed, points, origin } of runs) {
     if (closed || points.length < 4) continue;
-    const pad = anchorA ? tolerance : 0;
     for (let i = 0; i < points.length; i += 2) {
       envelope.add(points[i]! + (origin?.x ?? 0), points[i + 1]! + (origin?.y ?? 0), padX + pad, padY + pad);
     }
