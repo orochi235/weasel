@@ -1700,6 +1700,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - Ruled 2026-11-10: `keySpecRoute` writes a spec's phase in the route's phase slot, and gives `null` for a
   spec with a physical key `code` or more than one key, which the route grammar has no form for.
 
+- 2027-01-01 (scour fix 2703): a taken Escape press owns its repeats through Escape's release, even
+  when Meta is pressed and released during the hold. A fresh Escape press or window blur clears a missed release.
+
 - 2026-12-07 (my call, scour fix 371): a threshold drag whose `onStart` throws ends as a cancel, calling `onCancel`
   and never `onMove`, `onEnd` or `onClick` after, and the error is rethrown to the event that crossed the threshold.
 - 2026-12-07 (my call, scour fix 360): a `ToolPalette` tool that is a carry source is carried and never

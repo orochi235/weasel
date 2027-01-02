@@ -7,8 +7,8 @@ interface Taker {
 
 interface Listening {
   takers: Taker[];
-  /** Each input source whose Escape repeats are swallowed until its release. */
-  held: Map<Element | undefined, { withCmd: boolean }>;
+  /** Each input source with a taken Escape press that is still down. */
+  held: Set<Element | undefined>;
   detach(): void;
 }
 
@@ -41,7 +41,7 @@ function settle(target: EventTarget, entry: Listening): void {
 }
 
 function listen(target: EventTarget): Listening {
-  const entry: Listening = { takers: [], held: new Map(), detach: () => {} };
+  const entry: Listening = { takers: [], held: new Set(), detach: () => {} };
   const release = (surface: Element | undefined): void => {
     entry.held.delete(surface);
     settle(target, entry);
@@ -49,18 +49,16 @@ function listen(target: EventTarget): Listening {
   const onDown = (ev: Event): void => {
     const e = ev as KeyboardEvent;
     const surface = replayedInputSurface(e);
-    const held = entry.held.get(surface);
-    if (held && (e.metaKey || e.key === 'Meta')) held.withCmd = true;
     if (e.key !== 'Escape' || e.isComposing) return;
     if (e.repeat) {
-      if (!held) return;
+      if (!entry.held.has(surface)) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       return;
     }
     const { takers } = entry;
     // A taker can withdraw during its callback, while the press still needs a listener for its release.
-    entry.held.set(surface, { withCmd: e.metaKey });
+    entry.held.add(surface);
     for (let i = takers.length - 1; i >= 0; i--) {
       const taker = takers[i]!;
       if (taker.surface !== surface) continue;
@@ -80,8 +78,7 @@ function listen(target: EventTarget): Listening {
   const onUp = (ev: Event): void => {
     const e = ev as KeyboardEvent;
     const surface = replayedInputSurface(e);
-    const held = entry.held.get(surface);
-    if (held && (e.key === 'Escape' || (held.withCmd && e.key === 'Meta' && !e.metaKey))) release(surface);
+    if (e.key === 'Escape') release(surface);
   };
   const onBlur = (e: Event): void => { if (e.target === target) release(undefined); };
   entry.detach = () => {
