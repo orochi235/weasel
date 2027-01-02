@@ -77,7 +77,7 @@ export function laneResizeFrame(scene: AnyScene, pool: PoolLanes, index: number,
     const newWorld = pc.compose(frame.childFrame(pool.id as NodeId, poolWorld) as RectPose, at);
     const dx = newWorld.x - oldWorld.x;
     const dy = newWorld.y - oldWorld.y;
-    const carried = carriedDescendants(sceneCarrySource(scene), later.id as NodeId, (p) => {
+    const carried = carriedDescendants(sceneCarrySource(scene, out), later.id as NodeId, (p) => {
       const r = p as RectPose;
       return { ...r, x: r.x + dx, y: r.y + dy };
     });

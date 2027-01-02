@@ -3,6 +3,7 @@
  * layer's id to its place in that order, the rule tying a node's layer to
  * its parent's, and the edits a caller makes to the stack.
  */
+import { parallaxFault } from './parallaxFault';
 import { own } from '../store/owned';
 import { sameValue } from '../posing/sameValue';
 import { heldIndex } from '../hierarchy/stackIndex';
@@ -11,7 +12,7 @@ import type { MutableLayerRecord } from './layerTypes';
 import type { ParallaxOptions, ScalarOrXY } from '../../viewport/parallax';
 
 /** `v` as a plain number or `{ x, y }`, its coordinates read by name: a point class (`DOMPoint`) keeps them on getters a
- *  spread does not copy, and a snapshot accepts only plain objects. Anything else is left for the snapshot check. */
+ *  spread does not copy, and a snapshot accepts only plain objects. */
 function plainXY<T extends ScalarOrXY | undefined>(v: T): T {
   return (typeof v === 'object' && v !== null ? { x: v.x, y: v.y } : v) as T;
 }
@@ -19,11 +20,14 @@ function plainXY<T extends ScalarOrXY | undefined>(v: T): T {
 /** A layer's parallax as plain objects, whatever point objects it was handed: what the stack, its history and its
  *  snapshot hold. */
 function plainParallax(p: ParallaxOptions): ParallaxOptions {
-  return {
+  const normalized = {
     pan: plainXY(p.pan),
     ...(p.zoom !== undefined ? { zoom: plainXY(p.zoom) } : {}),
     ...(p.anchor !== undefined ? { anchor: plainXY(p.anchor) } : {}),
   };
+  const fault = parallaxFault(normalized);
+  if (fault !== null) throw new TypeError(`Scene: parallax ${fault}`);
+  return normalized;
 }
 
 /** What the stack keeps of a scene's state. */

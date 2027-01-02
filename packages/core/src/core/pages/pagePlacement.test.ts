@@ -21,6 +21,10 @@ describe('pageForPoint', () => {
 });
 
 describe('keepOnPage', () => {
+  it('keeps a box with less than one unit of overlap in place', () => {
+    expect(keepOnPage({ x: 0, y: 0, width: 100, height: 100 }, { x: -10, y: 2, width: 10.5, height: 2 })).toEqual({ dx: 0, dy: 0 });
+  });
+
   const page = { x: 0, y: 0, width: 100, height: 50 };
 
   it('does not shift a box already on the page', () => {

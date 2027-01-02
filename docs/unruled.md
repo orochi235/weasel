@@ -13237,3 +13237,31 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 ## Composing text across editor containers
 
 - 2027-01-01 (scour fix 2717): Moving an open text edit to a different container ends its active composition with the text currently in the editor and settles its undo history before the move.
+
+## Minimum overlap when placing content on paper
+
+- 2027-01-02 (the ruling's direction, scour fix 2725): Content that overlaps a page keeps its position. The
+  one-unit minimum only applies when shifting content fully outside the page (core.core.pages D51).
+
+## Drawn bounds for page placement
+
+- 2027-01-02 (the ruling's direction, scour fix 2725): Page membership, nearest-page selection, and placement
+  measure a transformed box by its axis-aligned drawn extent (core.core.pages D53).
+
+## Valid page dimensions
+
+- 2027-01-02 (the ruling's direction, scour fix 2725): Page dimensions must be finite and nonnegative, including
+  in standalone layouts and scene writes. Loading sets each invalid saved dimension to zero with a warning
+  (core.core.pages D42, D43).
+
+## Page run membership and identity
+
+- 2027-01-02 (the ruling's direction, scour fix 2725): A scene has at most one root page run. Its immediate
+  page children make up the document, with distinct public IDs. Loading drops additional run declarations
+  and replaces conflicting page IDs with their node IDs, with warnings (core.core.pages D41, D56, D57).
+
+## Authored fallbacks when moving derived nodes
+
+- 2027-01-02 (the ruling's direction, scour fix 2725): A move rebases a derived node's authored pose only when
+  that pose preserves the intended displayed result. A stored offset that would change the displayed result stays
+  in place (core.core.pages D48, D59).

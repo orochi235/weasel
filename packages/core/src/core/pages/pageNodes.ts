@@ -1,18 +1,16 @@
+import { pageIdOfNode } from '../scene/layers/pageMembership';
+import { freshIds } from '../scene/hierarchy/freshIds';
 /**
  * Pages as scene nodes: a page run, the root that lays the document's pages
  * out, and one page node under it per page, framing what is on that page.
  */
 import { composesFrames, composeWorldPose } from '../scene/posing/composePose';
-import { carriedDescendants, sceneCarrySource } from '../scene/posing/carryDescendants';
-import { AUTO_POSE_DESCRIPTOR } from '../geometry/autoPoseDescriptor';
-import { poseDescriptorForNode, translatePoseViaDescriptor } from '../geometry/poseDescriptor';
-import { sameValue } from '../scene/posing/sameValue';
 import { scenePoseAdapter } from '../scene/store/scenePoseAdapter';
 import { insertLayerOf, lowestLayerOf } from '../scene/hierarchy/insertLayer';
 import type { AddNodeSpec, NodeId, RectPose, Scene } from '../scene/types';
-import { isFiniteNumber, isPlainObject } from '@weasel-js/registry';
+import { isPlainObject } from '@weasel-js/registry';
 import type { Page, PageLayoutOptions, PlacedPage } from './pages';
-import { pageLayoutFault, pageMetadataFault, pageRunGeometry } from './pages';
+import { pageLayoutFault, pageMetadataFault, pageRunGeometry, pageSizeFault } from './pages';
 import { PAGE_RUN_LAYOUT } from './pageRunLayout';
 import { pageClip } from './pageClip';
 import type { AnyScene } from 'core/scene/anyScene';
@@ -64,7 +62,7 @@ function pagesFault(pages: readonly unknown[]): string | null {
   for (const [i, p] of pages.entries()) {
     if (!isPlainObject(p)) return `has page ${i} that is not an object`;
     if (typeof p.id !== 'string') return `has page ${i} without a string id`;
-    if (![p.width, p.height].every((n) => isFiniteNumber(n) && n >= 0)) return `has page "${p.id}" without a finite size`;
+    if (pageSizeFault(p) !== null) return `has page "${p.id}" without a finite size`;
     const metadata = pageMetadataFault(p);
     if (metadata !== null) return `has page "${p.id}" with ${metadata}`;
     if (seen.has(p.id)) return `has page id "${p.id}" twice`;
@@ -75,7 +73,7 @@ function pagesFault(pages: readonly unknown[]): string | null {
 
 /** What finding a node's page reads of a scene. A `Scene` satisfies it. */
 export interface PageTreeReader {
-  get(id: NodeId): { readonly parent?: NodeId | null; readonly page?: unknown } | undefined;
+  get(id: NodeId): { readonly parent?: NodeId | null; readonly page?: unknown; readonly pageRun?: unknown } | undefined;
 }
 const asAny = <TData, TLayer extends string, TPose>(scene: Scene<TData, TLayer, TPose>) =>
   scene as unknown as AnyScene;
@@ -91,17 +89,15 @@ export function isPaged<TData, TLayer extends string, TPose>(scene: Scene<TData,
   return pageRunOf(scene) !== null;
 }
 
-/** The page id (`Page.id`) of page node `node`, holding `info`: the node's own id unless the page's was taken. */
-function pageIdOfNode(node: NodeId | string, info: unknown): string {
-  return (info as PageInfo).id ?? node;
-}
-
 /** The page `id` is on, by its page id (`Page.id`): its nearest ancestor that is a page, or `id` itself when it
  *  is one. `null` off every page. */
 export function pageIdOf(scene: PageTreeReader, id: NodeId): string | null {
-  for (let at: NodeId | null | undefined = id; at != null; at = scene.get(at)?.parent) {
-    const page = scene.get(at)?.page;
-    if (page !== undefined) return pageIdOfNode(at, page);
+  for (let at: NodeId | null | undefined = id; at != null;) {
+    const node = scene.get(at);
+    if (node?.page !== undefined && node.parent != null && scene.get(node.parent)?.pageRun !== undefined) {
+      return pageIdOfNode(at, node.page);
+    }
+    at = node?.parent;
   }
   return null;
 }
@@ -112,8 +108,6 @@ export function pageNodeOf<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
   pageId: string,
 ): NodeId | null {
-  const own = scene.get(pageId as NodeId);
-  if (own?.page !== undefined && pageIdOfNode(pageId, own.page) === pageId) return pageId as NodeId;
   const run = pageRunOf(scene);
   if (run === null) return null;
   return scene.childrenOf(run).find((id) => {
@@ -131,11 +125,14 @@ export function pageIdsOf<TData, TLayer extends string, TPose>(
 }
 
 /** Page node `id` as a {@link Page}: its page id, its info, and the size its pose gives it. */
-function pageFromNode(scene: AnyScene, id: NodeId): Page {
+function pageFromNode(scene: AnyScene, id: NodeId, effective?: RectPose): Page {
   const node = scene.get(id)!;
-  const { width, height } = node.pose as RectPose;
-  const { id: _id, ...info } = node.page!;
-  return { id: pageIdOfNode(id, node.page), width, height, ...info };
+  const { width, height } = effective ?? node.pose as RectPose;
+  const { name, meta } = node.page!;
+  const page: { -readonly [K in keyof Page]: Page[K] } = { id: pageIdOfNode(id, node.page), width, height };
+  if (name !== undefined) page.name = name;
+  if (meta !== undefined) page.meta = meta;
+  return page;
 }
 
 /** The scene's pages and their layout, read off the nodes, or `null` when it has no page run. */
@@ -164,8 +161,8 @@ export function placedPagesOf<TData, TLayer extends string, TPose>(scene: Scene<
   if (run === null) return [];
   const poses = scenePoseAdapter(s);
   return pageIdsOf(s, run).map((id, index) => {
-    const { x, y } = composeWorldPose(poses, id, s.composition.compose) as RectPose;
-    return { ...pageFromNode(s, id), x, y, index };
+    const world = composeWorldPose(poses, id, s.composition.compose) as RectPose;
+    return { ...pageFromNode(s, id, world), x: world.x, y: world.y, index };
   });
 }
 
@@ -185,32 +182,6 @@ export function pagePoses(scene: AnyScene, pages: readonly Page[], layout: PageL
   return new Map(placed.map((p) => [
     p.id, { x: p.x + offset.x, y: p.y + offset.y, width: p.width, height: p.height },
   ]));
-}
-
-/** Bring `run`'s page nodes and the run itself to where `layout` places `pages` (`pagePoses`, `runPose`), so the
- *  pages are in place while the edit is still open. A page with no node under `run` is skipped; writes only what
- *  differs. */
-export function writeRunPlaces(scene: AnyScene, run: NodeId, pages: readonly Page[], layout: PageLayoutOptions = {}): void {
-  const poses = pagePoses(scene, pages, layout);
-  for (const page of pages) {
-    const id = pageNodeOf(scene, page.id);
-    if (id === null) continue;
-    const pose = scene.get(id)!.pose as RectPose;
-    const to = { ...pose, ...poses.get(page.id)! };
-    if (!sameValue(pose, to)) writePagePose(scene, id, pose, to);
-  }
-  const pose = runPose(pages, layout);
-  if (!sameValue(scene.get(run)!.pose, pose)) scene.setPose(run, pose);
-}
-
-function writePagePose(scene: AnyScene, id: NodeId, from: RectPose, to: RectPose): void {
-  scene.setPose(id, to);
-  const dx = to.x - from.x;
-  const dy = to.y - from.y;
-  if (composesFrames(scene.composition) || (dx === 0 && dy === 0)) return;
-  const carried = carriedDescendants(sceneCarrySource(scene), id, (pose, child) =>
-    translatePoseViaDescriptor(pose, dx, dy, poseDescriptorForNode(AUTO_POSE_DESCRIPTOR, scene.get(child)!)));
-  for (const [child, pose] of carried) scene.setPose(child, pose);
 }
 
 /** The `pageRun` field for `layout` and `pasteboard`: every stated setting but `origin`. */
@@ -296,13 +267,9 @@ function defaultRunLayer(scene: AnyScene, contentLayers: readonly string[]): str
 export interface InitialPages<TLayer extends string> extends PagesDoc, Omit<CreatePageRunOptions<TLayer>, keyof PageLayoutOptions> {}
 
 function mintOutside(scene: AnyScene, reserved: Set<string>): NodeId {
-  for (let tries = reserved.size; tries >= 0; tries--) {
-    const id = scene.mintId();
-    if (reserved.has(id)) continue;
-    reserved.add(id);
-    return id;
-  }
-  throw new Error('scene: generateId keeps giving reserved page or node ids');
+  const id = freshIds(() => scene.mintId(), (id) => reserved.has(id))();
+  reserved.add(id);
+  return id;
 }
 
 function assignPageIds(scene: AnyScene, pages: readonly Page[], initialIds: Iterable<string> = []) {

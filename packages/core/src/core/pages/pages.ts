@@ -1,3 +1,4 @@
+import { axisAlignedBounds } from '../geometry/unionBounds';
 import { unionRects, maxOf, wrapPositive } from '@weasel-js/geom';
 import { isFiniteNumber, isPlainObject } from '@weasel-js/registry';
 import type { Bounds } from '@weasel-js/routing';
@@ -58,6 +59,16 @@ export function pageLayoutFault(value: unknown): string | null {
   return null;
 }
 
+export function isPageDimension(value: unknown): value is number {
+  return isFiniteNumber(value) && value >= 0;
+}
+
+export function pageSizeFault(pose: unknown): string | null {
+  const box = pose as Partial<Pick<Page, 'width' | 'height'>> | null | undefined;
+  return isPageDimension(box?.width) && isPageDimension(box?.height)
+    ? null : 'requires finite, nonnegative width and height';
+}
+
 /**
  * Place a document's pages in one world space, in order, so a single scene,
  * view, and history serve all of them. With the defaults the first page's
@@ -73,6 +84,8 @@ export function layoutPages(pages: readonly Page[], options: PageLayoutOptions =
   const seen = new Set<string>();
   let along = 0;
   return pages.map((page, index) => {
+    const size = pageSizeFault(page);
+    if (size !== null) throw new Error(`layoutPages: page "${page.id}" ${size}`);
     if (seen.has(page.id)) throw new Error(`layoutPages: two pages have the id "${page.id}"`);
     seen.add(page.id);
     const offset = (across - (row ? page.height : page.width)) * ALIGN[align];
@@ -111,25 +124,46 @@ export function pageAt(
  *  which ranks a box of no area (a straight line) by the length of it on the page. `null` when they do not
  *  overlap: a box only touching
  *  the page counts only along an axis where the box itself has no extent, as a point or a line on an edge does. */
-function overlap(page: PlacedPage, b: Bounds): readonly [area: number, span: number] | null {
-  const w = Math.min(page.x + page.width, b.x + b.width) - Math.max(page.x, b.x);
-  const h = Math.min(page.y + page.height, b.y + b.height) - Math.max(page.y, b.y);
-  if (w < 0 || h < 0 || (w === 0 && b.width > 0) || (h === 0 && b.height > 0)) return null;
+function pageOverlap(page: Bounds, b: Bounds): readonly [area: number, span: number] | null {
+  const w = axisOverlap(page.x, page.width, b.x, b.width);
+  const h = axisOverlap(page.y, page.height, b.y, b.height);
+  if (w < 0 || h < 0) return null;
   const area = w * h;
   return [area, area > 0 ? 0 : w + h];
 }
 
+function axisOverlap(start: number, size: number, lo: number, extent: number): number {
+  const span = Math.min(start + size, lo + extent) - Math.max(start, lo);
+  return span === 0 && extent > 0 ? -1 : span;
+}
+
+export function pageOverlaps(page: Bounds, box: Bounds): boolean {
+  return axisOverlap(page.x, page.width, box.x, box.width) >= 0
+    && axisOverlap(page.y, page.height, box.y, box.height) >= 0;
+}
+
 /**
- * The page a world-space box belongs to: the one it overlaps most, the earlier
+ * The page a world-space box’s axis-aligned drawn bounds belong to: the one it overlaps most, the earlier
  * of two it overlaps equally, and `null` when it overlaps none. A box of no
  * area, such as a straight line's, overlaps most the page holding most of its
  * length. This is the rule that says which page an object is on.
  */
 export function pageOfBounds(pages: readonly PlacedPage[], bounds: Bounds): PlacedPage | null {
+  return pageOfRect(pages, pageBoundsRect(bounds));
+}
+
+/** The axis-aligned drawn rectangle used for page overlap, distance, and placement. */
+export function pageBoundsRect(bounds: Bounds): Bounds {
+  return bounds.rotation || bounds.transform !== undefined || bounds.width < 0 || bounds.height < 0
+    ? axisAlignedBounds(bounds)
+    : bounds;
+}
+
+function pageOfRect(pages: readonly PlacedPage[], bounds: Bounds): PlacedPage | null {
   let best: PlacedPage | null = null;
   let most: readonly [number, number] = [-1, -1];
   for (const page of pages) {
-    const o = overlap(page, bounds);
+    const o = pageOverlap(page, bounds);
     if (o !== null && (o[0] > most[0] || (o[0] === most[0] && o[1] > most[1]))) {
       best = page;
       most = o;
@@ -145,18 +179,19 @@ function gap(page: PlacedPage, b: Bounds): number {
 }
 
 /**
- * The page a world-space box is held by: the one it is on (`pageOfBounds`),
+ * The page a world-space box’s axis-aligned drawn bounds are held by: the one it is on (`pageOfBounds`),
  * else the one nearest it by the box-to-box gap, the earlier of two equally
  * near. `null` only with no pages. Used where every object must land on some
  * page, such as an export; `pageOfBounds` stays the rule for what is on one.
  */
 export function pageHolding(pages: readonly PlacedPage[], bounds: Bounds): PlacedPage | null {
-  const on = pageOfBounds(pages, bounds);
+  const rect = pageBoundsRect(bounds);
+  const on = pageOfRect(pages, rect);
   if (on !== null) return on;
   let best: PlacedPage | null = null;
   let least = Infinity;
   for (const page of pages) {
-    const d = gap(page, bounds);
+    const d = gap(page, rect);
     if (d < least) {
       best = page;
       least = d;

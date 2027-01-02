@@ -23,6 +23,16 @@ type AnyScene = Scene<Data, string, unknown>;
 
 const POSE = { x: 0, y: 0, width: 10, height: 10 };
 
+it('keeps cached render order intact when an array consumer tries to reorder it', () => {
+  const scene = createScene({ systemLayers: [{ id: 'ink' }] });
+  const first = scene.add({ kind: 'mark', layer: 'ink', pose: POSE, data: null });
+  const second = scene.add({ kind: 'mark', layer: 'ink', pose: POSE, data: null });
+  for (const order of [scene.renderOrder(), scene.renderOrderNodes(), scene.nodesOnLayer('ink')]) {
+    if (Array.isArray(order)) expect(() => order.reverse()).toThrow(TypeError);
+  }
+  expect([...scene.renderOrder()]).toEqual([first, second]);
+});
+
 /** The pre-2026-08 implementation: one whole-tree DFS per layer. */
 function legacyRenderOrder(scene: AnyScene): NodeId[] {
   const out: NodeId[] = [];

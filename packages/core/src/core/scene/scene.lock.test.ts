@@ -3,7 +3,7 @@
  * refuses the mutation, keeps them out of its selection, and rolls back any
  * batch that reaches one.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createScene } from './scene';
 import { asNodeId, type NodeId } from './types';
 import type { Op } from 'core/ops/types';
@@ -202,4 +202,17 @@ describe('Scene — selection', () => {
     scene.undo();
     expect(scene.getSelection()).toEqual([free, moved]);
   });
+});
+
+it('enforces locks inside a subscriber notified while removing a layer', () => {
+  const scene = createScene<Data, Layer | 'temporary'>({ systemLayers: [{ id: 'base' }] });
+  const id = scene.add({ kind: 'mark', layer: 'base', pose: POSE, data: { label: 'Locked' }, locked: true });
+  scene.addLayer({ id: 'temporary', name: 'Temporary' });
+  const notify = vi.fn(() => {
+    expect(() => scene.setPose(id, MOVED)).toThrow(/locked/);
+  });
+  scene.subscribe(notify);
+  scene.removeLayer('temporary');
+  expect(notify).toHaveBeenCalledOnce();
+  expect(scene.get(id)!.pose).toEqual(POSE);
 });

@@ -4,7 +4,7 @@ import type { Op } from 'core/ops/types';
 import { landedRootOf, rehomedFollowers } from 'core/pages/pagePlacement';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import { poseDescriptorForNode, translatePoseViaDescriptor } from 'core/geometry/poseDescriptor';
-import { authoredWorldPose } from 'core/scene/posing/authoredWorldPose';
+import { authoredPoseForWorld, authoredWorldPose } from 'core/scene/posing/authoredWorldPose';
 import { documentPose } from 'core/scene/posing/effectivePose';
 import { sameValue } from 'core/scene/posing/sameValue';
 import { composeWorldPose, rebaseLocalPose } from 'core/scene/posing/composePose';
@@ -41,6 +41,12 @@ function authoredLanding(
 ): unknown {
   const adapter = sceneViewPoseAdapter(scene);
   const { compose, decompose } = scene.composition;
+  const descriptor = poseDescriptorForNode(AUTO_POSE_DESCRIPTOR, node);
+  const authored = authoredWorldPose(adapter, scene.composition, node.id, node.pose);
+  const from = descriptor.getBounds(shown);
+  const to = descriptor.getBounds(wanted);
+  const shifted = translatePoseViaDescriptor(authored, to.x - from.x, to.y - from.y, descriptor);
+
   const moved = { ...node, parent: into };
   const source = {
     composition: scene.composition,
@@ -48,20 +54,12 @@ function authoredLanding(
     childrenOf: (id: NodeId) => scene.childrenOf(id),
     get: (id: NodeId) => id === node.id ? moved : scene.get(id),
   };
-  const candidate = documentPose(source, moved);
-  const projected = {
-    ...adapter,
-    getPose: (id: string) => id === node.id ? candidate : adapter.getPose(id),
-    getParent: (id: string) => id === node.id ? into : adapter.getParent(id),
-  };
-  if (sameValue(composeWorldPose(projected, node.id, compose), wanted)) return node.pose;
-
-  const descriptor = poseDescriptorForNode(AUTO_POSE_DESCRIPTOR, node);
-  const authored = authoredWorldPose(adapter, scene.composition, node.id, node.pose);
-  const from = descriptor.getBounds(shown);
-  const to = descriptor.getBounds(wanted);
-  const shifted = translatePoseViaDescriptor(authored, to.x - from.x, to.y - from.y, descriptor);
-  return rebaseLocalPose(adapter, shifted, into, compose, decompose);
+  const landed = { ...adapter, getParent: (id: string) => id === node.id ? into : adapter.getParent(id) };
+  const rebased = authoredPoseForWorld(source, landed, scene.composition, moved, shifted, wanted);
+  if (rebased !== null) return rebased;
+  // A stored offset the rebase would change stays, where the node shows the wanted place with it.
+  const kept = authoredWorldPose(landed, scene.composition, node.id, documentPose(source, moved));
+  return sameValue(kept, wanted) ? node.pose : rebaseLocalPose(adapter, shifted, into, compose, decompose);
 }
 
 /** Where an edit carries follower `id`, under the landed node `root`, in world: undefined where it leaves it in place. */

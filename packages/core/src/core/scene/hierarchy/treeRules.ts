@@ -5,7 +5,7 @@
  * cascade alike.
  */
 
-import { refuseNestedPageRun, refusePageRunOrigin, refuseTiltedPage } from '../layers/uprightPages';
+import { refusePageRunOrigin, refuseTiltedPage } from '../layers/uprightPages';
 
 export function validatePlacement<TLayer extends string>(
   reads: Pick<RuleReads<TLayer>, 'node' | 'layerIndex'>,
@@ -16,7 +16,6 @@ export function validatePlacement<TLayer extends string>(
   refusePageRunOrigin('add', spec.pageRun);
   refuseTiltedPage('add', id, spec.pose, spec);
   const parent = spec.parent ?? null;
-  refuseNestedPageRun('add', id, parent, spec.pageRun);
   return parentMisfit(reads, id, spec.layer, parent);
 }
 

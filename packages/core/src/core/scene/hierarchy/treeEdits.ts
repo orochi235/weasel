@@ -1,3 +1,4 @@
+import { freshIds } from './freshIds';
 /**
  * The scene's edits to its tree: adding and removing nodes, reparenting, and
  * reordering siblings. Each checks its arguments, then records one kit op.
@@ -14,7 +15,7 @@ import { statedFields } from '../nodeFields/statedFields';
 import { slotIndex } from './treeOrder';
 import { parentMisfit, validatePlacement } from './treeRules';
 import { isPageStructure } from '../nodeState/nodeGates';
-import { refuseNestedPageRun } from '../layers/uprightPages';
+import { refusePageMembership } from '../layers/pageMembership';
 import type { AddNodeSpec, Node, NodeId, RemoveOptions, Scene } from '../types';
 
 export interface TreeEditsEnv<TData, TLayer extends string, TPose> {
@@ -51,49 +52,19 @@ function staysPut(siblings: readonly NodeId[], id: NodeId, index: number | undef
 }
 
 
-/** `mint`, passing over any id `taken` already holds: a document and history reloaded into a new session keep the ids
- *  the last session minted, and a generator restarted with the session can mint them again. */
-export function freshIds(mint: () => NodeId, taken: (id: NodeId) => boolean): () => NodeId {
-  return () => {
-    // Only a stuck generator repeats itself; one that keeps giving new ids passes the finite taken set.
-    const seen = new Set<NodeId>();
-    for (let repeats = 0; repeats < 1000;) {
-      const id = mint();
-      if (!taken(id)) return id;
-      if (seen.has(id)) repeats++;
-      else seen.add(id);
-    }
-    throw new Error('scene: generateId keeps giving ids the scene already holds');
-  };
-}
-
 export function assignConstructionIds<TData, TLayer extends string, TPose>(
   specs: readonly AddNodeSpec<TData, TLayer, TPose>[],
   generate: () => NodeId,
 ): ConstructionSpec<TData, TLayer, TPose>[] {
-  const minted = new Set<NodeId>();
-  const mint = mintingAround(specs, freshIds(generate, (id) => minted.has(id)));
+  const reserved = new Set<NodeId>();
+  for (const spec of specs) if (spec.id !== undefined) reserved.add(spec.id);
+  const mint = freshIds(generate, (id) => reserved.has(id));
   return specs.map((spec) => {
     if (spec.id !== undefined) return spec as ConstructionSpec<TData, TLayer, TPose>;
     const id = mint();
-    minted.add(id);
+    reserved.add(id);
     return { ...spec, id };
   });
-}
-
-/** `generate`, passing over the ids `specs` state: a list built at once holds every id it names, so an id-less node
- *  early in it must not take one a node later in it states. Each stated id can turn away at most one minted id from a
- *  generator that keeps giving new ones, so that many tries settle it. */
-function mintingAround(specs: readonly { id?: NodeId | undefined }[], generate: () => NodeId): () => NodeId {
-  const stated = new Set<NodeId>();
-  for (const spec of specs) if (spec.id !== undefined) stated.add(spec.id);
-  if (stated.size === 0) return generate;
-  return () => {
-    let id = generate();
-    for (let tries = stated.size; tries > 0 && stated.has(id); tries--) id = generate();
-    if (stated.has(id)) throw new Error(`Scene: generateId keeps giving "${id}", an id a node in the same list states`);
-    return id;
-  };
 }
 
 /** What `kit:remove` carries for the nodes `ids`, read before any of them
@@ -135,26 +106,22 @@ function leftBehind(
   return [...left];
 }
 
-export function createTreeEdits<TData, TLayer extends string, TPose>(
-  env: TreeEditsEnv<TData, TLayer, TPose>,
-): TreeEdits<TData, TLayer, TPose> {
+/** Check that `spec` can be placed, and answer with the `kit:add` payload
+ *  that places it. Throws on an id collision, an unknown layer, a locked
+ *  one (unless `spec` is a page or the page run, which ignore layer locks),
+ *  a locked parent, a layer below the parent's, and page structure with a turned pose (`uprightPages`). */
+function createAddPayload<TData, TLayer extends string, TPose>(env: TreeEditsEnv<TData, TLayer, TPose>) {
   const { nodes, fnFields } = env;
-  const { requireNode, siblingsOf, removalClosure, stageNodeFunctions } = env.store;
+  const { requireNode, siblingsOf } = env.store;
   const { refuse, refuseLayer } = env.locks;
   const { requireLayerIndex, assertSubtreeLayer } = env.layers;
-  const { record, edit } = env.recorder;
-  const { noteArrival, noteDeparture, noteChange } = env.arrivals;
   const ruleReads = { node: (id: string) => nodes.get(id as NodeId), layerIndex: requireLayerIndex };
-
-  /** Check that `spec` can be placed, and answer with the `kit:add` payload
-   *  that places it. Throws on an id collision, an unknown layer, a locked
-   *  one (unless `spec` is a page or the page run, which ignore layer locks),
-   *  a locked parent, a layer below the parent's, and page structure with a turned pose (`uprightPages`). */
-  function addPayload(spec: AddNodeSpec<TData, TLayer, TPose>) {
+  return (spec: AddNodeSpec<TData, TLayer, TPose>) => {
     const id = spec.id ?? env.generateId();
     if (nodes.has(id)) throw new SceneMembershipError(`Scene: id collision on "${id}"`);
     const misfit = validatePlacement(ruleReads, id, spec);
-    if (!isPageStructure(spec)) refuseLayer(spec.layer, 'add to');
+    if (isPageStructure(spec)) refusePageMembership('add', nodes, id, spec.parent ?? null, spec);
+    else refuseLayer(spec.layer, 'add to');
     const parent = spec.parent ?? null;
     if (parent !== null) {
       const p = requireNode(parent);
@@ -177,7 +144,21 @@ export function createTreeEdits<TData, TLayer extends string, TPose>(
     if (ahead.length > 0) payload.dependedBy = ahead;
     // Assigned rather than spread into the literal: a spread after named fields is V8's slow clone.
     return Object.assign(payload, statedFields(spec), recordedFns(fnFields, spec as unknown as FnBearingNode));
-  }
+  };
+}
+
+export function createTreeEdits<TData, TLayer extends string, TPose>(
+  env: TreeEditsEnv<TData, TLayer, TPose>,
+): TreeEdits<TData, TLayer, TPose> {
+  const { nodes, fnFields } = env;
+  const { requireNode, siblingsOf, removalClosure, stageNodeFunctions } = env.store;
+  const { refuse } = env.locks;
+  const { requireLayerIndex, assertSubtreeLayer } = env.layers;
+  const { record, edit } = env.recorder;
+  const { noteArrival, noteDeparture, noteChange } = env.arrivals;
+  const ruleReads = { node: (id: string) => nodes.get(id as NodeId), layerIndex: requireLayerIndex };
+
+  const addPayload = createAddPayload(env);
 
   function removeMany(rootIds: readonly NodeId[], options?: RemoveOptions): void {
     if (rootIds.length === 0) return;
@@ -228,7 +209,7 @@ export function createTreeEdits<TData, TLayer extends string, TPose>(
     move(id, parent, index) {
       const node = requireNode(id);
       refuse(id, 'move');
-      refuseNestedPageRun('move', id, parent, node.pageRun);
+      if (node.parent !== parent && isPageStructure(node)) refusePageMembership('move', nodes, id, parent, node);
       if (parent !== null) {
         refuse(parent, 'move nodes into');
         switch (parentMisfit(ruleReads, id, node.layer, parent)) {

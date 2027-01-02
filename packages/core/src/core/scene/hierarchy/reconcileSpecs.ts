@@ -1,3 +1,4 @@
+import { pageIdOfNode } from '../layers/pageMembership';
 import { sameValue as same } from '../posing/sameValue';
 import { planSpecPlacement, prepareSpecPlacement } from './specPlacement';
 import { reconcileShape } from '../nodeFields/specShape';
@@ -30,6 +31,7 @@ export function reconcileSpecs<TData, TLayer extends string, TPose>(
 
   // Syncing to outside data reaches a node a lock guards, as a replay does.
   scene.untracked(() => scene.unlocked(() => {
+    clearChangingPageFields(scene, prevById, nextById);
     prepareSpecPlacement(scene, placement);
     for (const spec of next) {
       const id = spec.id!;
@@ -41,15 +43,13 @@ export function reconcileSpecs<TData, TLayer extends string, TPose>(
         continue;
       }
       reconcileShape(scene, node, before, spec);
-      const clearsRun = parent !== null && node.pageRun !== undefined && spec.pageRun === undefined;
-      if (clearsRun) scene.setPageRun(id, null);
       if (parent !== node.parent) scene.move(id, parent);
       if (!same(spec.dependsOn, before.dependsOn)) scene.setDependsOn(id, spec.dependsOn);
       if (!same(spec.data, before.data)) scene.update(id, { data: spec.data });
       if (!same(spec.units, before.units)) scene.setUnits(id, spec.units ?? null);
       if (spec.clip !== before.clip) scene.setClip(id, spec.clip ?? null);
       if (!same(spec.page, before.page)) scene.setPage(id, spec.page ?? null);
-      if (!clearsRun && !same(spec.pageRun, before.pageRun)) scene.setPageRun(id, spec.pageRun ?? null);
+      if (!same(spec.pageRun, before.pageRun)) scene.setPageRun(id, spec.pageRun ?? null);
       if (!same(spec.lod, before.lod)) scene.setLod(id, spec.lod ?? null);
       if (!same(spec.pose, before.pose)) scene.setPose(id, spec.pose);
       if ((spec.hidden === true) !== (before.hidden === true)) scene.setHidden(id, spec.hidden === true);
@@ -58,6 +58,27 @@ export function reconcileSpecs<TData, TLayer extends string, TPose>(
     removeDropped(scene, gone, next);
     reorderToSpecs(scene, prev, next);
   }));
+}
+
+function clearChangingPageFields<TData, TLayer extends string, TPose>(
+  scene: Scene<TData, TLayer, TPose>,
+  previous: ReadonlyMap<NodeId, AddNodeSpec<TData, TLayer, TPose>>,
+  next: ReadonlyMap<NodeId, AddNodeSpec<TData, TLayer, TPose>>,
+): void {
+  for (const [id, before] of previous) {
+    const live = scene.get(id);
+    if (live === undefined) continue;
+    const after = next.get(id);
+    if (live.pageRun !== undefined && after?.pageRun === undefined &&
+        (after === undefined || before.pageRun !== undefined || after.parent != null)) {
+      scene.setPageRun(id, null);
+    }
+    if (live.page !== undefined && (after === undefined || !same(before.page, after.page))) {
+      if (after?.page === undefined || pageIdOfNode(id, live.page) !== pageIdOfNode(id, after.page)) {
+        scene.setPage(id, null);
+      }
+    }
+  }
 }
 
 function removeDropped<TData, TLayer extends string, TPose>(

@@ -1,3 +1,4 @@
+import { pageMembershipFault } from '../layers/pageMembership';
 /**
  * What a replay does with an op whose node or layer is not where its entry left it.
  *
@@ -13,11 +14,11 @@
 import type { DependentsIndex } from '../derived/dependents';
 import type { RemoveSnapshot } from '../ops/kitOps';
 import { isPageStructure } from '../nodeState/nodeGates';
-import { tiltOf } from '../layers/uprightPages';
+import { pagePoseFault } from '../layers/uprightPages';
 import type { NodeLineage } from '../hierarchy/nodeLineage';
 import type { OpMemory } from './opMemory';
 import { subjectOf } from './opRoles';
-import { anotherLayer, anotherNode, createRemovalChecks, createTreeChecks, unknownNode, type Misfit, type TreeState } from '../hierarchy/treeChecks';
+import { anotherLayer, anotherNode, createRemovalChecks, createTreeChecks, unknownNode, type Misfit, type TreeChecks, type TreeState } from '../hierarchy/treeChecks';
 import type { NodeId } from '../types';
 
 /** A scene edit named a node the scene does not hold, or one it already does. */
@@ -35,30 +36,30 @@ export interface StaleReplay {
   skips(memory: OpMemory, forward: boolean, logSkip: (op: OpMemory) => void): boolean;
 }
 
-/** Why `node` would be tilted page structure once `kind` wrote `value` to it, or null when it would not. */
-function tiltsPage(
-  node: { readonly id: NodeId; readonly page?: unknown; readonly pageRun?: unknown; readonly pose: unknown }, kind: string, value: unknown,
+/** Why the resulting page pose would violate the page structure contract. */
+function pagePoseMisfit(
+  node: { readonly id: NodeId; readonly page?: unknown; readonly pageRun?: unknown; readonly pose: unknown }, kind?: string, value?: unknown,
 ): Misfit | null {
   const page = kind === 'kit:setPage' ? value : node.page;
   const pageRun = kind === 'kit:setPageRun' ? value : node.pageRun;
   const pose = kind === 'kit:setPose' ? value : node.pose;
-  const tilt = isPageStructure({ page, pageRun }) ? tiltOf(pose) : null;
-  return tilt === null ? null : { why: `"${node.id}" is page structure, which is upright; its pose cannot carry ${tilt}` };
+  const fault = isPageStructure({ page, pageRun }) ? pagePoseFault(pose) : null;
+  return fault === null ? null : { why: `"${node.id}" is page structure, which ${fault}` };
 }
 
-export function createStaleReplay<TData, TLayer extends string, TPose>(
-  state: TreeState<TData, TLayer, TPose>,
-  dependents: Pick<DependentsIndex, 'dependentsOf'>,
-  { lineage, layerLineage }: { lineage: Pick<NodeLineage, 'differs'>; layerLineage: Pick<NodeLineage, 'differs' | 'live'> },
-): StaleReplay {
-  let replaying: 'own' | 'peer' | null = null;
+function createNodeReplayChecks<TData, TLayer extends string, TPose>(
+  state: TreeState<TData, TLayer, TPose>, checks: TreeChecks<TLayer>, lineage: Pick<NodeLineage, 'differs'>,
+) {
   const { nodes } = state;
-  const checks = createTreeChecks(state, dependents);
-  const { heldNode, missingLayer, heldLayer, notUserLayer, misplaced } = checks;
+  const { heldNode, missingLayer, misplaced } = checks;
+  const pageMisfit = (id: NodeId, parent: NodeId | null, fields: Parameters<typeof pageMembershipFault>[3]): Misfit | null => {
+    const why = pageMembershipFault(nodes, id, parent, fields);
+    return why === null ? null : { why };
+  };
   const { cannotReturn, cannotTake } = createRemovalChecks(state, lineage, checks);
 
   /** Why an op that edits a node does not fit, or null when it does. */
-  function nodeEditMisfit({ kind, payload, on }: OpMemory, forward: boolean): Misfit | null {
+  function nodeEditMisfit({ kind, payload, on }: OpMemory, forward: boolean, fromPeer: boolean): Misfit | null {
     const { id } = payload as { id: NodeId };
     const node = nodes.get(id);
     if (node === undefined) return unknownNode(id);
@@ -67,20 +68,25 @@ export function createStaleReplay<TData, TLayer extends string, TPose>(
       case 'kit:move': {
         const { fromParent, toParent } = payload as { fromParent: NodeId | null; toParent: NodeId | null };
         const source = forward ? fromParent : toParent;
-        if ((replaying === 'peer' || fromParent === toParent) && node.parent !== source) {
+        if ((fromPeer || fromParent === toParent) && node.parent !== source) {
           const parent = source === null ? 'the root' : `"${source}"`;
           const why = fromParent === toParent
             ? `was reordered under ${parent} and is no longer there`
             : `is no longer under ${parent}`;
           return { why: `node "${id}" ${why}` };
         }
-        return misplaced(id, node.layer, forward ? toParent : fromParent);
+        const destination = forward ? toParent : fromParent;
+        return misplaced(id, node.layer, destination) ?? pageMisfit(id, destination, node);
       }
       case 'kit:setPose':
       case 'kit:setPage':
       case 'kit:setPageRun': {
         const { from, to } = payload as { from: unknown; to: unknown };
-        return tiltsPage(node, kind, forward ? to : from);
+        const value = forward ? to : from;
+        return pagePoseMisfit(node, kind, value) ?? (
+          kind === 'kit:setPage' ? pageMisfit(id, node.parent, { page: value })
+            : kind === 'kit:setPageRun' ? pageMisfit(id, node.parent, { pageRun: value }) : null
+        );
       }
       case 'kit:setLayer': {
         const { from, to } = payload as { from: TLayer; to: TLayer };
@@ -96,10 +102,20 @@ export function createStaleReplay<TData, TLayer extends string, TPose>(
   function membershipMisfit({ role, payload, on, taken }: OpMemory, forward: boolean): Misfit | null {
     if (role.does === 'remove') {
       const p = payload as RemoveSnapshot<TData, TLayer, TPose>;
-      return forward ? cannotTake(p, taken) : cannotReturn(p);
+      if (forward) return cannotTake(p, taken);
+      const blocked = cannotReturn(p);
+      if (blocked !== null) return blocked;
+      for (const returning of p.nodes) {
+        const misfit = pagePoseMisfit(returning) ?? pageMisfit(returning.id, returning.parent, returning);
+        if (misfit !== null) return misfit;
+      }
+      return null;
     }
-    const p = payload as { id: NodeId; parent: NodeId | null; layer: TLayer; dependedBy?: readonly NodeId[] };
-    if (forward) return heldNode(p.id) ?? missingLayer(p.layer) ?? misplaced(p.id, p.layer, p.parent);
+    const p = payload as { id: NodeId; parent: NodeId | null; layer: TLayer; pose: unknown; dependedBy?: readonly NodeId[]; page?: unknown; pageRun?: unknown };
+    if (forward) {
+      return heldNode(p.id) ?? missingLayer(p.layer) ?? misplaced(p.id, p.layer, p.parent)
+        ?? pagePoseMisfit(p) ?? pageMisfit(p.id, p.parent, p);
+    }
     const live = nodes.get(p.id);
     if (live === undefined) return unknownNode(p.id);
     if (lineage.differs(on, live)) return anotherNode(p.id);
@@ -107,6 +123,18 @@ export function createStaleReplay<TData, TLayer extends string, TPose>(
     return checks.strandsChild(p.id) ?? checks.strandsDependent(p.id, (d) => p.dependedBy?.includes(d) === true);
   }
 
+  return { nodeEditMisfit, membershipMisfit };
+}
+
+export function createStaleReplay<TData, TLayer extends string, TPose>(
+  state: TreeState<TData, TLayer, TPose>,
+  dependents: Pick<DependentsIndex, 'dependentsOf'>,
+  { lineage, layerLineage }: { lineage: Pick<NodeLineage, 'differs'>; layerLineage: Pick<NodeLineage, 'differs' | 'live'> },
+): StaleReplay {
+  let replaying: 'own' | 'peer' | null = null;
+  const checks = createTreeChecks(state, dependents);
+  const { missingLayer, heldLayer, notUserLayer } = checks;
+  const { nodeEditMisfit, membershipMisfit } = createNodeReplayChecks(state, checks, lineage);
   /** Why a layer op does not fit, or null when it does. */
   function layerMisfit({ kind, role, payload, on, taken }: OpMemory, forward: boolean): Misfit | null {
     const id = subjectOf(role, payload) as TLayer;
@@ -127,7 +155,7 @@ export function createStaleReplay<TData, TLayer extends string, TPose>(
   /** Why the op does not fit the scene as it stands, or null when it does. */
   function misfit(memory: OpMemory, forward: boolean): Misfit | null {
     const { role } = memory;
-    if (role.of === 'node') return role.does === 'edit' ? nodeEditMisfit(memory, forward) : membershipMisfit(memory, forward);
+    if (role.of === 'node') return role.does === 'edit' ? nodeEditMisfit(memory, forward, replaying === 'peer') : membershipMisfit(memory, forward);
     return role.of === 'layer' ? layerMisfit(memory, forward) : null;
   }
 

@@ -14,14 +14,14 @@ export interface RenderOrderState<TData, TLayer extends string, TPose> {
 }
 
 export interface RenderOrder<TData, TLayer extends string, TPose> {
-  ids(): NodeId[];
-  nodes(): Node<TData, TLayer, TPose>[];
+  ids(): readonly NodeId[];
+  nodes(): readonly Node<TData, TLayer, TPose>[];
   nodesOnLayer(layer: TLayer): readonly Node<TData, TLayer, TPose>[];
   /** Call on every structural edit; see the cache note below. */
   invalidate(): void;
 }
 
-const EMPTY_NODES: readonly never[] = [];
+const EMPTY_NODES: readonly never[] = Object.freeze([]);
 
 export function createRenderOrder<TData, TLayer extends string, TPose>(
   state: RenderOrderState<TData, TLayer, TPose>,
@@ -42,9 +42,9 @@ export function createRenderOrder<TData, TLayer extends string, TPose>(
    * the order moved.
    */
   let orderCache: {
-    ids?: NodeId[];
-    nodes?: Node<TData, TLayer, TPose>[];
-    byLayer?: Map<TLayer, Node<TData, TLayer, TPose>[]>;
+    ids?: readonly NodeId[];
+    nodes?: readonly Node<TData, TLayer, TPose>[];
+    byLayer?: Map<TLayer, readonly Node<TData, TLayer, TPose>[]>;
   } = {};
 
   function invalidate(): void {
@@ -54,23 +54,24 @@ export function createRenderOrder<TData, TLayer extends string, TPose>(
   return {
     ids() {
       const c = orderCache;
-      return (c.ids ??= walkIds(state));
+      return (c.ids ??= Object.freeze(walkIds(state)));
     },
     nodes() {
       const c = orderCache;
-      return (c.nodes ??= walkNodes(state));
+      return (c.nodes ??= Object.freeze(walkNodes(state)));
     },
     nodesOnLayer(layer) {
       const c = orderCache;
       let byLayer = c.byLayer;
       if (!byLayer) {
-        byLayer = new Map();
-        for (const node of (c.nodes ??= walkNodes(state))) {
-          let bucket = byLayer.get(node.layer);
-          if (!bucket) byLayer.set(node.layer, (bucket = []));
+        const buckets = new Map<TLayer, Node<TData, TLayer, TPose>[]>();
+        for (const node of (c.nodes ??= Object.freeze(walkNodes(state)))) {
+          let bucket = buckets.get(node.layer);
+          if (!bucket) buckets.set(node.layer, (bucket = []));
           bucket.push(node);
         }
-        c.byLayer = byLayer;
+        for (const bucket of buckets.values()) Object.freeze(bucket);
+        byLayer = c.byLayer = buckets;
       }
       return byLayer.get(layer) ?? EMPTY_NODES;
     },

@@ -9,7 +9,7 @@ import { stayingChildren } from '../scene/store/sceneMutators';
 import { slotIndex } from '../scene/hierarchy/treeOrder';
 import { parentMisfit, validatePlacement, type RuleReads } from '../scene/hierarchy/treeRules';
 import { asNodeId, type Node, type NodeId, type Scene } from '../scene/types';
-import { refuseNestedPageRun } from '../scene/layers/uprightPages';
+import { refusePageMembership } from '../scene/layers/pageMembership';
 import type { stagedLayouts } from './stagedLayouts';
 import type { WrittenNode } from './writtenBy';
 
@@ -196,6 +196,7 @@ export function stagedPlacing(
     layouts.change(parentId(parent));
     orders.set(parent, order);
   };
+  const pageMembership = { get: getNode, keys: () => getChildren(null).map(asNodeId) };
   type Insertable = Omit<RecordedNode, 'id' | 'parent'> & { id: string; parent?: string | null };
   function insert(node: Insertable, index?: number, _fnKeys?: unknown, destination?: string | null, prechecked = false): void {
     const parent = destination === undefined ? (node.parent ?? null) : destination;
@@ -205,6 +206,7 @@ export function stagedPlacing(
       if (parent !== null) guard(parent);
     }
     if (validatePlacement(reads, node.id, { ...node, parent })) throw new Error(`writtenBy: cannot insert "${node.id}" under "${parent}"`);
+    if (isPageStructure(node)) refusePageMembership('add', pageMembership, asNodeId(node.id), parentId(parent), node);
     layouts.move(asNodeId(node.id), null, parentId(parent));
     const order = getChildren(parent);
     order.splice(slotIndex(index ?? Infinity, order.length), 0, node.id);
@@ -217,7 +219,7 @@ export function stagedPlacing(
       const node = requireNode(id);
       guard(id);
       if (parent !== null) guard(parent);
-      refuseNestedPageRun('move', id, parent, node.pageRun);
+      if (node.parent !== parent && isPageStructure(node)) refusePageMembership('move', pageMembership, node.id, parentId(parent), node);
       const misfit = parentMisfit(reads, id, node.layer, parent);
       if (misfit) throw new Error(`writtenBy: cannot move "${id}" under "${parent}" (${misfit})`);
       if (parent === node.parent && getChildren(parent).at(-1) === id) return;

@@ -1,3 +1,5 @@
+import type { PageInfo } from '../../pages/pageNodes';
+import { pageIdOfNode } from '../layers/pageMembership';
 /**
  * A scene to and from its JSON snapshot: the walk that writes one, and the
  * two readers that turn one back into layer records and node specs.
@@ -14,7 +16,8 @@ import { foldable } from '../posing/rigidFoldable';
 import { withKitRegistry } from '../nodeFields/kitRegistry';
 import { assertSnapshotShape, SnapshotKeyError } from './snapshotShape';
 import { isPageStructure } from '../nodeState/nodeGates';
-import { nestedPageRun, tiltOf, uprightPose } from '../layers/uprightPages';
+import { pageSizeFault } from '../../pages/pages';
+import { nestedPageRun, sizedPagePose, tiltOf, uprightPose } from '../layers/uprightPages';
 import { detach } from '../store/owned';
 import { foundHiddenNamed } from '../pathEffects/derive';
 import { statedFields } from '../nodeFields/statedFields';
@@ -158,6 +161,7 @@ export function specsFromSerialized<TData, TLayer extends string, TPose>(
   json = upgradedSave(json, registry);
   const warned = new Set<NodeId>();
   const specs = currentSpecs(json, withKitRegistry(registry), opts);
+  repairSavedPageMembership(specs);
   for (const spec of specs) straightenSavedPage(spec, warned);
   if (json.version === 3) return specs;
   const composition = opts.composition ?? (RIGID_POSE_COMPOSITION as PoseComposition<TPose>);
@@ -169,11 +173,53 @@ export function specsFromSerialized<TData, TLayer extends string, TPose>(
   return localized;
 }
 
+function repairSavedPageMembership<TSpec extends { id?: NodeId; parent?: NodeId | null; page?: PageInfo; pageRun?: unknown }>(
+  specs: readonly TSpec[],
+): void {
+  let run: NodeId | undefined;
+  for (const spec of specs) {
+    if (spec.pageRun === undefined) continue;
+    if (run === undefined) run = spec.id!;
+    else {
+      console.warn(`[weasel] Scene: "${spec.id}" has a second page run, which is dropped`);
+      delete spec.pageRun;
+    }
+  }
+  if (run === undefined) return;
+  const claimed = new Map<string, TSpec>();
+  const conflicts = new Set<TSpec>();
+  for (const spec of specs) {
+    if (spec.parent !== run || spec.page === undefined) continue;
+    const key = pageIdOfNode(spec.id!, spec.page);
+    const other = claimed.get(key);
+    if (other === undefined || key === spec.id) {
+      if (other !== undefined) conflicts.add(other);
+      claimed.set(key, spec);
+    } else {
+      conflicts.add(spec);
+    }
+  }
+  for (const spec of conflicts) {
+    const id = spec.id!;
+    const other = claimed.get(id);
+    if (other !== undefined && other !== spec) conflicts.add(other);
+    claimed.set(id, spec);
+    const { id: key, ...metadata } = spec.page!;
+    spec.page = metadata;
+    console.warn(`[weasel] Scene: "${id}" has a duplicate page id "${key}", which is dropped`);
+  }
+}
+
 function straightenSavedPage<TPose>(
   spec: { id?: NodeId; pose: TPose; page?: unknown; pageRun?: unknown },
   warned: Set<NodeId>,
 ): void {
-  const tilt = isPageStructure(spec) ? tiltOf(spec.pose) : null;
+  if (!isPageStructure(spec)) return;
+  if (pageSizeFault(spec.pose) !== null) {
+    console.warn(`[weasel] Scene: "${spec.id}" has an invalid page size; each invalid dimension is set to zero`);
+    spec.pose = sizedPagePose(spec.pose);
+  }
+  const tilt = tiltOf(spec.pose);
   if (tilt === null) return;
   const id = spec.id!;
   if (!warned.has(id)) {

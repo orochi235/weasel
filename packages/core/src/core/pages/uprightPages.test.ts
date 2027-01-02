@@ -64,3 +64,29 @@ describe('a save with a turned page', () => {
     }
   });
 });
+
+it('preserves coordinates and data when a saved pose has private box coordinates and an inherited rotation', () => {
+  class SavedPose {
+    #box = { x: 4, y: 5, width: 100, height: 50 };
+    label = 'Cover';
+    get x() { return this.#box.x; }
+    get y() { return this.#box.y; }
+    get width() { return this.#box.width; }
+    get height() { return this.#box.height; }
+    get rotation() { return 0.5; }
+  }
+
+  const { scene } = pagedScene();
+  const json = scene.toJSON();
+  const pose = new SavedPose();
+  const nodes = json.nodes.map((node) => node.id === A ? { ...node, pose } : node);
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  try {
+    const loaded = loadScene({ ...json, nodes }, {});
+    expect(loaded.get(A)!.pose).toMatchObject({ x: 4, y: 5, width: 100, height: 50, label: 'Cover' });
+    expect((loaded.get(A)!.pose as RectPose).rotation).toBeUndefined();
+    expect(pose.rotation).toBe(0.5);
+  } finally {
+    warn.mockRestore();
+  }
+});

@@ -1,3 +1,4 @@
+import { writeRunPlaces } from './writeRunPlaces';
 /**
  * The edits that change a document's pages. A page is a node under the page
  * run, so an edit writes the page nodes, each at the place the run's layout
@@ -13,7 +14,7 @@ import type { Page, PlacedPage } from './pages';
 import { placeOnPages, PAGE_PLACES_WRITTEN_BY_EDIT } from './placeOnPages';
 import {
   addPageNode, createPageRun, pageIdsOf, pageInfo, pageNodeOf, pageIdOf, pagePoses, pageRunOf, pagesOf, placedPagesOf,
-  requireValidPageLayout, requireValidPages, runInfo, writeRunPlaces, type PagesDoc,
+  requireValidPageLayout, requireValidPages, runInfo, type PagesDoc,
 } from './pageNodes';
 import type { AnyScene } from 'core/scene/anyScene';
 

@@ -431,5 +431,5 @@ it.each([0, 200])('preserves authored inputs while placing derived nodes on a pa
   ) as Pose;
   expect([additive, fromSource, fallback, authored].map((id) => world(id!).x))
     .toEqual([origin + 25, origin + 20, origin + 35, origin + 40]);
-  expect([additive, fromSource, fallback, authored].map((id) => scene.get(id!)!.pose.x)).toEqual([5, 5, 35, 40]);
+  expect([additive, fromSource, fallback, authored].map((id) => scene.get(id!)!.pose.x)).toEqual([5, 5 - origin, 35, 40]);
 });

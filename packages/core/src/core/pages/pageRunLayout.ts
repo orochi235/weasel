@@ -5,6 +5,18 @@ import { pageRunGeometry } from './pages';
 /** Registry key for {@link pageRunLayout}'s strategy. */
 export const PAGE_RUN = 'core:pageRun';
 
+const fitPageRun: NonNullable<LayoutStrategy<RectPose>['fit']> = (container, children) => {
+  const pages = children.filter((c) => c.node?.page !== undefined);
+  const { placed, bounds } = pageRunGeometry(
+    pages.map((c) => ({ id: c.id, width: c.pose.width, height: c.pose.height })),
+    container.node?.pageRun ?? {},
+  );
+  const poses = new Map(placed.map((p, i) => [p.id, {
+    ...pages[i]!.pose, x: container.bounds.x + (p.x - bounds.x), y: container.bounds.y + (p.y - bounds.y),
+  }]));
+  return { poses, bounds: { ...container.bounds, width: bounds.width, height: bounds.height } };
+};
+
 /**
  * The page run's layout: its page children in child order, placed by
  * `layoutPages` inside the run's box, with the direction, gap and align
@@ -14,16 +26,8 @@ export const PAGE_RUN = 'core:pageRun';
  * that span pages); page order changes through the page edits.
  */
 export const PAGE_RUN_LAYOUT: LayoutStrategy<RectPose> = {
-  childPoses(container, children) {
-    const pages = children.filter((c) => c.node?.page !== undefined);
-    const { placed, bounds } = pageRunGeometry(
-      pages.map((c) => ({ id: c.id, width: c.pose.width, height: c.pose.height })),
-      container.node?.pageRun ?? {},
-    );
-    return new Map(placed.map((p, i) => [p.id, {
-      ...pages[i]!.pose, x: container.bounds.x + (p.x - bounds.x), y: container.bounds.y + (p.y - bounds.y),
-    }]));
-  },
+  childPoses: (container, children) => fitPageRun(container, children).poses,
+  fit: fitPageRun,
   getDropTargets: () => [],
   reflowPoses: () => new Map(),
   commitDrop: () => [],

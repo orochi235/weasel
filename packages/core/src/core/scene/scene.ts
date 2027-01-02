@@ -23,7 +23,8 @@ import { createSceneState } from './store/sceneState';
 import { systemLayerRecord } from './layers/layerStack';
 import { layerFromSerialized, specsFromSerialized, type SpecsFromSerializedOptions } from './saving/serialization';
 import { assertSnapshotShape } from './saving/snapshotShape';
-import { assignConstructionIds, freshIds } from './hierarchy/treeEdits';
+import { assignConstructionIds } from './hierarchy/treeEdits';
+import { freshIds } from './hierarchy/freshIds';
 import { foldable } from './posing/rigidFoldable';
 import { resolveLayoutFrame, runLayoutPass, sceneLayoutSource } from './layout/layoutPass';
 import type { PoseComposition } from './posing/composeFrame';
@@ -192,7 +193,7 @@ function buildScene<TData, TLayer extends string, TPose>(
   const { state, locks, reads } = doc;
   // The notifier calls its subscribers with no session acting; the sessions are made over it, so it reads them late.
   let outside = (fn: () => void): void => fn();
-  const notifier = createNotifier((fn) => outside(fn), () => sessions.forgetGone());
+  const notifier = createNotifier((fn) => locks.enforced(outside, fn), () => sessions.forgetGone());
   const mode = createEditMode();
   const sessions = sceneSessions(doc, notifier, doc.memory.lineage.differs);
   outside = sessions.outside;
