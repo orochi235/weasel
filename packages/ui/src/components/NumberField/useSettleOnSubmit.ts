@@ -26,7 +26,7 @@ export function useSettleOnSubmit(input: RefObject<HTMLInputElement | null>, set
       const submitter = (e as SubmitEvent).submitter as HTMLButtonElement | HTMLInputElement | null;
       if (form.noValidate || submitter?.formNoValidate || !el.willValidate || el.validity.valid) return;
       e.preventDefault();
-      e.stopImmediatePropagation();
+      e.stopPropagation();
       el.reportValidity();
     };
     let target: EventTarget | undefined;

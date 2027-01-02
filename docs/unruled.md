@@ -13115,3 +13115,6 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   with exact pins and still runs the constrained rigid solve when its system can be factored (geom.warp D30).
 - 2027-01-01 (the ruling's direction): warp refitting preserves a reversal longer than its tolerance.
   Simplification still allows a fitted run to double back along its curve (geom.warp D29).
+- 2027-01-01 (the ruling's direction): if a caller refuses the only value of a required number field during
+  submit settlement, block the submit unless validation is bypassed. Other fields on the same root still settle
+  (ui.components.NumberField.components D48).
