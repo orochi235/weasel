@@ -1,3 +1,5 @@
+import { getOwn } from './ownKeys.ts';
+import { expressionArms } from './expressionArms.ts';
 import { isDeepStrictEqual } from 'node:util';
 import type * as t from '@babel/types';
 import type { StoryViewport } from '../protocol/messages.ts';
@@ -8,7 +10,7 @@ import { mayBeStory } from './storyBrand.ts';
 import { forgeIsolateOf, type Isolate, isolateOf, tagsOf, viewportOf } from './storySpec.ts';
 
 /** The fields the index reads off a story, each where something sets it; `null` for one set to what nothing here can read. */
-export interface StoryFields {
+export type StoryFields = {
   name?: string | null;
   storyName?: string | null;
   /** `isolate` on the story itself, which wins over `forgeIsolate`. */
@@ -17,7 +19,7 @@ export interface StoryFields {
   forgeIsolate?: Isolate;
   viewport?: StoryViewport | null;
   tags?: string[] | null;
-}
+};
 
 /**
  * How an expression is read. A `story` is the exported value itself: it reads what it inherits, and of the values it
@@ -65,11 +67,8 @@ function valueFields(node: t.Node, scope: Scope, as: As, depth: number): StoryFi
     case 'NewExpression':
       return globalName(reach(node.callee, scope)) === 'Proxy' ? fieldsOf(node.arguments[0], scope, as, depth + 1) : undefined;
     case 'ConditionalExpression':
-      return either(node.consequent, node.alternate);
     case 'LogicalExpression':
-      // `&&` hands back its left side only when it is falsy, which copies nothing.
-      if (node.operator !== '&&') return either(node.left, node.right);
-      return as === 'story' ? fieldsOf(node.right, scope, as, depth + 1) : either({ type: 'NullLiteral' } as t.NullLiteral, node.right);
+      return either(...expressionArms(node, scope));
     default:
       return isLiteralValue(node, scope.bindings) ? {} : undefined;
   }
@@ -107,25 +106,30 @@ function fieldAt(key: string | undefined, value: t.Node, { bindings, wrappers }:
   }
 }
 
+const field = (fields: StoryFields | undefined, key: keyof StoryFields) => fields && getOwn(fields, key);
+
 /**
  * What each of `values`, only one of which a run hands back, sets alike. A field they set differently reads as set to
- * what nothing can read, which refuses an `isolate`. One that cannot be read at all is left out.
+ * what nothing can read, which refuses an `isolate`. An unreadable candidate disagrees with each field another candidate sets.
  */
 function agreed(values: readonly Returned[], as: As, depth: number): StoryFields | undefined {
   const counted = as === 'data' ? values : values.filter(({ node, scope }) => isCandidate(node, scope));
-  const read = counted.flatMap(({ node, scope }) => fieldsOf(node, scope, as, depth + 1) ?? []);
-  const [first, ...rest] = read;
-  if (!first || rest.length === 0) return first;
-  const differ = (key: keyof StoryFields, unset: unknown = null): boolean =>
-    rest.some((other) => !isDeepStrictEqual(other[key] ?? unset, first[key] ?? unset));
+  const read = counted.map(({ node, scope }) => fieldsOf(node, scope, as, depth + 1));
+  const first = read.find((fields) => fields !== undefined);
+  if (!first || read.length === 1) return first;
+  const differ = (key: keyof StoryFields, unset: unknown = null): boolean => {
+    const known = field(read.find((fields) => field(fields, key) !== undefined), key);
+    return known !== undefined && read.some((other) => !other || !isDeepStrictEqual(field(other, key) ?? unset, known ?? unset));
+  };
+  const computed: Isolate = read.includes(undefined) ? { computed: true, uncertain: true } : { computed: true };
   return {
     ...first,
     ...(differ('name') ? { name: null } : {}),
     ...(differ('storyName') ? { storyName: null } : {}),
     ...(differ('viewport') ? { viewport: null } : {}),
     ...(differ('tags') ? { tags: null } : {}),
-    ...(differ('isolate', {}) ? { isolate: { computed: true } } : {}),
-    ...(differ('forgeIsolate', {}) ? { forgeIsolate: { computed: true } } : {}),
+    ...(differ('isolate', {}) ? { isolate: computed } : {}),
+    ...(differ('forgeIsolate', {}) ? { forgeIsolate: computed } : {}),
   };
 }
 

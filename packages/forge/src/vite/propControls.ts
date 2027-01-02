@@ -66,7 +66,7 @@ export function storyExports(
     try {
       const live = reader.api(file, fallback);
       const docs = typedoc?.docs() ?? null;
-      const read = live && docs ? withTypedoc(live, docs, (text) => reader.typeRefs(text, live.types)) : live;
+      const read = live && docs ? withTypedoc(live, docs) : live;
       const table = read && {
         props: read.props,
         inherited: read.inherited,
@@ -126,6 +126,7 @@ export function propControls(
   /** Built on the first story module served, so the TypeScript program costs nothing until a story is opened. */
   let reader: Promise<PropReader | null> | null = null;
   let serving = false;
+  let watchOutside: ((paths: readonly string[]) => void) | undefined;
   /** The story modules served with an API reading, and when the TypeDoc JSON each was read with was written. */
   const served = new Map<string, number | undefined>();
   /** Each open server's stop for its TypeDoc poll, oldest first, as a restart opens the new before closing the old. */
@@ -144,9 +145,24 @@ export function propControls(
       }
     },
     configureServer(server) {
-      if (!typedoc) return;
-      stops.push(reloadOnTypedoc(server, typedoc.file, served));
-      server.watcher.on('unlink', (path) => served.delete(posixResolve(path)));
+      const watch = (paths: readonly string[]) => server.watcher.add([...paths]);
+      watchOutside = watch;
+      const changed = (path: string) => {
+        if (/\.[cm]?[jt]sx?$/.test(path)) void reader?.then((props) => props?.filesChanged());
+      };
+      const unlink = (path: string) => {
+        changed(path);
+        served.delete(posixResolve(path));
+      };
+      const stopPoll = typedoc && reloadOnTypedoc(server, typedoc.file, served);
+      server.watcher.on('add', changed);
+      server.watcher.on('unlink', unlink);
+      stops.push(() => {
+        stopPoll?.();
+        if (watchOutside === watch) watchOutside = undefined;
+        server.watcher.off('add', changed);
+        server.watcher.off('unlink', unlink);
+      });
     },
     closeServer() {
       stops.shift()?.();
@@ -154,7 +170,7 @@ export function propControls(
     async transform(code, id) {
       if (!stories().includes(id)) return undefined;
       if (!reader) {
-        const building: Promise<PropReader | null> = createPropReader(root, stories, options).catch((err: unknown) => {
+        const building: Promise<PropReader | null> = createPropReader(root, stories, options, undefined, watchOutside).catch((err: unknown) => {
           // Dropped, so the story after a fix to what broke it (often tsconfig.json) builds the reader again.
           if (reader === building) reader = null;
           this.warn(`prop controls and the API table are off for this story: the TypeScript reader failed: ${messageOf(err)}`);

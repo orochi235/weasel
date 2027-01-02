@@ -56,8 +56,8 @@ export async function foreignStories(
   const answers = new Map<string, Promise<Answer>>();
 
   /** Whether the binding `at` exports as `name` is a story, or, `called`, returns one. */
-  const exported = async (at: string, name: string, called: boolean, depth: number): Promise<Answer> => {
-    const key = await trace.declaring(at, name);
+  const exported = async (at: string, name: string, called: boolean, depth: number, members?: readonly string[]): Promise<Answer> => {
+    const key = await trace.declaring(at, name, members);
     if (!key) return undefined;
     const kind = await kindOf(key);
     if (kind) return called ? { brand: BRANDS[kind], wraps: kind } : { brand: BRANDS.none };
@@ -90,10 +90,9 @@ export async function foreignStories(
       const exp = mod?.exports.get(name);
       const [root = '', member] = kind === 'reexports' ? [name] : name.split('.');
       const from = kind === 'reexports' ? (exp?.kind === 'from' ? exp : undefined) : mod?.imports.get(root);
-      // A member is an export of its own only of a namespace import, and a namespace is no story itself.
-      if (!from || (from.imported === '*') !== (member !== undefined)) return undefined;
+      if (!from || (from.imported === '*' && member === undefined)) return undefined;
       const target = await trace.target(from.spec, at);
-      return target ? exported(target, member ?? from.imported, kind === 'calls', depth) : undefined;
+      return target ? exported(target, from.imported === '*' ? member! : from.imported, kind === 'calls', depth, member !== undefined && from.imported !== '*' ? [member] : undefined) : undefined;
     };
 
   let program: ReturnType<typeof parseFile>;

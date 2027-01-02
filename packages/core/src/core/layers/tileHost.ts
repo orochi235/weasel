@@ -9,7 +9,7 @@ import type { View } from 'core/viewport/view';
 import type { LayerDims } from './dims';
 import { tileCommandsFor } from './tileQuads';
 import { createTileBakes, GUTTER, type TileBaker, type TileBakes } from './tileSplit';
-import { DEFAULT_TILE_BUDGET, DEFAULT_TILE_PX, defaultTileFadeMs, type TileBudgetOptions, type TileDamage, type TileOptions } from './tiles';
+import { DEFAULT_TILE_BUDGET, DEFAULT_TILE_PX, SCENE_TILE_DAMAGE, defaultTileFadeMs, type TileBudgetOptions, type TileDamage, type TileOptions } from './tiles';
 
 /** What a frame of a host's tiled layers came to. */
 export interface TileHostStats {
@@ -99,11 +99,11 @@ function refreshTileLayer(
   kept: LayerTiles | undefined, take: () => LayerTiles, opts: TileOptions, deps: readonly unknown[] | undefined,
   dims: LayerDims, drain: (feed: TileDamage) => void,
 ): LayerTiles {
-  const priorSource = kept?.live.opts.damage;
+  const prior = kept?.live.opts;
   const layer = take();
   const depsMoved = layer === kept && (deps === undefined || layer.deps === undefined
     ? deps !== layer.deps : !sameList(layer.deps, deps, Object.is));
-  const sourceMoved = layer === kept && priorSource !== opts.damage;
+  const sourceMoved = layer === kept && (prior?.damage !== opts.damage || prior?.[SCENE_TILE_DAMAGE] !== opts[SCENE_TILE_DAMAGE]);
   const modeMoved = layer.bakeDims.inPlane !== dims.inPlane || layer.bakeDims.dpr !== dims.dpr;
   layer.bakeDims = {
     dpr: dims.dpr,
@@ -115,6 +115,8 @@ function refreshTileLayer(
     if (layer.fallback === 'blocked') layer.fallback = 'retry';
   }
   if (opts.damage) drain(opts.damage);
+  const sceneDamage = opts[SCENE_TILE_DAMAGE];
+  if (sceneDamage) drain(sceneDamage);
   return layer;
 }
 
@@ -269,7 +271,7 @@ export function createTileHost(
     const reach = feed.reachPx?.bind(feed);
     for (const kept of [layers, replaced]) {
       for (const layer of kept.values()) {
-        if (layer.live.opts.damage !== feed) continue;
+        if (layer.live.opts.damage !== feed && layer.live.opts[SCENE_TILE_DAMAGE] !== feed) continue;
         takeDamage(layer, hit, reach);
         if (layer.fallback === 'blocked') layer.fallback = 'retry';
       }

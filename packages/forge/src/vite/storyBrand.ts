@@ -1,3 +1,4 @@
+import { expressionArms } from './expressionArms.ts';
 import type * as t from '@babel/types';
 import { isLiteralValue } from './ast.ts';
 import { globalName, isFn, type Method, returnedBy, rootOf, type Scope, wrapperNamed } from './nativeExports.ts';
@@ -94,10 +95,8 @@ function valueBrand(node: t.Node, scope: Scope, depth: number): Brand {
       return constructor === 'Proxy' && node.arguments[0] ? read(node.arguments[0]) : BRANDS.none;
     }
     case 'ConditionalExpression':
-      return either(read(node.consequent), read(node.alternate));
     case 'LogicalExpression':
-      // `&&` hands back its left side only when it is falsy, which nothing branded is.
-      return either(node.operator === '&&' ? BRANDS.none : read(node.left), read(node.right));
+      return expressionArms(node, scope).map(read).reduce(either);
     default:
       return isLiteralValue(node, scope.bindings) ? BRANDS.none : BRANDS.unknown;
   }

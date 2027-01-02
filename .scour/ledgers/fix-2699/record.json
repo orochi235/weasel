@@ -1,0 +1,510 @@
+{
+ "run": 2699,
+ "areas": [
+  {
+   "area": "core.canvas.SceneCanvas.sceneHooks",
+   "ledgerCommit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "804f108d241ebd2cc17229e5b9c0f1951e6af02c",
+     "defects": [
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/useSceneCanvasLayers.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas.tsx",
+        "packages/core/src/canvas/SceneCanvas/useChromeAffordances.ts",
+        "packages/editing/src/chrome/selectionChrome.ts",
+        "packages/core/src/canvas/SceneCanvas/useSceneGestureDispatcher.ts",
+        "packages/core/src/canvas/SceneCanvas/useSelectionOverlayLayer.ts",
+        "packages/core/src/canvas/SceneCanvas/useSurfaceViewInputs.ts",
+        "packages/core/src/canvas/useViewPicking.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/useSceneCanvasLayers.ts",
+        "packages/core/src/canvas/SceneCanvas/SceneCanvasInput.tsx"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/CanvasView.tsx",
+        "packages/core/src/canvas/viewRegistry.tsx"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas.tsx"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/SceneCanvasInput.tsx"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/SceneCanvasInput.tsx",
+        "packages/core/src/canvas/deps/colorAt.ts",
+        "packages/core/src/canvas/layerSample.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/useViewOwnDeps.ts",
+        "packages/core/src/canvas/deps/colorAt.ts",
+        "packages/core/src/canvas/CanvasView.tsx"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/SceneCanvasInput.tsx",
+        "packages/core/src/canvas/useHitObserver.ts",
+        "packages/routing/src/interactions/dispatcher/channels/pointer.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/useScenePickers.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/useScenePickers.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/presetBuild.ts",
+        "packages/core/src/canvas/selectRange.ts",
+        "packages/editing/src/tools/select/usePickerSelectTool.ts",
+        "packages/editing/src/tools/select/selectPick.ts",
+        "packages/editing/src/tools/select/selectDeep.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas.tsx",
+        "packages/core/src/canvas/SceneCanvas/useScenePickers.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas.tsx"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/paths/pathEditState.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/usePointPick.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/props.ts",
+        "packages/core/src/canvas/sceneSlotWiring.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/workerProps.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Custom overlay stacking (scour) — fixed `77fc998e1d`, with a type correction in `983c733e20`.",
+       "sha": "02cafa2cc8"
+      },
+      {
+       "id": "D23",
+       "verdict": "question",
+       "line": "[D23] Outline-only resize hit regions (scour) — question. The resolved overlay policy still needs to reach the surface, inset, and slop-debug affordances together.",
+       "sha": null
+      },
+      {
+       "id": "D14",
+       "verdict": "question",
+       "line": "[D14] Suppressed resize hit regions (scour) — question. The shared affordance policy must also carry live suppression through resize, rotation, and multi-selection.",
+       "sha": null
+      },
+      {
+       "id": "D17",
+       "verdict": "question",
+       "line": "[D17] Stationary hover after inset camera movement (scour) — question. Repicking after each painted frame needs a cost measurement, which the fleet connection blocked.",
+       "sha": null
+      },
+      {
+       "id": "D29",
+       "verdict": "question",
+       "line": "[D29] Stationary hover during override animation (scour) — question. This shares the frame-driven hover fix and its measurement blocker.",
+       "sha": null
+      },
+      {
+       "id": "D19",
+       "verdict": "not a defect",
+       "line": "[D19] Eyedropper image filtering (scour) — not a defect (no longer applies). The input wiring now forwards `imageMinification` to the sampler.",
+       "sha": null
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Eyedropper layer-group compositing (scour) — fixed `a1b3bc20c3`.",
+       "sha": "db5caa7569"
+      },
+      {
+       "id": "D25",
+       "verdict": "not a defect",
+       "line": "[D25] Eyedropper uses the surface camera in an inset (scour) — not a defect (no longer applies). The routed view now supplies its own sampler with its camera, dimensions, and drawn layers.",
+       "sha": null
+      },
+      {
+       "id": "D22",
+       "verdict": "not a defect",
+       "line": "[D22] Click observers use the surface picker in an inset (scour) — not a defect (no longer applies). Click and double-click observers both receive the routed view ID and use it for picking.",
+       "sha": null
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Range includes nodes hidden by LOD (scour) — fixed `19e3997cca`.",
+       "sha": "081afda2a4"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Ineligible range endpoints (scour) — fixed `a82d2594a5`.",
+       "sha": "b577eaf03a"
+      },
+      {
+       "id": "D12",
+       "verdict": "not a defect",
+       "line": "[D12] Range uses the surface camera and layer gate (scour) — not a defect (no longer applies). The select tool and range dep now carry the routed view ID through to the range picker.",
+       "sha": null
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Empty scene slot still claims clicks (scour) — fixed `5ed9c6e8ea`, with a memoization correction in `facdd03a7b`.",
+       "sha": "308578767d"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Undefined worker tile entry crashes page setup (scour) — fixed `b03c0c7e46`.",
+       "sha": "d25ed41d83"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Close leaves a pending path-edit open (scour) — fixed `4c54944880`.",
+       "sha": "fc1bfa21bc"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Custom picker hits fully faded nodes (scour) — fixed `6df9792e58`.",
+       "sha": "cf9e208632"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Scene-slot alpha is overwritten (scour) — fixed `2605f5c3b1`.",
+       "sha": "12a69a15b3"
+      },
+      {
+       "id": "D21",
+       "verdict": "question",
+       "line": "[D21] Worker slot accepts page-only cache settings (scour) — question. Rejecting cache and the other unsupported fields narrows the published worker slot type.",
+       "sha": null
+      }
+     ],
+     "commits": 22,
+     "branch": "scour2699-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 33,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3469,
+       "total": 3469
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.5846210217391303,
+     "minutes": 19.73109855072464
+    }
+   ]
+  },
+  {
+   "area": "core.canvas.sceneView",
+   "ledgerCommit": "af477767f687cfb826b8edd4558ec4706fd60cae",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "804f108d241ebd2cc17229e5b9c0f1951e6af02c",
+     "defects": [
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/sceneView/SceneViewCanvas.tsx"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/sceneView/SceneViewCanvas.tsx",
+        "packages/core/src/canvas/sceneView/sceneViewRender.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/frame/useRedrawOn.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/sceneView/SceneViewCanvas.tsx"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/sceneView/SceneViewCanvas.tsx",
+        "packages/core/src/canvas/SceneCanvas/useSceneSlotLayers.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/sceneSlot/buildSceneLayer.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/sceneSlot/buildSceneLayer.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/sceneSlot/buildSceneLayer.ts",
+        "packages/core/src/canvas/sceneSlot/sceneSlotWiring.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/sceneView/proposedBoxes.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/canvas/sceneView/proposedBoxes.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/canvas/sceneView/sceneLayerPaint.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/sceneView/sceneLayerStamps.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/sceneView/sceneViewTiles.test.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/sceneView/tileHosts.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Parent layout effect misses the first preview redraw (scour) — fixed `136e0590f3`.",
+       "sha": "832134b93f"
+      },
+      {
+       "id": "D20",
+       "verdict": "question",
+       "line": "[D20] Tiled and live walks disagree on ancestor visibility (scour) — question. The page and worker tile paths still need a shared visibility projection with a stable bake key.",
+       "sha": null
+      },
+      {
+       "id": "D18",
+       "verdict": "question",
+       "line": "[D18] Changed redraw sources leave stale tile alpha (scour) — question. Moving alpha tracking to bake time needs a large-scene edit benchmark, which the fleet connection blocked.",
+       "sha": null
+      },
+      {
+       "id": "D25",
+       "verdict": "question",
+       "line": "[D25] Scene edits leave stale tile alpha (scour) — question. This shares the bake-time alpha tracking fix and its benchmark blocker.",
+       "sha": null
+      },
+      {
+       "id": "D28",
+       "verdict": "question",
+       "line": "[D28] A newly baked node misses its alpha baseline (scour) — question. The baseline needs to be captured on the shared bake-time path so the first dimmed bake can be invalidated later.",
+       "sha": null
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Custom damage blocks painter replacement (scour) — fixed `a4ca2f7c60`. Scene damage now supplements custom damage, and the ruling is recorded in `docs/unruled.md`. An edit can rebake every visible tile when a custom painter has no paint bounds.",
+       "sha": "ce3ad39be5"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Custom damage blocks alpha invalidation (scour) — fixed `a4ca2f7c60`. The same additional scene damage can rebake every visible tile when a custom painter has no paint bounds.",
+       "sha": "ce3ad39be5"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Drawn quantization invalidates tiles every frame (scour) — fixed `334068725e`.",
+       "sha": "8601084db3"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] No-rung proposal paint is missing from tile damage (scour) — fixed `8a83ef3282`. Measuring the no-rung representation adds one painter call per proposed node with named rungs.",
+       "sha": "57a0c6b8cd"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Proposal damage uses the wrong device density (scour) — fixed `20cccc25e4`.",
+       "sha": "17fd129157"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Live layer gate leaves picking stale (scour) — fixed `0ed310cdf8`. Picking now evaluates live visibility when it checks a carrier.",
+       "sha": "40c5d4d9ba"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Deleted layer revisions accumulate (scour) — fixed `927a478f97`.",
+       "sha": "5475ed14a9"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Tiled fixture rejects painter replacements (scour) — fixed `9eb24878d6`.",
+       "sha": "7e7d5748e2"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Tiles retain replaced stroke markers (scour) — fixed `85da22bf0f`.",
+       "sha": "a73f283334"
+      }
+     ],
+     "commits": 22,
+     "branch": "scour2699-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 33,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3469,
+       "total": 3469
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.4497084782608695,
+     "minutes": 15.177768115942028
+    }
+   ]
+  }
+ ],
+ "commit": "804f108d241ebd2cc17229e5b9c0f1951e6af02c",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-02T00:24:32.298Z"
+}

@@ -7,7 +7,7 @@
  * namespace is read in terms of the other.
  */
 import { getOwn } from '@weasel-js/registry';
-import { paintedLayers, type RenderLayer } from 'core/layers/render';
+import { isLayerPainted, paintedLayers, type RenderLayer } from 'core/layers/render';
 
 const SCENE_LAYER = 'scene:';
 
@@ -65,9 +65,8 @@ export function gateSnapshot(gate: (layerId: string) => boolean): (layerId: stri
 
 /**
  * The root's gate answering "does this scene layer reach the screen", rebuilt
- * only when the surface's stack or its settings change — it is asked once per
- * pick candidate. A view with a `layers` selector, which may read state of its
- * own, cannot be keyed this way: its gate reads what it draws.
+ * only when the surface's stack or its settings change. Each call reads live
+ * visibility and any layer selector afresh.
  *
  * A scene layer is painted when the render layer carrying it is: its own
  * `scene:<id>`, or the bundled `scene` layer an adapter without layers gets.
@@ -82,11 +81,15 @@ export function createSceneLayerGate(): (
   return (surface, view) => {
     const inputs = [surface, view.layers, view.layerVisibility, view.layerOrder];
     if (last && last.inputs.every((v, i) => v === inputs[i])) return last.gate;
-    const byId = new Set(surface.map((layer) => layer.id));
-    const drawn = new Set(viewPaintedLayers(surface, view).map((layer) => layer.id));
+    const byId = new Map(surface.map((layer) => [layer.id, layer]));
+    const ordered = view.layerOrder ? new Set(view.layerOrder) : null;
+    const visibility = view.layerVisibility ?? {};
+    const hasCarrier = (id: string) => byId.has(id);
     const gate = (layerId: string): boolean => {
-      const carrier = sceneCarrierId((id) => byId.has(id), layerId);
-      return carrier === undefined || drawn.has(carrier);
+      const carrier = sceneCarrierId(hasCarrier, layerId);
+      if (carrier === undefined) return true;
+      if (view.layers) return viewPaintedLayers(surface, view).some((layer) => layer.id === carrier);
+      return (!ordered || ordered.has(carrier)) && isLayerPainted(byId.get(carrier)!, visibility, undefined);
     };
     last = { inputs, gate };
     return gate;

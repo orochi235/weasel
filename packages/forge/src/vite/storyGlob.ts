@@ -6,8 +6,11 @@ import { posixRelative } from './posixPath.ts';
  * with a leading `./`, as Storybook's are; `matchesGlob` matches nothing against one.
  */
 export function storyGlobOf(path: string, stories: readonly string[]): string | undefined {
-  return stories.find((pattern) => matchesGlob(path, pattern.replace(/^\.\//, '')));
+  return stories.find((pattern) => matchesGlob(path, nodeGlob(pattern).replace(/^\.\//, '')));
 }
+
+/** Node's glob APIs use bracket quoting for wildcard characters. */
+export const nodeGlob = (pattern: string): string => pattern.replace(/\\([*?\[\]])/g, '[$1]');
 
 /** Whether `file`, an absolute path, is a story file: one the `stories` globs name, relative to `root`, outside `node_modules`. */
 export function isStoryFile(root: string, file: string, stories: readonly string[]): boolean {
@@ -21,6 +24,9 @@ export function globDirectory(pattern: string): string {
   const magic = segments.findIndex((segment) => /^!|(^|[^\\])[*?[{(]/.test(segment));
   return magic === -1 ? dirname(pattern) : segments.slice(0, magic).join('/');
 }
+
+/** The filesystem directory denoted by a glob's directory text. */
+export const unescapeGlobDirectory = (directory: string): string => directory.replace(/\\([*?\[\]{}()!,+@\\])/g, '$1');
 
 /** The directory every match of `pattern` lies under, as `globDirectory` reads it, without a leading `./`. */
 export function globBase(pattern: string): string {
