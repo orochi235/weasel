@@ -2,13 +2,18 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { boundsOfPath, linePath, type Path } from '@weasel-js/geom';
 import type { DrawCommand, GroupDrawCommand } from '@weasel-js/renderer';
 import { createScene } from 'core/scene/scene';
-import { asNodeId, type Node, type RectPose } from 'core/scene/types';
+import { asNodeId, type NodeId, type Node, type RectPose } from 'core/scene/types';
 import { buildSceneLayer } from '../sceneSlot/buildSceneLayer';
 import { defaultDrawOne } from '../nodeDraw/defaultDrawOne';
 import { registerNodeShape, type NodeShapeEntry } from '../shapeTrait/NodeShape';
 import { sceneToAdapter } from '../sceneAdapter/sceneAdapter';
 import { ghostCommands, sceneGhostCtx, type GhostNode } from './ghostTree';
 import { createLodState, type LodPicksByView } from '../lod/lodState';
+import { OUTPUT_GRID_KEY } from 'core/scene/poseWrites/outputGrid';
+import { RIGID_POSE_COMPOSITION } from 'core/scene/posing/composePose';
+import { scenePaintPathOf } from '../nodeDraw/derivedPath';
+import { scenePickSource } from '../picking/scenePickSource';
+import { ghostPathReader } from './ghostPaths';
 import { wireSceneSlotToScene } from '../sceneSlot/sceneSlotWiring';
 
 type N = Node<null, 'back' | 'front', RectPose>;
@@ -71,9 +76,12 @@ describe('ghostCommands', () => {
       if (node.id === edge) path = ctx?.derivedPath;
       return [];
     } }, scene);
-    const roots = [{ node: scene.get(a)!, pose: { ...box(10), x: -10 }, children: [] }];
-    if (which !== 'one') roots.push({ node: scene.get(b)!, pose: { ...box(10), x: 60 }, children: [] });
-    roots.push({ node: scene.get(edge)!, pose: box(10), children: [] });
+    const ghost = (id: NodeId, pose: RectPose) => ({
+      node: scene.get(id)!, pose, localPose: pose, dependencyChildren: [], children: [],
+    });
+    const roots = [ghost(a, { ...box(10), x: -10 })];
+    if (which !== 'one') roots.push(ghost(b, { ...box(10), x: 60 }));
+    roots.push(ghost(edge, box(10)));
     if (which === 'removed') { scene.remove(edge); scene.remove(a); scene.remove(b); }
     ghostCommands(roots, slot, sceneGhostCtx(scene, slot, { data: null, view: VIEW, dpr: 1 }, () => []));
     expect(path && boundsOfPath(path)).toMatchObject({ x: -10, width: which === 'one' ? 30 : 70 });
@@ -178,4 +186,75 @@ describe('a ghost of a group whose kind declares a ladder', () => {
     expect(keys[1]).toBe(keys[0]);
     expect(state.size()).toBe(before);
   });
+});
+
+it('reads a ghost through a scene-only derived dependency and snaps dependency poses to the output grid', () => {
+  const scene = createScene<{ snap?: true }, 'back', RectPose>({
+    systemLayers: [{ id: 'back' }],
+    doc: { [OUTPUT_GRID_KEY]: { pitch: 1, origin: { x: 0, y: 0 } } },
+    quantize: {
+      drawn: ({ pose, data }, grid) => data.snap ? { ...pose, x: Math.round(pose.x / grid.pitch) * grid.pitch } : pose,
+    },
+  });
+  const mark = scene.add({ kind: 'mark', layer: 'back', pose: { ...box(10), x: 10.4 }, data: { snap: true } });
+  const through = scene.add({
+    kind: 'mark', layer: 'back', pose: box(10), data: {}, dependsOn: [mark],
+    derivePath: (_node, [dep]) => dep ? linePath(dep.pose, { x: 50, y: 0 }) : null,
+  });
+  const edge = scene.add({
+    kind: 'mark', layer: 'back', pose: box(10), data: {}, dependsOn: [through],
+    derivePath: (_node, [dep]) => dep?.path ?? null,
+  });
+  const slot = wireSceneSlotToScene({ drawOne: () => [] }, scene);
+  const ghost = (id: NodeId, pose: RectPose) => ({
+    node: scene.get(id)!, pose, localPose: pose, dependencyChildren: [], children: [],
+  });
+  const wire = ghost(edge, box(10));
+  const endpointX = (path: Path | null | undefined) => path && boundsOfPath(path).x;
+  const committed = () => slot.derivedPathOf!(wire.node, wire.pose);
+  expect(endpointX(committed())).toBe(10);
+  expect(endpointX(scenePickSource(scene).derivedPathOf!(wire.node))).toBe(10);
+  expect(endpointX(ghostPathReader(scene, slot, [wire])(wire.node, wire.pose))).toBe(10);
+  const moved = ghost(mark, { ...box(10), x: 14.4 });
+  const read = ghostPathReader(scene, slot, [wire, moved]);
+  expect(endpointX(read(wire.node, wire.pose))).toBe(14);
+  scene.doc.set(OUTPUT_GRID_KEY, { pitch: 3, origin: { x: 0, y: 0 } });
+  expect(endpointX(committed())).toBe(9);
+  expect(endpointX(read(wire.node, wire.pose))).toBe(15);
+});
+
+it('keeps dependency children outside a ghost paint walk', () => {
+  const scene = createScene<null, 'back', RectPose>({ systemLayers: [{ id: 'back' }] });
+  const group = scene.add({
+    kind: 'group', layer: 'back', pose: box(10), data: null, dependsOn: 'children',
+    derivePath: (_node, [first, second]) => first && second ? linePath(first.pose, second.pose) : null,
+  });
+  const addOperand = (x: number) => scene.add({
+    kind: 'mark', layer: 'back', parent: group, pose: { ...box(10), x }, data: null,
+  });
+  const children = [addOperand(10), addOperand(20)];
+  const node = scene.get(group)!;
+  const slot = wireSceneSlotToScene({ drawOne: () => [] }, scene);
+  const ghost = { node, pose: node.pose, localPose: node.pose, children: [], dependencyChildren: children };
+  const read = ghostPathReader(scene, slot, [ghost]);
+  expect(read(node, node.pose)).toEqual(linePath({ x: 10, y: 0 }, { x: 20, y: 0 }));
+});
+
+it('uses the shown local rotation when placing a derived ghost outline', () => {
+  const scene = createScene<null, 'back', RectPose>({
+    systemLayers: [{ id: 'back' }], composition: RIGID_POSE_COMPOSITION,
+  });
+  const operand = scene.add({ kind: 'mark', layer: 'back', pose: box(10), data: null });
+  const path = linePath({ x: 0, y: 0 }, { x: 10, y: 3 });
+  const target = scene.add({
+    kind: 'mark', layer: 'back', pose: box(10), data: null, dependsOn: [operand],
+    derivePath: () => path,
+  });
+  const node = scene.get(target)!;
+  const pose = { ...node.pose, rotation: Math.PI / 2 };
+  const slot = wireSceneSlotToScene({ drawOne: () => [] }, scene);
+  const ghost = { node, pose, localPose: pose, children: [], dependencyChildren: [] };
+  const read = ghostPathReader(scene, slot, [ghost])(node, pose);
+  scene.setPose(target, pose);
+  expect(read).toEqual(scenePaintPathOf(scene)(scene.get(target)!, pose));
 });
