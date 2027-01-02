@@ -59,8 +59,8 @@ export interface UnitFieldProps extends HoldProps, ControlSizeProps, Omit<FieldS
    *  in it into the unit the field shows: `{ mm: 0.1, cm: 1 }`. */
   accepts?: Readonly<UnitTable>;
   /** How the value shows, is spoken, and reads back when typed: `fraction()`
-   *  shows `1/12` and reads `1/12` typed. `accepts`, when given, does the
-   *  reading instead. Default: the number with every decimal it has. */
+   *  shows `1/12` and reads `1/12` typed. When `accepts` is given, the field
+   *  tries those units first and falls back to reading the display syntax. Default: the number with every decimal it has. */
   display?: Display;
   /** BCP 47 locale the field shows and reads its number in: `2,5` and `1.500` in `de-DE`. Defaults to React Aria's
    *  locale — an `<I18nProvider>` above, else the browser's — and falls back as `fieldLocale` does where a locale's
