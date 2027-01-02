@@ -4,7 +4,7 @@
  * held; the size it gives the element is `DrawCanvas.browser.test.tsx`'s job.
  */
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, waitFor } from '@testing-library/react';
 import { __resetAdoptedCss } from '@weasel-js/react/test-seams';
 import { adoptCssOnce } from '@weasel-js/react';
 import { SURFACE_RULE, SurfaceCanvas } from './SurfaceCanvas';
@@ -68,7 +68,7 @@ describe('<SurfaceCanvas>', () => {
     try {
       expect(holdsRule(root)).toBe(0);
       target.append(host);
-      await vi.waitFor(() => expect(holdsRule(root)).toBe(1));
+      await waitFor(() => expect(holdsRule(root)).toBe(1));
       expect(rulesIn(root).join(' ')).toContain('touch-action: none');
     } finally {
       unmount();

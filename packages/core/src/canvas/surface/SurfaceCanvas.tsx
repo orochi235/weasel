@@ -1,4 +1,4 @@
-import { forwardRef, useMemo, type CSSProperties, type Ref } from 'react';
+import { forwardRef, useCallback, useRef, type CSSProperties, type Ref } from 'react';
 import { followElementCss, relayRef } from '@weasel-js/react';
 import { createPart } from '@weasel-js/registry';
 
@@ -20,14 +20,13 @@ export const SURFACE_RULE =
 
 /** Attach the shared sizing and input rules before forwarding the element. */
 export function useSurfaceRuleRef<E extends HTMLElement>(ref?: Ref<E>, extraRule?: string): Ref<E> {
-  return useMemo(() => {
-    let release: (() => void) | undefined;
-    return (el: E | null) => {
-      release?.();
-      release = el === null ? undefined
-        : extraRule === undefined ? followElementCss(el, SURFACE_RULE) : followElementCss(el, SURFACE_RULE, extraRule);
-      return relayRef(ref, el, release);
-    };
+  const held = useRef<(() => void) | undefined>(undefined);
+  return useCallback((el: E | null) => {
+    held.current?.();
+    const release = el === null ? undefined
+      : extraRule === undefined ? followElementCss(el, SURFACE_RULE) : followElementCss(el, SURFACE_RULE, extraRule);
+    held.current = release;
+    return relayRef(ref, el, release);
   }, [ref, extraRule]);
 }
 
