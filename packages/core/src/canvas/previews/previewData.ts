@@ -1,4 +1,4 @@
-import { isPlainObject, getOwn, setOwn } from '@weasel-js/registry';
+import { createPart, isPlainObject, getOwn, setOwn } from '@weasel-js/registry';
 import type { PreviewData } from '@weasel-js/routing';
 import { nodeAsShown } from 'core/scene/nodeState/nodeAsShown';
 import type { NodeId, Scene } from 'core/scene/types';
@@ -83,21 +83,22 @@ export function samplePreviewData(proposal: PreviewData, previous?: DataPreview)
   };
 }
 
-const ghostData = new WeakMap<object, Map<NodeId, DataPreview>>();
+const ghostDataOf = createPart((_source: object) => ({ previews: new Map<NodeId, DataPreview>() }));
 
 /** Retain only the proposals read during the current ghost walk. */
 export function readGhostData<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>, source: object,
 ): (id: NodeId, proposal: PreviewData) => unknown {
-  const previous = ghostData.get(source);
+  const held = ghostDataOf(source);
+  const previous = held.previews;
   const current = new Map<NodeId, DataPreview>();
-  ghostData.set(source, current);
+  held.previews = current;
   return (id, proposal) => {
     const node = scene.get(id);
     if (!node) return proposal.value;
     const shown = nodeAsShown(scene.overrides, node).data;
     if (!isPlainObject(shown)) return proposal.value;
-    const patch = samplePreviewData(proposal, previous?.get(id));
+    const patch = samplePreviewData(proposal, previous.get(id));
     current.set(id, patch);
     return patch.apply(shown);
   };
