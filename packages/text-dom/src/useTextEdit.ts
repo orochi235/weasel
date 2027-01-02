@@ -150,7 +150,7 @@ export function useTextEdit(
     optsRef.current.onContent?.(editingId, content.read);
 
     return () => {
-      stashCarry(editingId, session, container, overlay, draft, history, boxes.scroller.state());
+      stashCarry(editingId, session, container, overlay, draft, history, boxes.scroller.state(), typing.finishComposition);
       stopFollowing();
       stopListening();
       placeRef.current = () => {};

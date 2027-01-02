@@ -13115,3 +13115,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2027-01-01 (the ruling’s direction, scour fix 2699): A scene layer’s custom damage feed adds
   to its scene-owned damage. The host drains each feed once and keeps each feed’s reach.
+
+## Composing text across editor containers
+
+- 2027-01-01 (scour fix 2717): Moving an open text edit to a different container ends its active composition with the text currently in the editor and settles its undo history before the move.

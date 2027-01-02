@@ -58,9 +58,10 @@ export function useEditCarry(host: EditCarryHost) {
    *  than `container`, carry it. */
   const stashCarry = useCallback((
     id: string, session: number, container: HTMLElement, overlay: HTMLElement, draft: EditDraft,
-    history: OverlayHistory, scroll: ScrollState,
+    history: OverlayHistory, scroll: ScrollState, finishComposition: () => void,
   ) => {
     if (liveSessionRef.current !== session || optsRef.current.container === container) return;
+    finishComposition();
     const selection = readSelectionOffsets(overlay) ?? selectionRef.current;
     const hadFocus = overlay.contains(focusedIn(overlay));
     const content = overlay.ownerDocument.createDocumentFragment();

@@ -104,15 +104,17 @@ export function typingHandlers(overlay: HTMLElement, host: TypingHost): {
   onDrop: (e: DragEvent) => void;
   onCompositionStart: () => void;
   onCompositionEnd: () => void;
+  finishComposition: () => void;
 } {
   /** What the history must settle before the edit is told of the next change: nothing reaches the host, which may
    *  carry the history off, until the history is current. */
   let settle: (() => void) | null = null;
+  let carrying = false;
   const notify = (): void => {
     const s = settle;
     settle = null;
     s?.();
-    host.onEdited();
+    if (!carrying) host.onEdited();
   };
   const edited = (e?: Event): void => {
     // Before the split, which reads whether the text ends in a holder.
@@ -204,7 +206,7 @@ export function typingHandlers(overlay: HTMLElement, host: TypingHost): {
 
   /** Where a composition opened that goes through the runs once it commits, and the style it takes there: by then the
    *  characters it replaced are gone, and the caret moving as it was typed has abandoned what was armed. */
-  let composing: Landed | null = null;
+  let composing: Landed | null | undefined;
 
   const onCompositionStart = (): void => {
     host.history.startCompose();
@@ -218,11 +220,18 @@ export function typingHandlers(overlay: HTMLElement, host: TypingHost): {
   // composition's provisional step never goes out with the draft.
   const onCompositionEnd = (): void => {
     const landed = composing;
-    composing = null;
+    if (landed === undefined) return;
+    composing = undefined;
     settle = () => host.history.endCompose();
     if (landed) restyle(landed);
     else edited();
   };
 
-  return { onBeforeInput, onInput, onPaste, onDrop, onCompositionStart, onCompositionEnd };
+  return {
+    onBeforeInput, onInput, onPaste, onDrop, onCompositionStart, onCompositionEnd,
+    finishComposition() {
+      carrying = true;
+      onCompositionEnd();
+    },
+  };
 }
