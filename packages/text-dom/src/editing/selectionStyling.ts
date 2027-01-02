@@ -213,11 +213,18 @@ export function useSelectionStyling(host: SelectionStylingHost) {
     // whatever is already armed, so pressing Cmd+B twice disarms rather than
     // arming a second time.
     const collapsed = range.start === range.end;
-    const current = collapsed
-      ? armedOver(styleAtCaret(runs, range.start), pendingAt(range.start))
+    const caret = collapsed ? styleAtCaret(runs, range.start) : undefined;
+    const current = caret
+      ? armedOver(caret, pendingAt(range.start))
       : styleAtRange(runs, range.start, range.end, { style: nodeStyle });
     const over = collapsed ? undefined : { runs, start: range.start, end: range.end };
-    applyStyleToSelection(patchForToggle(current, toggle, nodeStyle, over));
+    const patch = patchForToggle(current, toggle, nodeStyle, over);
+    const weight = caret?.fontWeight;
+    if (patch.bold === true && caret && typeof weight === 'number' && rangeWeight(caret, nodeStyle).bold === true) {
+      applyStyleToSelection({ bold: caret.bold === true, fontWeight: weight });
+    } else {
+      applyStyleToSelection(patch);
+    }
   }, [applyStyleToSelection, editingIdRef, styleOf, pendingAt, selectionRef, openOverlay]);
 
   return { applyStyleToSelection, toggleStyle, focusRef };
