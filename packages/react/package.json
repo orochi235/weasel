@@ -16,6 +16,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./kit-settings": {
+      "types": "./dist/kit-settings.d.ts",
+      "import": "./dist/kit-settings.js"
+    },
     "./test-seams": {
       "types": "./dist/test-seams.d.ts",
       "import": "./dist/test-seams.js"
@@ -35,7 +39,8 @@
     "@weasel-js/registry": "2.1.0"
   },
   "devDependencies": {
-    "@msb235/blits": "3.3.0"
+    "@msb235/blits": "3.3.0",
+    "@weasel-js/svg": "2.1.0"
   },
   "author": "orochi235",
   "homepage": "https://orochi235.github.io/weasel/",

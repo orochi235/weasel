@@ -12,6 +12,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { join, resolve } from 'node:path';
 import { UNRELEASED } from '../../apps/shared/releases.ts';
 import type { EntryMeta } from './entry-marker.ts';
+import { workspaceNameOf, workspaceOf } from '../lib/package-dirs.mjs';
 
 export const FIXES_DIR = 'scripts/release/fixes';
 /** The Releases page, open at `version`. */
@@ -66,9 +67,9 @@ const UNSHIPPED = /\.(test|stories|fixture|bench)\.|\/(__tests__|test|testing|st
 
 /** The packages whose shipped source `files` change, or those they touch at all where that is none. */
 function packagesOf(files: readonly string[]): string[] {
-  const inPackages = files.filter((f) => /^packages\/[^/]+\//.test(f));
+  const inPackages = files.filter((f) => f.startsWith('packages/') && workspaceOf(f));
   const shipped = inPackages.filter((f) => !UNSHIPPED.test(f));
-  return [...new Set((shipped.length ? shipped : inPackages).map((f) => f.split('/')[1]))].sort();
+  return [...new Set((shipped.length ? shipped : inPackages).map((f) => workspaceNameOf(f)!))].sort();
 }
 
 /** The plain fixes of each released version. */

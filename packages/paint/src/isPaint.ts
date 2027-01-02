@@ -13,6 +13,8 @@ const isStops = (v: unknown): boolean =>
 /** What a gradient of any kind blends by. Any `interpolate` passes, since a space there is none of blends through OKLab. */
 const isRamp = (p: Fields): boolean =>
   isStops(p.stops) && (p.hue === undefined || p.hue === 'shorter' || p.hue === 'longer');
+/** A linear map, `[a, b, c, d]`. */
+const isLinearMap = (v: unknown): boolean => Array.isArray(v) && v.length === 4 && [...v].every(isFiniteNumber);
 const colored = (p: Fields): boolean => typeof p.color === 'string';
 
 const UNITS = new Set<PaintUnits>(['bounds', 'local', 'world', 'screen']);
@@ -25,7 +27,7 @@ function optionalFields(p: Fields, kind: NonNullable<Paint['kind']>): boolean {
   const hasExtent = kind === 'image' || kind === 'texture';
   if (tileFields === undefined && !hasExtent) return true;
   if (!optional(p.origin, isPoint)
-    || !optional(p.transform, (v) => Array.isArray(v) && v.length === 4 && [...v].every(isFiniteNumber))) return false;
+    || !optional(p.transform, isLinearMap)) return false;
   if (tileFields === undefined) return optional(p.width, isFiniteNumber) && optional(p.height, isFiniteNumber);
   return Object.entries(tileFields).every(([key, type]) => optional(getOwn(p, key), (v) => typeof v === type));
 }
@@ -41,8 +43,8 @@ const BUILTIN_SHAPES: Readonly<Record<NonNullable<Paint['kind']>, (paint: Fields
   image: (p) => typeof p.src === 'string',
   texture: (p) => typeof p.texture === 'object' && p.texture !== null && typeof (p.texture as Fields).id === 'string',
   'linear-gradient': (p) => isPoint(p.from) && isPoint(p.to) && isRamp(p),
-  'radial-gradient': (p) => isPoint(p.center) && typeof p.radius === 'number' && isRamp(p),
-  'conic-gradient': (p) => isPoint(p.center) && typeof p.angle === 'number' && isRamp(p),
+  'radial-gradient': (p) => isPoint(p.center) && typeof p.radius === 'number' && optional(p.transform, isLinearMap) && isRamp(p),
+  'conic-gradient': (p) => isPoint(p.center) && typeof p.angle === 'number' && optional(p.transform, isLinearMap) && isRamp(p),
 };
 
 /** Whether a value is a `Paint` at all: an object naming a kind, or one carrying a color, which is the solid

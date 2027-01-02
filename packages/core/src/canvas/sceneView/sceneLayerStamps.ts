@@ -38,6 +38,7 @@ export function createSceneLayerStamps<TData, TLayer extends string, TPose>(
     if (changed.ids === 'unknown') {
       // The first look, or a change that names no node: start over from the whole scene.
       all++;
+      revs.clear();
       layerOf.clear();
       for (const node of scene.nodes.values()) layerOf.set(node.id, node.layer);
       return;

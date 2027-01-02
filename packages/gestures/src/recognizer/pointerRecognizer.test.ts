@@ -797,3 +797,40 @@ describe('a middle press', () => {
     expect(h.events[0]).not.toHaveProperty('pointerButton');
   });
 });
+
+describe('an inferred release', () => {
+  it.each(['touch', 'pen'] as const)('reports pointerup without synthesizing a %s click', (pointerType) => {
+    const h = harness({ handles: ['click', 'doubleclick'] });
+    h.down(1, 0, { pointerType });
+    h.recognizer.release({ ...h.at(1, 0), unseen: true });
+    expect(h.log).toEqual(['press', 'pointerup']);
+  });
+
+  it('ends a two-finger hand without tapping', () => {
+    const h = harness({ handles: ['multitouchtap'] });
+    h.down(1, 0, { pointerType: 'touch' });
+    h.down(2, 40, { pointerType: 'touch' });
+    h.recognizer.release({ ...h.at(1, 0), unseen: true });
+    h.recognizer.release(h.at(2, 40));
+    expect(h.kinds()).not.toContain('multitouchtap');
+  });
+
+  it('does not open a context menu for an unseen secondary release', () => {
+    const h = harness({ handles: ['contextmenu'] });
+    h.down(1, 0, { pointerButton: 'secondary' });
+    h.recognizer.release({ ...h.at(1, 0), unseen: true });
+    expect(h.kinds()).not.toContain('contextmenu');
+  });
+});
+
+it.each([3, 4])('cancels a %i-finger hand and its neighboring pen without opening another gesture', (count) => {
+  const h = harness();
+  for (let i = 1; i <= count; i++) h.down(i, i * 40, { pointerType: 'touch' });
+  h.down(count + 1, 0, { pointerType: 'pen' });
+  const before = h.events.length;
+  h.recognizer.cancelAll();
+  const endings = h.events.slice(before);
+  expect(endings[0]).toMatchObject({ kind: 'multitouch', end: 'cancel', fingers: count });
+  expect(endings.slice(1).map((event) => event.kind)).toEqual(Array.from({ length: count + 1 }, () => 'pointercancel'));
+  expect(h.recognizer.heldCount()).toBe(0);
+});

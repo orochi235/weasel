@@ -8,9 +8,10 @@ import { DepRegistryProvider } from '../actions/depRegistry';
 import { ActiveToolContextProvider } from '../actions/activeToolContext';
 import { useGestureDispatcher } from './useGestureDispatcher';
 
-function Probe({ actionDef, enabled = true, keyboard, affordanceAt, classifyTarget }: {
+function Probe({ actionDef, enabled = true, views, keyboard, affordanceAt, classifyTarget }: {
   actionDef: Action;
   enabled?: boolean;
+  views?: Parameters<typeof useGestureDispatcher>[0]['views'];
   keyboard?: boolean;
   affordanceAt?: (p: { x: number; y: number }) => import('../actions/invoker').AffordanceHit | null;
   classifyTarget?: (p: { x: number; y: number }) => import('@weasel-js/gestures').BodyClassification;
@@ -24,6 +25,7 @@ function Probe({ actionDef, enabled = true, keyboard, affordanceAt, classifyTarg
     actions: registry!,
     entriesById: new Map(),
     enabled,
+    views,
     ...(keyboard !== undefined ? { keyboard } : {}),
     affordanceAt,
     classifyTarget,
@@ -162,6 +164,50 @@ describe('useGestureDispatcher', () => {
     render(<Harness><Probe actionDef={action} enabled={false} /></Harness>);
     act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' })); });
     expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('releases document pointer tracking when disabled', () => {
+    const add = vi.spyOn(document, 'addEventListener');
+    const remove = vi.spyOn(document, 'removeEventListener');
+    const action: Action = {
+      id: 'demo.presence',
+      label: 'Presence',
+      invoker: { timing: 'immediate', run: () => {} },
+    };
+    try {
+      const probe = (enabled: boolean) => <Harness><Probe actionDef={action} enabled={enabled} /></Harness>;
+      const { rerender } = render(probe(true));
+      const tracking = add.mock.calls.find(([type]) => type === 'pointerover');
+      expect(tracking).toBeDefined();
+      rerender(probe(false));
+      expect(remove).toHaveBeenCalledWith(...tracking!);
+    } finally {
+      add.mockRestore();
+      remove.mockRestore();
+    }
+  });
+
+  it('subscribes to view changes on the registry object', () => {
+    const unsubscribe = vi.fn();
+    const subscribed = vi.fn();
+    const views = {
+      targets: () => [],
+      resolver: { begin: () => ({ id: null }), at: () => ({ id: null }), end: () => {} },
+      subscribed,
+      subscribe(listener: () => void) {
+        this.subscribed(listener);
+        return unsubscribe;
+      },
+    };
+    const action: Action = {
+      id: 'demo.views',
+      label: 'Views',
+      invoker: { timing: 'immediate', run: () => {} },
+    };
+    const { unmount } = render(<Harness><Probe actionDef={action} views={views} /></Harness>);
+    expect(subscribed).toHaveBeenCalledOnce();
+    unmount();
+    expect(unsubscribe).toHaveBeenCalledOnce();
   });
 
   it('unmount detaches listeners and cancels in-flight handles', () => {

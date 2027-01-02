@@ -23,7 +23,7 @@ function boxesNear<TData, TLayer extends string>(world: World3d<TData, TLayer>, 
   return snapBoxes(world, q.exclude, q.probes.map((p) => {
     const { min, max } = q.reachBounds(p);
     return [min.x, min.y, min.z, max.x, max.y, max.z];
-  }));
+  }), q.drawnAs);
 }
 
 /** The boxes that meet some probe's reach along one axis at least: every box with a side or center plane in reach. */
@@ -37,7 +37,7 @@ function boxesInSlabs<TData, TLayer extends string>(world: World3d<TData, TLayer
       return slab;
     });
   });
-  return snapBoxes(world, q.exclude, slabs);
+  return snapBoxes(world, q.exclude, slabs, q.drawnAs);
 }
 
 const centerOf = (box: Aabb): Vec3 => scale(add(box.min, box.max), 0.5);
@@ -66,23 +66,26 @@ export function boxSnapSource<TData, TLayer extends string>(world: World3d<TData
 type InReach = (part: Vec3 | Aabb) => boolean;
 
 function* boxLoci(p: SnapProbeAt<Vec3>, box: Aabb, inReach: InReach): Generator<Candidate> {
+  const flat = (box.min.x === box.max.x ? 1 : 0) | (box.min.y === box.max.y ? 2 : 0) | (box.min.z === box.max.z ? 4 : 0);
   for (let i = 0; i < 8; i++) {
+    if (i & flat) continue;
     const c = boxCorner(box, i);
     if (finite(c) && inReach(c)) yield { probe: p.id, locus: { at: c, dirs: [] }, mark: { kind: 'point', at: c, glyph: 'corner' } };
   }
+  if (flat === 7) return;
   const center = centerOf(box);
   if (finite(center) && inReach(center)) {
     yield { probe: p.id, locus: { at: center, dirs: [] }, mark: { kind: 'point', at: center, glyph: 'center' } };
   }
   const runs = AXES.map((axis) => runAlong(axis, box.min[axis], box.max[axis], p.at[axis])) as unknown as Runs;
-  yield* edgeLoci(p.id, box, runs, inReach);
-  yield* faceLoci(p.id, box, runs, inReach);
+  yield* edgeLoci(p.id, box, runs, flat, inReach);
+  yield* faceLoci(p.id, box, runs, flat, inReach);
 }
 
-function* edgeLoci(probe: string, box: Aabb, runs: Runs, inReach: InReach): Generator<Candidate> {
+function* edgeLoci(probe: string, box: Aabb, runs: Runs, flat: number, inReach: InReach): Generator<Candidate> {
   for (let i = 0; i < 8; i++) {
     for (const [k, bit] of BITS.entries()) {
-      if (i & bit) continue;
+      if ((i | bit) & flat || i & bit) continue;
       const from = boxCorner(box, i);
       const to = boxCorner(box, i | bit);
       const locus = locusFrom(from, [runs[k]!]);
@@ -92,11 +95,12 @@ function* edgeLoci(probe: string, box: Aabb, runs: Runs, inReach: InReach): Gene
   }
 }
 
-function* faceLoci(probe: string, box: Aabb, runs: Runs, inReach: InReach): Generator<Candidate> {
+function* faceLoci(probe: string, box: Aabb, runs: Runs, flat: number, inReach: InReach): Generator<Candidate> {
   for (const bit of BITS) {
     const [k1, k2] = [0, 1, 2].filter((k) => BITS[k] !== bit) as [number, number];
     const [b1, b2] = [BITS[k1]!, BITS[k2]!];
     for (const base of [0, bit]) {
+      if (base & flat) continue;
       const o = boxCorner(box, base);
       const far = boxCorner(box, base | b1 | b2);
       const locus = locusFrom(o, [runs[k1]!, runs[k2]!]);

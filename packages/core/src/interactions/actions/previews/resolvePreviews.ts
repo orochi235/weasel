@@ -13,7 +13,7 @@
 import type { GesturePreviewSource } from '../../../canvas/frame/gestureBounds';
 import { previewDataAsShown } from '../../../canvas/previews/previewData';
 import { nodeAsShown } from '../../../core/scene/nodeState/nodeAsShown';
-import { previewLookup } from '../../../canvas/previews/previewLookup';
+import { previewedBy, previewLookupFor } from '../../../canvas/previews/previewLookup';
 import type { ProposedNode, NodeId } from '@weasel-js/routing';
 import type { Node, Scene } from '../../../core/scene/types';
 import { asNodeId } from '../../../core/scene/types';
@@ -21,6 +21,7 @@ import { definesFrame, effectivePose } from '../../../core/scene/posing/effectiv
 import { proposedTree, type ProposedTree } from '../../../core/scene/poseOverrides/proposedNodes';
 import { composeWorldPose, composesFrames, type PoseAdapter } from '../../../core/scene/posing/composeFrame';
 import { viewPoseAdapter } from '../../../core/scene/layout/scrollOffsets';
+import { shownLocalPoseOf } from '../../../canvas/nodeDraw/derivedPath';
 
 /** One node an in-flight gesture is previewing, as {@link resolvePreviews} returns it. */
 export interface PreviewNode<TData, TLayer extends string, TPose> {
@@ -72,6 +73,7 @@ export function resolvePreviews<TData, TLayer extends string, TPose>(
 export function resolveShownPreviews<TData, TLayer extends string, TPose>(
   sources: Iterable<GesturePreviewSource>,
   scene: Scene<TData, TLayer, TPose>,
+  toPose?: (node: Node<TData, TLayer, TPose>) => TPose,
 ): PreviewNode<TData, TLayer, TPose>[] {
   return buildPreviews(sources, scene, {
     data(source, id) {
@@ -79,7 +81,7 @@ export function resolveShownPreviews<TData, TLayer extends string, TPose>(
       return value === undefined ? undefined : previewDataAsShown(scene, source, asNodeId(id), value);
     },
     stored: (node) => nodeAsShown(scene.overrides, node).data,
-  });
+  }, toPose);
 }
 
 function buildPreviews<TData, TLayer extends string, TPose>(
@@ -89,6 +91,7 @@ function buildPreviews<TData, TLayer extends string, TPose>(
     data(source: GesturePreviewSource, id: string): unknown;
     stored(node: Node<TData, TLayer, TPose>): TData;
   },
+  toPose?: (node: Node<TData, TLayer, TPose>) => TPose,
 ): PreviewNode<TData, TLayer, TPose>[] {
   const list = [...sources];
   // What a gesture's commit deletes it shows gone, however another previews it.
@@ -114,13 +117,13 @@ function buildPreviews<TData, TLayer extends string, TPose>(
     return answer;
   };
   const ids = new Set<string>();
-  for (const source of list) {
-    const previewing = source.previewIds?.();
+  const owners = list.map((source) => [source, previewedBy(source)] as const);
+  for (const [, previewing] of owners) {
     if (!previewing) continue;
     for (const id of previewing) if (!removed(id)) ids.add(id);
   }
   if (ids.size === 0 && adds === null) return [];
-  const previewed = previewLookup(list, shownData?.data);
+  const previewed = previewLookupFor(owners, shownData?.data);
 
   const opaque = new Set<string>();
   for (const source of list) {
@@ -131,8 +134,16 @@ function buildPreviews<TData, TLayer extends string, TPose>(
 
   const composition = scene.composition;
   const framed = composesFrames(composition);
+  const localPoseOf = toPose ? shownLocalPoseOf(scene, toPose) : undefined;
   const shown: PoseAdapter<TPose> = viewPoseAdapter(scene, {
-    getPose: (id) => adds?.get(id)?.pose ?? (previewed.pose(id) as TPose | null) ?? effectivePose(scene, nodeOf(id)!),
+    getPose: (id) => {
+      const added = adds?.get(id);
+      if (added) return toPose ? toPose(added) : added.pose;
+      const node = nodeOf(id)!;
+      const preview = previewed.pose(id) as TPose | null;
+      if (preview != null) return toPose ? toPose({ ...nodeAsShown(scene.overrides, node), pose: preview }) : preview;
+      return localPoseOf ? localPoseOf(node) : effectivePose(scene, node);
+    },
     getParent: (id) => nodeOf(id)?.parent ?? null,
     definesFrame: (id) => {
       const node = nodeOf(id);

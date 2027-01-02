@@ -62,7 +62,7 @@ export function createResizeAction(opts: ResizeActionOptions = {}): Action & { r
           const next = acceptFrame(frame, { gctx: session.gestureCtx, key: 'currentBox' }, moveCtx, () => nextFrame(session, readers, moveCtx), (f) => f.previews);
           if (next !== frame) accepted = moveCtx;
           frame = next;
-          hold.set(preview.poses());
+          preview.publish(hold.set);
         };
         return {
           kind: 'resize',

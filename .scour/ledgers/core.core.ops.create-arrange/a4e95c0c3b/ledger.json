@@ -75,6 +75,66 @@
    "at": "2026-12-27T11:36:02.022Z",
    "matcher": "claude-opus-5-6",
    "findings": 8
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.5088624,
+   "minutes": 3.274116666666667,
+   "at": "2026-12-29T05:21:03.830Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.48639580000000004,
+   "minutes": 4.718116666666667,
+   "at": "2026-12-29T05:27:43.938Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5678587,
+   "minutes": 5.892733333333333,
+   "at": "2026-12-29T05:35:41.753Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5325333,
+   "minutes": 5.975266666666666,
+   "at": "2026-12-29T05:44:16.674Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.46365560000000006,
+   "minutes": 3.863983333333333,
+   "at": "2026-12-29T05:50:10.322Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -915,6 +975,431 @@
      5
     ]
    }
+  },
+  {
+   "id": "D34",
+   "claim": "Fallback cascade removal deletes children of a kept dependent",
+   "where": "packages/core/src/core/ops/cascade.ts:184 (removeAndPutBack)",
+   "severity": "medium",
+   "scenario": "An adapter implements dependency cascades and getRemovalClosure but only exposes single-node removeNode. A delete of source S keeps dependent group G. G has a child C, and C is absent from keep because the keep-aware closure stops at G. The fallback removes S, G, and C, then restores only G. C should survive because it is reached only through G.",
+   "fix": [
+    "packages/core/src/core/ops/cascade.ts"
+   ],
+   "size": "function",
+   "cause": "fallback restores explicit keep ids instead of all nodes outside the keep-aware removal closure",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A missing node can become an undoable deletion on a fresh adapter",
+   "where": "packages/core/src/core/ops/delete.ts:77 (createDeleteOp)",
+   "severity": "medium",
+   "scenario": "A custom adapter uses a map-backed getNode, omits the optional getRemovalClosure, and makes removeNode idempotent. A caller builds a delete from a live node, removes that node separately, then applies the queued delete as the first delete on that adapter. The delete records a successful removal with no captured nodes, and undo inserts the stale node from the arguments. The same operation after a successful captured delete is skipped. Both cases should leave the already removed node absent.",
+   "fix": [
+    "packages/core/src/core/ops/delete.ts",
+    "packages/core/src/core/ops/cascade.ts"
+   ],
+   "size": "design",
+   "cause": "missing-node semantics inferred from unrelated past deletes",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A failed cascade insert leaves behind a locked node it already inserted",
+   "where": "packages/core/src/core/ops/create.ts:97 (createInsertOp)",
+   "severity": "medium",
+   "scenario": "Apply a cascade insert through sceneMutators, as when importing a saved set of nodes. The first root has locked: true on an unlocked layer, and the second root is on a locked layer. The first insert succeeds and restores its node lock. The second throws, then the rollback calls removeNode on the newly locked first root. The scene refuses, so the failed operation leaves the first root in the scene.",
+   "fix": [
+    "packages/core/src/core/ops/create.ts",
+    "packages/core/src/core/scene/sceneMutators.ts"
+   ],
+   "size": "design",
+   "cause": "rollback uses ordinary removal subject to the lock it just installed",
+   "confidence": "sure",
+   "recurs": "D28",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Fallback multi-root removal keeps earlier deletions when a later root refuses removal",
+   "where": "packages/core/src/core/ops/cascade.ts:179 (removeAndPutBack)",
+   "severity": "medium",
+   "scenario": "Use a scene-backed adapter exposing single-node removal in a standalone history. Apply a delete whose roots are [lockedRoot, unlockedRoot]. The fallback removes unlockedRoot first, then the scene refuses to remove lockedRoot. History sees the op throw before it reports success and has no applied op to invert. The unlocked root stays deleted after the failed history operation.",
+   "fix": [
+    "packages/core/src/core/ops/cascade.ts",
+    "packages/core/src/core/ops/delete.ts"
+   ],
+   "size": "function",
+   "cause": "sequential fallback writes lack rollback",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "An arrangement tries to write locked nodes already at their destination",
+   "where": "packages/core/src/core/ops/arrange.ts:93 (createArrangeOp)",
+   "severity": "medium",
+   "scenario": "A caller applies explicit or rebuilt placements through sceneMutators. A sibling was locked after the placements were prepared and already holds its destination pose. priorFor reports it held, but the op still calls setLayoutPose, whose scene setter checks the lock before the pose equality check. The arrangement throws and rolls back other placements. The already-satisfied placement should leave the locked sibling alone, as the computed arrival path does.",
+   "fix": [
+    "packages/core/src/core/ops/arrange.ts"
+   ],
+   "size": "line",
+   "cause": "held pose suppresses the change report alone",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Undo restores a deleted sibling on the wrong side of a dependent already put back",
+   "where": "packages/core/src/core/ops/create.ts:103 (createInsertOp)",
+   "severity": "medium",
+   "scenario": "Root order is [A, B, C], with B depending on A. Delete A, taking B with it, then restore just B before C through an untracked edit. Undo the delete. Both captured slots point at C, so the insert places A immediately before C and skips the live B, yielding [B, A, C]. It should restore [A, B, C] by using the already present B as A's successor.",
+   "fix": [
+    "packages/core/src/core/ops/create.ts",
+    "packages/core/src/core/ops/cascade.ts"
+   ],
+   "size": "design",
+   "cause": "capture omits successor siblings in the cascade even when they are present during restoration",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Fallback removal puts kept nodes back without their registered functions",
+   "where": "packages/core/src/core/ops/cascade.ts:185 (removeAndPutBack)",
+   "severity": "low",
+   "scenario": "An adapter with registered node functions uses getFnKeys and insertNode's fnKeys parameter to hydrate nodes whose snapshots store only plain data. Undoing an insert that an existing dependent references temporarily removes that dependent on an adapter without removeNodes. The fallback reinserts it without obtaining or forwarding its keys, so it loses the registered behavior despite being kept.",
+   "size": "function",
+   "cause": "fallback snapshot omits function keys",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Restoring a cascade cannot tell an adapter whose nodes carry no parent where to reinsert each node",
+   "where": "packages/core/src/core/ops/create.ts:103 (createInsertOp)",
+   "severity": "medium",
+   "scenario": "An adapter stores nodes as { id, data } and keeps a separate parent table and child lists, a model explicitly supported by captureCascade and exercised for capture in packages/core/src/core/ops/delete.test.ts. Removing a group erases those parent-table entries. Undo passes the child record and a sibling ordinal to insertNode, with no destination parent, so a store that defaults new entries to the root cannot restore the tree. A detach root's recorded parentId only selects the list used to resolve its index.",
+   "fix": [
+    "packages/core/src/core/ops/cascade.ts",
+    "packages/core/src/core/ops/delete.ts"
+   ],
+   "size": "design",
+   "cause": "insertion contract carries an ordinal but no parent",
+   "confidence": "sure",
+   "recurs": "D9",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Delete undo guesses the wrong node when alternate roots cannot be snapshotted",
+   "where": "packages/core/src/core/ops/delete.ts:106 (createDeleteOp)",
+   "severity": "low",
+   "scenario": "Use the supported bare-adapter mode where getNode always returns undefined but removeNode can remove an id, as in packages/core/src/core/ops/create.test.ts. Apply a delete with node A and roots [B]. It removes B, captures nothing, and its inverse inserts A. If A is still present the inverse can collide, and it cannot restore B in either case.",
+   "size": "design",
+   "cause": "fallback uses the seed node even when roots exclude it",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Redo can insert a cascade member the original edit skipped",
+   "where": "packages/core/src/core/ops/create.ts:99 (createInsertOp)",
+   "severity": "medium",
+   "scenario": "Push an insert with cascaded entries for S and its dependent D into a standalone history backed by sceneMutators, while D already exists. The insert adds only S and undo leaves D. Remove D directly from the scene, outside that history, then redo. Redo inserts both S and the old captured D, even though the original edit never added D. The saved inserted list also fails to constrain replay after JSON restore.",
+   "size": "design",
+   "cause": "replay traverses the full cascade instead of honoring recorded insert membership",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A standalone history cannot undo inserting an initially locked node",
+   "where": "packages/core/src/core/ops/create.ts:123 (createInsertOp)",
+   "severity": "medium",
+   "scenario": "Use createHistory(sceneMutators(scene)) as in packages/core/src/core/ops/create.test.ts and insert a mark with locked: true into an unlocked layer. Scene.add accepts the mark with that flag. Undo builds a normal delete, which scene.remove refuses because the newly added mark is locked. The insert leaves an entry that cannot be undone until the user separately unlocks the mark.",
+   "fix": [
+    "packages/core/src/core/ops/delete.ts",
+    "packages/core/src/core/scene/sceneMutators.ts"
+   ],
+   "size": "design",
+   "cause": "insertion inverse uses the ordinary lock-checked removal path",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "The fallback checks for a restoration writer only after deleting kept nodes, so they are lost when there is none",
+   "where": "packages/core/src/core/ops/cascade.ts:185 (removeAndPutBack)",
+   "severity": "medium",
+   "scenario": "A remove-only adapter implements the declared CascadeAdapter interface with getNode, getChildren, getRemovalClosure and removeNode, leaving optional insertNode and removeNodes absent. A caller deletes a target with keep naming its dependent. The fallback deletes both and then throws a TypeError trying to call insertNode on the kept dependent. An adapter that cannot perform the requested edit must refuse before it removes anything.",
+   "size": "function",
+   "cause": "optional restoration method asserted present after mutation",
+   "confidence": "sure",
+   "recurs": "D30",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Two reorder factories throw when used with the documented OrderedAdapter",
+   "where": "packages/core/src/core/ops/reorder/index.ts:94 (createPartitionedReorderOp.apply)",
+   "severity": "medium",
+   "scenario": "Implement the documented OrderedAdapter for a flat store, with getChildren(null) returning ['a', 'b'] and setChildOrder updating that list. Apply ops.reorder({ ids: ['a'], direction: 'forward' }) or ops.moveToIndex({ ids: ['a'], parentId: null, index: 1 }). Both throw because they call getParent, a method absent from the declared OrderedAdapter. The adapter guide presents OrderedAdapter as the contract for the reorder ops.",
+   "fix": [
+    "packages/core/src/core/adapters/types.ts",
+    "docs/guide/content/reference/03-the-scene/18-the-adapter.md"
+   ],
+   "size": "design",
+   "cause": "published adapter contract omits required parent lookup",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Undo of a cascade insert leaves explicitly inserted children behind on a non-cascading adapter",
+   "where": "packages/core/src/core/ops/cascade.ts:161 (removeKeeping)",
+   "severity": "medium",
+   "scenario": "Use the non-cascading adapter behavior covered by delete.test.ts, where children remain when their parent is removed. Apply a cascade insert that adds group G and child C to an empty store. Its inverse requests both G and C as roots, but outermostRemovals infers that removing G takes C from the tree structure alone. Undo calls only removeNode(G), leaving C behind.",
+   "fix": [
+    "packages/core/src/core/ops/cascade.ts"
+   ],
+   "size": "function",
+   "cause": "inferred cascade suppresses explicit removal",
+   "confidence": "sure",
+   "recurs": "D29",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Deleting a kept root records an inverse that tries to insert an id that is still present",
+   "where": "packages/core/src/core/ops/delete.ts:78 (createDeleteOp)",
+   "severity": "low",
+   "scenario": "Apply createDeleteOp with a live scene node A as both the node to delete and the only id in keep. The scene closure is empty and removeNodes leaves A alone, but apply reports a mutation. With a bare history this creates an undo entry, and undo attempts to reinsert A and throws an id collision.",
+   "fix": [
+    "packages/core/src/core/ops/delete.ts"
+   ],
+   "size": "function",
+   "cause": "requested roots mistaken for actual removals",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A cascade insert cannot restore children under the locked group it just restored",
+   "where": "packages/core/src/core/ops/create.ts:103 (createInsertOp)",
+   "severity": "medium",
+   "scenario": "Through sceneMutators and core createHistory, apply a delete of a locked group with children while scene.unlocked is active, then undo through that same history. The inverse inserts the group with its original locked flag and immediately attempts to insert the first child under it. Scene rejects the child and undo cannot restore the snapshot.",
+   "fix": [
+    "packages/core/src/core/ops/create.ts",
+    "packages/core/src/core/scene/sceneMutators.ts"
+   ],
+   "size": "design",
+   "cause": "restored parent becomes locked before descendants can be installed",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A rebuilt delete can resurrect nodes on undo after its last apply removed nothing",
+   "where": "packages/core/src/core/ops/delete.ts:79 (createDeleteOp)",
+   "severity": "medium",
+   "scenario": "Apply a delete to A through sceneMutators, then apply the same op again while A is absent. The second apply reports a no-op and its live inverse does nothing. Round-trip the op's name and args through defaultOpRegistry, as the delete tests do, and the rebuilt inverse reinserts A from the first apply's capture.",
+   "fix": [
+    "packages/core/src/core/ops/delete.ts"
+   ],
+   "size": "function",
+   "cause": "no-op state stays in a closure and the old capture stays serialized",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Redo can execute a reorder that made no change in the original batch",
+   "where": "packages/core/src/core/ops/reorder/index.ts:115 (createPartitionedReorderOp) and packages/core/src/core/ops/reorder/index.ts:195 (createMoveToIndexOp)",
+   "severity": "medium",
+   "scenario": "Use createHistory with a scene mutator adapter. In one batch, bring the top root A forward and rename a different node. Undo, add a same-layer root B above A outside that history, then redo. The retained forward op now swaps A past B, even though the original batch only changed the name. A move-to-index already at its target has the same problem if sibling order changes between undo and redo.",
+   "size": "line",
+   "cause": "structural no-ops stay in the recorded forward batch",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -1143,12 +1628,18 @@
   "after": 19,
   "lines": 1512
  },
- "reviewAt": "0dfe9e602d84b2472a7f7a9b21177c82f605b1c1",
+ "reviewAt": "70a31284bd0b386469fe0f9588db20d7a7a637a1",
  "drifts": [
   {
    "after": 0,
    "from": "a4e95c0c3b0f355e31ed2487eaa31832f5c977a3",
    "to": "02bddf41303729bdf4a7631f20909c9861f7b828",
+   "kept": 1
+  },
+  {
+   "after": 5,
+   "from": "07f03ddd63eaf2a1a002b0e8a5ed1f6dd91b5358",
+   "to": "70a31284bd0b386469fe0f9588db20d7a7a637a1",
    "kept": 1
   }
  ],
@@ -1160,6 +1651,42 @@
    "from": "02bddf41303729bdf4a7631f20909c9861f7b828",
    "to": "0dfe9e602d84b2472a7f7a9b21177c82f605b1c1",
    "changed": true
+  },
+  {
+   "run": 2286,
+   "after": 5,
+   "from": "0dfe9e602d84b2472a7f7a9b21177c82f605b1c1",
+   "to": "07f03ddd63eaf2a1a002b0e8a5ed1f6dd91b5358",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D25",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "07f03ddd63eaf2a1a002b0e8a5ed1f6dd91b5358",
+   "to": "07f03ddd63eaf2a1a002b0e8a5ed1f6dd91b5358",
+   "changed": false
+  },
+  {
+   "id": "D26",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "07f03ddd63eaf2a1a002b0e8a5ed1f6dd91b5358",
+   "to": "07f03ddd63eaf2a1a002b0e8a5ed1f6dd91b5358",
+   "changed": false
+  },
+  {
+   "id": "D27",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "07f03ddd63eaf2a1a002b0e8a5ed1f6dd91b5358",
+   "to": "07f03ddd63eaf2a1a002b0e8a5ed1f6dd91b5358",
+   "changed": false
   }
  ],
  "firstArea": "core.core.ops_1"

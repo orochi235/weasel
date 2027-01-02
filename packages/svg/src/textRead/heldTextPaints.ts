@@ -1,40 +1,40 @@
 /** Reading the gradients a text holds in the document's space (`SvgTextNode.held`). */
 import type { Paint } from '@weasel-js/paint';
 import { documentPaintThrough } from '../geometry/paintThroughMatrix';
-import { mapTextPaints } from '../geometry/textPaints';
+import { mapTextPaints, someTextPaint } from '../geometry/textPaints';
 import { gradientAt, gradientsHeld, type GradientTable } from '../paint/readGradients';
 import type { Matrix, SvgTextNode } from '../types';
 
-type Units = { units?: string };
-const withUnits = (p: Paint, units: string | undefined): Paint => {
-  const { units: _u, ...rest } = p as Paint & Units;
-  return (units === undefined ? rest : { ...rest, units }) as Paint;
-};
+const HELD = Symbol('held text gradient');
+type MappedPaint = Paint & { [HELD]?: Matrix; units?: string };
 
-/** A table as one text reads it. A gradient held under the first map the text names is given as it is, with no `units`
- *  to tell it by until {@link HeldTextTable.settle}; one held under another is placed in the element's coordinates. */
 class HeldTextTable extends Map<string, Paint> {
-  private held: Matrix | undefined;
   constructor(private readonly table: GradientTable) { super(); }
 
   override get(id: string): Paint | undefined {
-    const { paint, held: map } = gradientAt(this.table, id) ?? {};
-    if (!paint || !map) return paint;
-    this.held ??= map;
-    return this.held.every((v, i) => v === map[i]) ? withUnits(paint, undefined) : documentPaintThrough(paint, map);
+    const { paint, held } = gradientAt(this.table, id) ?? {};
+    return paint && held ? ({ ...paint, [HELD]: held } as MappedPaint) : paint;
   }
 
-  /** Say on `node`, read through this table, which of its paints are the document's and which the element's. */
   settle(node: SvgTextNode): void {
-    if (!this.held) return;
-    Object.assign(node, mapTextPaints(node, (p) => {
-      if (!('stops' in p) && !('units' in p)) return p;
-      return (p as Units).units === undefined ? withUnits(p, 'world') : (p as Units).units === 'world' ? withUnits(p, 'local') : p;
-    }), { held: this.held });
+    let held: Matrix | undefined;
+    someTextPaint(node, (paint) => ((held = (paint as MappedPaint)[HELD]) !== undefined));
+    if (!held) return;
+    const frame = held;
+    Object.assign(node, mapTextPaints(node, (paint) => {
+      const marked = paint as MappedPaint;
+      const map = marked[HELD];
+      if (!map) {
+        return marked.units === 'world' ? { ...paint, units: 'local' } as Paint : paint;
+      }
+      const { [HELD]: _map, ...clean } = marked;
+      if (frame.every((v, i) => v === map[i])) return { ...clean, units: 'world' } as Paint;
+      return { ...documentPaintThrough(clean as Paint, map), units: 'local' } as Paint;
+    }), { held: frame });
   }
 }
 
-/** `table` for one text to read its paints from, and what puts the held ones on the node read. */
+/** The table used while reading one text, and the final placement of the paints the text retained. */
 export function heldTextTable(table: GradientTable): { gradients: GradientTable; settle: (node: SvgTextNode) => void } {
   if (!gradientsHeld(table)) return { gradients: table, settle: () => {} };
   const own = new HeldTextTable(table);

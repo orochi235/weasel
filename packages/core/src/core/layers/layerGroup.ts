@@ -7,18 +7,11 @@ import { warnLayersOnce } from './unknownOrderIds';
  *  view and size being drawn, for passes sized in CSS pixels (`dims.dpr`) or world units, or an animated one. */
 export type LayerEffects = readonly Effect[] | ((view: View, dims: LayerDims) => readonly Effect[]);
 
-/** `effects` as a frame draws them: `undefined` when there are none. A function that throws is told to `onError`, and
- *  gives none. */
-export function effectsFor(
-  owner: { effects?: LayerEffects }, view: View, dims: LayerDims, onError: (error: unknown) => void,
+export function readEffects(
+  owner: { effects?: LayerEffects }, view: View, dims: LayerDims,
 ): readonly Effect[] | undefined {
-  let list: readonly Effect[] | undefined;
-  try {
-    const effects = owner.effects;
-    list = typeof effects === 'function' ? effects.call(owner, view, dims) : effects;
-  } catch (error) {
-    onError(error);
-  }
+  const effects = owner.effects;
+  const list = typeof effects === 'function' ? effects.call(owner, view, dims) : effects;
   return list && list.length > 0 ? list : undefined;
 }
 
@@ -125,9 +118,14 @@ export function wrapGroup(
   /** Told when the `effects` thunk throws; the run then composites without effects. */
   onEffectsError: (error: unknown) => void,
 ): DrawCommand[] {
-  const effects = effectsFor(group, view, dims, onEffectsError);
+  let effects: readonly Effect[] | undefined;
+  try {
+    effects = readEffects(group, view, dims);
+  } catch (error) {
+    onEffectsError(error);
+  }
   const fades = group.alpha !== undefined && group.alpha < 1;
-  const isolate = !effects && !isOwnComposite(group.composite)
+  const isolate = !isOwnComposite(group.composite)
     && (fades || group.colorMatrix !== undefined || readsBackdrop(children));
   if (!effects && !isolate && group.alpha === undefined && group.composite === undefined) return children;
   return [{

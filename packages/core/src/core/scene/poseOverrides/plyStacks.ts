@@ -2,8 +2,9 @@
  * Each node's plies of overrides, kept in the order their writers claimed
  * the node, and the path a stack shows.
  */
-import type { Path, Rect } from '@weasel-js/geom';
+import { samePolygon, type Path, type Rect } from '@weasel-js/geom';
 import { carryBoxPath } from '../derived/depFrame';
+import { derivedPartsOf } from '../derived/derivedParts';
 import type { PoseOverride } from '../types';
 import type { NodeId } from '@weasel-js/routing';
 
@@ -100,6 +101,16 @@ export interface CarriedPath {
   from: Rect;
   to: Rect;
   path: Path;
+  /** Set by a commit, which may publish an in-place edit of `source`: the next read carries it again. */
+  stale: boolean;
+}
+
+/** Whether two carries of one source draw alike. Parts hold paint a caller may edit in place, so a path with parts
+ *  never counts as unchanged. */
+function sameCarry(a: Path, b: Path): boolean {
+  if (derivedPartsOf(b) !== undefined) return false;
+  if (a.kind === 'rect') return b.kind === 'rect' && sameBox(a, b);
+  return b.kind === 'polygon' && samePolygon(a, b);
 }
 
 /**
@@ -119,9 +130,12 @@ export function plyPath<TPose, TData>(
     const to = boxOf(pose);
     if (from === null || to === null || sameBox(from, to)) return ply.path;
     const last = held.carried;
-    if (last !== undefined && last.source === ply.path && sameBox(last.from, from) && sameBox(last.to, to)) return last.path;
-    held.carried = { source: ply.path, from: { ...from }, to: { ...to }, path: carryBoxPath(ply.path, from, to) };
-    return held.carried.path;
+    const holds = last !== undefined && last.source === ply.path && sameBox(last.from, from) && sameBox(last.to, to);
+    if (holds && !last.stale) return last.path;
+    const carried = carryBoxPath(ply.path, from, to);
+    const path = holds && sameCarry(last.path, carried) ? last.path : carried;
+    held.carried = { source: ply.path, from: { ...from }, to: { ...to }, path, stale: false };
+    return path;
   }
   return undefined;
 }

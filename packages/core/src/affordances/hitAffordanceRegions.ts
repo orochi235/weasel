@@ -269,6 +269,14 @@ export function annulusSemiAxes(
 
 // ─── Per-shape hit-test ─────────────────────────────────────────────────────
 
+export function annulusHasCutout(shape: AnnulusRegionShape): boolean {
+  return shape.innerX + shape.innerWidth > shape.innerX && shape.innerY + shape.innerHeight > shape.innerY;
+}
+
+export function regionLive(shape: AffordanceRegion['shape'], xf: TargetTransform, view: View): boolean {
+  return shape.kind === 'point' ? pointRegionLive(shape, xf, view) : xf.toLocal !== null;
+}
+
 function hitRegion(
   region: AffordanceRegion,
   wx: number,
@@ -276,13 +284,13 @@ function hitRegion(
   xf: TargetTransform,
   view: View,
 ): boolean {
+  if (!regionLive(region.shape, xf, view)) return false;
   if (region.shape.kind === 'point') {
     // Square hit, not circular: the handle a `point` region paints is a
     // square, and a circle leaves its corners unclickable.
     //
     // Compared in screen space: testing it in the target's local frame would
     // stretch it under non-uniform zoom.
-    if (!pointRegionLive(region.shape, xf, view)) return false;
     const f = pointRegionFrame(region.shape, xf, view);
     const d = scaleDelta(wx - f.x, wy - f.y, view.scale);
     return areaHolds(f.area, d.x, d.y);
@@ -298,7 +306,7 @@ function hitRegion(
   if (region.shape.kind === 'annulus') {
     const s = region.shape;
     // Outside the inner-rect cutout?
-    const insideInner =
+    const insideInner = annulusHasCutout(s) &&
       local.x >= s.innerX && local.x <= s.innerX + s.innerWidth &&
       local.y >= s.innerY && local.y <= s.innerY + s.innerHeight;
     if (insideInner) return false;

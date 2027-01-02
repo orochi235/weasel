@@ -80,6 +80,28 @@ describe('momentum', () => {
     expect(velocity.x).toBeCloseTo(1000, 6);
   });
 
+  it('uses a monotonic clock when the system time moves backward during a drag', () => {
+    const clock = makeClock();
+    const { result } = renderHook(() => useAnimator(clock));
+    const decay = vi.spyOn(result.current, 'decay');
+    const monotonic = vi.spyOn(performance, 'now').mockImplementation(clock.now);
+    const wallTime = vi.spyOn(Date, 'now').mockReturnValue(1000);
+    try {
+      const behavior = momentum<RectPose>({ animator: result.current });
+      const ctx = makeCtx({ x: 0, y: 0, width: 10, height: 10 }, vi.fn());
+      behavior.onStart?.(ctx);
+      clock.advance(10);
+      wallTime.mockReturnValue(0);
+      ctx.pointer = { worldX: 20, worldY: 0, clientX: 20, clientY: 0 };
+      behavior.onMove?.(ctx, { kind: 'translate', dx: 0, dy: 0 });
+      expect(behavior.onEnd?.(ctx, moveEnd())).toBeNull();
+      expect(decay).toHaveBeenCalledTimes(1);
+    } finally {
+      wallTime.mockRestore();
+      monotonic.mockRestore();
+    }
+  });
+
   it('throws nothing after the same moves if the pointer then rests past the window', () => {
     const clock = makeClock();
     const { result } = renderHook(() => useAnimator(clock));

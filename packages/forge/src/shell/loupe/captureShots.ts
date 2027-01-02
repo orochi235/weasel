@@ -79,15 +79,24 @@ export interface CaptureShotsHooks {
 /** The shots held, by side, and what closes a bitmap once no side holds it. */
 function createShelf(revision: () => number, attached: () => ReadonlySet<string>) {
   const shots = new Map<string, Shot>();
-  const letGo = (shot: Shot | undefined) => {
-    if (!shot) return;
-    for (const held of shots.values()) if (held.bitmap === shot.bitmap) return;
-    shot.bitmap.close();
+  const retiring = new WeakSet<ImageBitmap>();
+  const retire = ({ bitmap }: Shot) => {
+    if (retiring.has(bitmap)) return;
+    retiring.add(bitmap);
+    // Promise consumers can still borrow the bitmap through the end of this turn.
+    setTimeout(() => {
+      for (const held of shots.values()) {
+        if (held.bitmap !== bitmap) continue;
+        retiring.delete(bitmap);
+        return;
+      }
+      bitmap.close();
+    }, 0);
   };
   const evict = (side: string) => {
     const shot = shots.get(side);
     shots.delete(side);
-    letGo(shot);
+    if (shot) retire(shot);
   };
   // A side no lens shows has no detach to drop it: a stale one goes at the next write, and past `LOOSE_SHOTS` the
   // longest unwritten go.
@@ -95,7 +104,7 @@ function createShelf(revision: () => number, attached: () => ReadonlySet<string>
     const replaced = shots.get(side);
     shots.delete(side);
     shots.set(side, shot);
-    letGo(replaced);
+    if (replaced?.bitmap !== shot.bitmap && replaced) retire(replaced);
     const shown = attached();
     const loose = [...shots].filter(([s]) => !shown.has(s));
     let over = loose.length - LOOSE_SHOTS;
@@ -108,11 +117,10 @@ function createShelf(revision: () => number, attached: () => ReadonlySet<string>
     }
   };
   const clear = () => {
-    const bitmaps = new Set([...shots.values()].map((s) => s.bitmap));
+    for (const shot of shots.values()) retire(shot);
     shots.clear();
-    for (const bitmap of bitmaps) bitmap.close();
   };
-  return { shots: shots as ReadonlyMap<string, Shot>, letGo, evict, keep, clear };
+  return { shots: shots as ReadonlyMap<string, Shot>, retire, evict, keep, clear };
 }
 
 /** `attached` names the sides a lens is showing, whose shots are never dropped to make room. */
@@ -123,7 +131,7 @@ export function createCaptureShots(
   hooks: CaptureShotsHooks = {},
 ): CaptureShots {
   const shelf = createShelf(revision, attached);
-  const { shots, letGo, keep } = shelf;
+  const { shots, retire, keep } = shelf;
   const out = new Set<Flight>();
   // The capture each side's lens last asked for, while it is out.
   const wants = new Map<string, Flight>();
@@ -150,7 +158,7 @@ export function createCaptureShots(
     for (const side of keepers) hooks.kept?.(side);
     const kept = keepers.length > 0;
     // Its callers still read it now, whoever has moved on.
-    if (!kept) setTimeout(() => letGo(shot), 0);
+    if (!kept) retire(shot);
     return shot;
   };
   const launch = (lensId: string, { key, payload }: Target): Flight => {

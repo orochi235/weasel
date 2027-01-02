@@ -24,7 +24,7 @@ describe('<Canvas> backgroundFill prop', () => {
       <Canvas
         width={200}
         height={200}
-        layers={{ scene: { layers: [{ key: 'scene', layer: { id: 'scene', label: 'Scene', draw: () => [] } }] } }}
+        layers={{}} sceneLayers={{ layers: [{ key: 'scene', layer: { id: 'scene', label: 'Scene', draw: () => [] } }] }}
         backgroundFill={{ color: '#ff0000' }}
         debug={{ layers: true }}
         debugSinkRef={sinkRef}
@@ -46,7 +46,7 @@ describe('<Canvas> backgroundFill prop', () => {
       <Canvas
         width={200}
         height={200}
-        layers={{ scene: { layers: [{ key: 'scene', layer: { id: 'scene', label: 'Scene', draw: () => [] } }] } }}
+        layers={{}} sceneLayers={{ layers: [{ key: 'scene', layer: { id: 'scene', label: 'Scene', draw: () => [] } }] }}
         debug={{ layers: true }}
         debugSinkRef={sinkRef}
       />,

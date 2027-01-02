@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import {
   faceGeneration,
   listCanvasFonts,
@@ -36,6 +36,14 @@ function currentLabel(family: string, weight: number, style: 'normal' | 'italic'
   return entry != null || dynamicFace !== undefined || outlineFace !== undefined ? family : `${family} — not loaded`;
 }
 
+function availableFontFamilies(): Set<string> {
+  return new Set([
+    ...listAtlasFonts().map((f) => f.family),
+    ...listCanvasFonts().map((f) => f.family),
+    ...listFontOutlines().filter((f) => f.status !== 'failed').map((f) => f.family),
+  ]);
+}
+
 /**
  * `Select` options for a font family, read from the font registry now.
  *
@@ -47,17 +55,12 @@ function currentLabel(family: string, weight: number, style: 'normal' | 'italic'
  */
 export function fontFamilyOptions(args: FontFamilyOptionsArgs = {}): ListOption<string>[] {
   const { value, weight = 400, fontStyle = 'normal' } = args;
-  const baked = listAtlasFonts();
-  const available = [...new Set([
-    ...baked.map((f) => f.family),
-    ...listCanvasFonts().map((c) => c.family),
-    ...listFontOutlines().filter((f) => f.status !== 'failed').map((f) => f.family),
-  ])];
-  const options: ListOption<string>[] = available.map((family) => ({
+  const available = availableFontFamilies();
+  const options: ListOption<string>[] = Array.from(available, (family) => ({
     value: family,
     label: family === value ? currentLabel(family, weight, fontStyle, true) : family,
   }));
-  if (value !== undefined && !available.includes(value)) {
+  if (value !== undefined && !available.has(value)) {
     options.push({ value, label: currentLabel(value, weight, fontStyle, false) });
   }
   return options;
@@ -114,4 +117,11 @@ export function useFontFamilyOptions(args: FontFamilyOptionsArgs = {}): ListOpti
 export function useFontWeightOptions(args: FontWeightOptionsArgs = {}): ListOption<string>[] {
   useFaceGeneration();
   return fontWeightOptions(args);
+}
+
+/** The selected family label, including the fallback the picker would show. */
+export function useSelectedFontFamilyLabel(value: string, weight = 400, style: 'normal' | 'italic' = 'normal'): string {
+  const generation = useFaceGeneration();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the registry generation invalidates the label
+  return useMemo(() => currentLabel(value, weight, style, availableFontFamilies().has(value)), [value, weight, style, generation]);
 }

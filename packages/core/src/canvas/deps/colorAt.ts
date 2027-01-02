@@ -12,12 +12,13 @@ import type { RenderLayer } from 'core/layers/render';
 import type { View } from '@weasel-js/geom';
 import type { ColorAtDep } from 'interactions/actions/depTypes/depSchema';
 import { DEFAULT_FLATTEN_TOLERANCE_PX, type FlattenTolerance, type ImageMinification, type ShaderProgramHandle } from '@weasel-js/renderer';
-import { createLayerSampler, type LayerSampler } from '../pixelReads/layerSample';
+import { createLayerSampler, type LayerSampleArgs, type LayerSampler } from '../pixelReads/layerSample';
 
 /** What the dep reads at each sample: the layers and how the canvas draws them now. */
 export interface ColorAtSource {
   /** The layers sampled, bottom first. */
   layers: () => readonly RenderLayer<unknown>[];
+  layerGroups?: LayerSampleArgs['layerGroups'];
   /** The canvas's custom programs, so a node drawn with one samples as painted. */
   shaders?: readonly ShaderProgramHandle[];
   /** The canvas's image filtering and curve flatness, so a sample reads the pixels it painted. Absent, the canvas
@@ -38,7 +39,7 @@ function sampleColor(source: ColorAtSource, sampler: LayerSampler, point: Parame
   if (painter) return painter.colorAt(point);
   const dims = source.dims();
   if (!dims) return null;
-  return sampler.sample({ layers: source.layers(), data: source.data?.(), view: source.view(), dims, point });
+  return sampler.sample({ layers: source.layers(), data: source.data?.(), view: source.view(), dims, point, layerGroups: source.layerGroups });
 }
 
 export function useColorAt(source: ColorAtSource): ColorAtDep {

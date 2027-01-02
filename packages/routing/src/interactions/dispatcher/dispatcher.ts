@@ -73,12 +73,15 @@ export function createDispatcher(opts?: {
    *  `getVersion()` synchronously inside its callback already sees the new
    *  value (what `useSyncExternalStore` does). */
   let version = 0;
+  let depth = 0;
+  let pending = false;
   function notify(): void {
+    if (depth > 0) { pending = true; return; }
     version++;
     changed.emit();
   }
 
-  const uiOngoing = createUiOngoing(inFlight, notify, opts?.getAction);
+  const uiOngoing = createUiOngoing(inFlight, notify, notificationBoundary, opts?.getAction);
 
   // The context of the input being handled. Set per `handleInput`, so a pump
   // of an in-flight gesture reports the view it is pinned to.
@@ -86,7 +89,7 @@ export function createDispatcher(opts?: {
 
   const run: GestureRun = {
     inFlight, viewId: () => routed?.viewId, apple: () => routed?.apple ?? false, toLocal: () => routed?.toLocal,
-    scope: () => (routed ? scopeOf(routed) : undefined), endings: 0,
+    scope: () => (routed ? scopeOf(routed) : undefined), endings: 0, starting: undefined,
   };
   const invoking = (event: InputEvent, under?: KeymapRouted, taken?: PassedOn): Attempt =>
     (match, action, deps, params) => invokeAction(run, event, match, action, deps, params, under, taken);
@@ -126,32 +129,34 @@ export function createDispatcher(opts?: {
     endAllGestures(run, reason, opts?.keepUi ? isUiGestureId : undefined);
   }
 
-  // Wrap handleInput + cancelAll to notify once per invocation that found or
-  // left a gesture in flight. Done at the boundary (not inside the match
-  // loop) so a start, a pump, and an end each fire exactly one notify. An
-  // event with nothing in flight on either side changed nothing a subscriber
-  // reads, and hover sends one per mouse move.
-  function notifying<T>(runInput: () => T): T {
-    const before = inFlight.handles.size;
+  function notificationBoundary<T>(runInput: () => T): T {
+    depth++;
     try {
       return runInput();
     } finally {
-      if (before > 0 || inFlight.handles.size > 0) notify();
+      depth--;
+      if (depth === 0 && pending) {
+        pending = false;
+        notify();
+      }
     }
   }
-  const cancelAllWithNotify: typeof cancelAll = (reason, opts) => {
-    const before = inFlight.handles.size;
-    try {
-      cancelAll(reason, opts);
-    } finally {
-      if (before > 0) notify();
-    }
-  };
+
+  function notifying<T>(runInput: () => T): T {
+    return notificationBoundary(() => {
+      const before = inFlight.handles.size;
+      try {
+        return runInput();
+      } finally {
+        if (before > 0 || inFlight.handles.size > 0) notify();
+      }
+    });
+  }
 
   return {
     handleInput: (event, ctx) => notifying(() => inContext(ctx, () => handleRouted(event, ctx))),
     ...predictions(run),
-    cancelAll: cancelAllWithNotify,
+    cancelAll: (reason, options) => notifying(() => cancelAll(reason, options)),
     inFlight: () => inFlight.handles,
     inFlightCursor: inFlight.cursor,
     subscribe: changed.subscribe,

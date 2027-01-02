@@ -78,6 +78,15 @@ describe('usePreviewGhostLayer', () => {
     expect(rectsIn(result.current.draw(previewing([g]), VIEW, DIMS) as DrawCommand[]).sort()).toEqual([100, 101, 101]);
   });
 
+  it('carries handle previews through the slot’s pose converter and the parent frame', () => {
+    const { scene, g } = sceneWithGroup();
+    const child = scene.add({ kind: 'mark', layer: 'main', pose: at(1), data: null, parent: g });
+    const toPose = (node: N) => at(node.pose.x + (node.id === g ? 30 : 7));
+    const { result } = renderHook(() => usePreviewGhostLayer({ scene, sceneSlot: { drawOne, toPose } }));
+    const source = { previewIds: () => [child], previewPose: () => at(12) };
+    expect(rectsIn(result.current.draw({ getPreviewSources: () => [source] }, VIEW, DIMS) as DrawCommand[])).toEqual([149]);
+  });
+
   it("ghosts a node at the slot's drawn pose", () => {
     const { scene, g } = sceneWithGroup();
     const drawnPose = (_n: N, pose: RectPose): RectPose => ({ ...pose, x: pose.x + 1000 });

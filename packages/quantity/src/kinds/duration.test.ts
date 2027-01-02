@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { parseAs, present } from '../present';
 import { tag } from '../quantity';
-import { registerUnit } from '../catalog';
+import { registerUnit, unitRegistry } from '../catalog';
 import { duration } from './duration';
+import { msPer, timeUnitMs } from './time';
 import { bytes } from './measure';
 
 const shown = (value: number, places: number, unit?: string) => {
@@ -116,4 +117,18 @@ describe('a duration or byte count speaks its own units', () => {
       release();
     }
   });
+});
+
+it('reads live time aliases with the same precedence as duration tags', ({ onTestFinished }) => {
+  onTestFinished(registerUnit({ name: 'second', symbol: { text: 's', aliases: ['h'] } }));
+  onTestFinished(registerUnit({ name: 'minute', symbol: 'mins' }));
+  onTestFinished(registerUnit({ name: 'angle-minute', symbol: 'amin', compact: 'minute' }));
+  const display = duration({ style: 'units' });
+  expect(parseAs(present(7200, display).text, display)).toBe(7200);
+  expect(parseAs('2mins', display)).toBe(120);
+  for (const { key, value } of unitRegistry.entries()) {
+    if (key !== 'm' && (timeUnitMs(key) !== undefined || timeUnitMs(value.name) !== undefined)) {
+      expect(parseAs(`2${key}`, display), key).toBe(2 * msPer(key) / 1000);
+    }
+  }
 });

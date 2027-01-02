@@ -4,6 +4,7 @@
  */
 import type { Path, PolygonPath, RectPath } from '../path';
 import { countPathAnchors } from './anchors';
+import { splitQuadraticAt } from '../curve';
 import { PathBuilder } from './builder';
 import { cornerSpecAt, hasCorners, storedCorner, withoutCorners, type CornerSpec } from './cornerSpec';
 import { cornerShapeK, cornerShapePieces, type CornerPiece, type CornerShapeFrame } from './cornerShape';
@@ -12,7 +13,6 @@ import {
   type Contour,
 } from './cornerSegments';
 import type { Point } from './cubicMath';
-import { createPart } from '@weasel-js/registry';
 
 /** Below this turn (radians) an anchor is smooth, and no corner can be cut. */
 export const MIN_TURN = 1e-3;
@@ -156,15 +156,23 @@ export interface ResolvedCorners {
   anchorSources: Uint32Array | null;
 }
 
-const expanded = createPart((path: PolygonPath): ResolvedCorners =>
-  hasCorners(path) ? expand(path) : { path: withoutCorners(path), anchorSources: null });
+const expanded = new WeakMap<PolygonPath, ResolvedCorners>();
+
+/** Forget expanded corners after a caller edits a path in place. */
+export function invalidatePathCorners(path: Path): void {
+  if (path.kind === 'polygon') expanded.delete(path);
+}
 
 /** {@link resolveCorners}, also answering which source anchor each anchor of
  *  the result came from, so an array kept per anchor (`vertexColors`) can be
  *  carried onto it with {@link remapPerAnchor}. */
 export function resolveCornersWithSources(path: PolygonPath): ResolvedCorners {
   if (path.corners === undefined) return { path, anchorSources: null };
-  return expanded(path);
+  const previous = expanded.get(path);
+  if (previous !== undefined) return previous;
+  const built = hasCorners(path) ? expand(path) : { path: withoutCorners(path), anchorSources: null };
+  expanded.set(path, built);
+  return built;
 }
 
 /**
@@ -199,6 +207,10 @@ class Emitter {
   src = 0;
   moveTo(x: number, y: number): void { this.b.moveTo(x, y); this.sources.push(this.src); }
   lineTo(x: number, y: number): void { this.b.lineTo(x, y); this.sources.push(this.src); }
+  quadTo(a: number, b: number, x: number, y: number): void {
+    this.b.quadTo(a, b, x, y);
+    this.sources.push(this.src);
+  }
   curveTo(a: number, b: number, c: number, d: number, x: number, y: number): void {
     this.b.curveTo(a, b, c, d, x, y);
     this.sources.push(this.src);
@@ -323,6 +335,12 @@ function emitContour(b: Emitter, c: Contour, cuts: readonly (AnchorCut | null)[]
       if (seg.line) {
         const p = pointAt(seg, t1);
         b.lineTo(p.x, p.y);
+      } else if (seg.quadratic) {
+        const { p0, quadratic: q, p3 } = seg;
+        let piece = [p0.x, p0.y, q.x, q.y, p3.x, p3.y] as const;
+        if (t0 > 0) piece = splitQuadraticAt(...piece, t0)[1];
+        if (t1 < 1) piece = splitQuadraticAt(...piece, (t1 - t0) / (1 - t0))[0];
+        b.quadTo(piece[2], piece[3], piece[4], piece[5]);
       } else {
         const [c1, c2, p3] = subCubic(seg, t0, t1);
         b.curveTo(c1.x, c1.y, c2.x, c2.y, p3.x, p3.y);

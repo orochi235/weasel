@@ -1,4 +1,5 @@
 import { vi } from 'vitest';
+import { DEFAULT_MEDIA_ENVIRONMENT, evaluateMediaQuery, type SvgMediaEnvironment } from '@weasel-js/svg';
 import type { ColorScheme } from '../colorScheme';
 import { mediaList, type MediaSubscription } from './mediaList';
 
@@ -15,35 +16,30 @@ export type MediaSetter<T> = ((next: T) => void) & { listeners: Set<MediaSubscri
 export function stubMatchMedia<T>(initial: T, matches: (query: string, value: T) => boolean): MediaSetter<T> {
   let current = initial;
   const listeners = new Set<MediaSubscription>();
-  const active = new Map<ReturnType<typeof mediaList>, { answer: boolean; created: number }>();
-  let lists = 0;
+  const lists: { list: ReturnType<typeof mediaList>; answer: boolean }[] = [];
   vi.stubGlobal('matchMedia', (query: string) => {
-    let count = 0;
-    const created = lists++;
     const list = mediaList(query, () => matches(query, current), (subscription, added) => {
-      if (added) {
-        listeners.add(subscription);
-        if (++count === 1) active.set(list, { answer: matches(query, current), created });
-      } else {
-        listeners.delete(subscription);
-        if (--count === 0) active.delete(list);
-      }
+      if (added) listeners.add(subscription);
+      else listeners.delete(subscription);
     });
+    lists.push({ list, answer: matches(query, current) });
     return list;
   });
   const update = (next: T) => {
     current = next;
-    const changed: { list: ReturnType<typeof mediaList>; answer: boolean; created: number }[] = [];
-    for (const [list, was] of active) {
-      const answer = matches(list.media, current);
-      if (answer === was.answer) continue;
-      was.answer = answer;
-      changed.push({ list, answer, created: was.created });
+    const changed: typeof lists = [];
+    for (const entry of lists) {
+      const answer = matches(entry.list.media, current);
+      if (answer === entry.answer) continue;
+      entry.answer = answer;
+      changed.push(entry);
     }
-    // A browser tells its lists in the order `matchMedia` made them, whenever each was subscribed to.
-    changed.sort((a, b) => a.created - b.created);
     for (const { list, answer } of changed) {
-      if (active.has(list)) list.dispatchEvent(Object.assign(new Event('change'), { media: list.media, matches: answer }));
+      const init = { media: list.media, matches: answer };
+      const event = typeof MediaQueryListEvent === 'function'
+        ? new MediaQueryListEvent('change', init)
+        : Object.assign(new Event('change'), init);
+      list.dispatchEvent(event);
     }
   };
   const queued: T[] = [];
@@ -62,14 +58,19 @@ export function stubMatchMedia<T>(initial: T, matches: (query: string, value: T)
   return Object.assign(set, { listeners });
 }
 
-/** Whether `query` asks for `feature: value`, however it is spaced and cased. */
-const asksFor = (query: string, feature: string, value: string): boolean =>
-  query.toLowerCase().replace(/\s+/g, '').includes(`${feature}:${value}`);
+function preferenceMatches(query: string, preferences: Partial<SvgMediaEnvironment>): boolean {
+  return evaluateMediaQuery(query, {
+    ...DEFAULT_MEDIA_ENVIRONMENT,
+    width: window.innerWidth,
+    height: window.innerHeight,
+    ...preferences,
+  });
+}
 
-/** `prefers-color-scheme` answers `scheme`. */
+/** Evaluate media queries with `scheme` as the preferred color scheme. */
 export const stubColorScheme = (scheme: ColorScheme): MediaSetter<ColorScheme> =>
-  stubMatchMedia(scheme, (query, current) => asksFor(query, 'prefers-color-scheme', current));
+  stubMatchMedia(scheme, (query, current) => preferenceMatches(query, { prefersColorScheme: current }));
 
-/** `(prefers-reduced-motion: reduce)` matches when `reduce` says so. */
+/** Evaluate media queries with reduced motion enabled when `reduce` says so. */
 export const stubReducedMotion = (reduce: boolean): MediaSetter<boolean> =>
-  stubMatchMedia(reduce, (query, current) => current && asksFor(query, 'prefers-reduced-motion', 'reduce'));
+  stubMatchMedia(reduce, (query, current) => preferenceMatches(query, { prefersReducedMotion: current ? 'reduce' : 'no-preference' }));

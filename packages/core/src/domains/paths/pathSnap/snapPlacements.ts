@@ -19,7 +19,7 @@ const ROOT: readonly SnapPlacement[] = [{ map: null, clips: [] }];
 export function snapPlacementsOf(
   scene: Scene<unknown, string, unknown>,
   poseOf: (node: SnapNode) => unknown,
-  pathOf: (node: SnapNode, pose: unknown) => Path | null,
+  pathOf: (node: SnapNode, pose: unknown) => Path | null | undefined,
   shapes: NodeShapes,
 ): (parent: NodeId) => readonly SnapPlacement[] {
   const beneath = new Map<NodeId, readonly SnapPlacement[]>();

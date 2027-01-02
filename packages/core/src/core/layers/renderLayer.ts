@@ -42,6 +42,8 @@ export interface RenderLayer<TData> {
   /** Whether the layer is shown when no explicit visibility entry exists.
    *  Defaults to `true` when absent. */
   defaultVisible?: boolean;
+  /** Live visibility gate for painting and input, including layers marked `alwaysOn`. */
+  visible?: () => boolean;
   /** When true, the layer is always drawn regardless of the visibility map. */
   alwaysOn?: boolean;
   /**

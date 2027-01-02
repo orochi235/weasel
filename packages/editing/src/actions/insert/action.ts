@@ -75,6 +75,7 @@ export const insertAction: Action = inPlane(defineAction({
   params: insertParams,
   invoker: {
     timing: 'ongoing',
+    replays: true,
     dragThresholdPx: INSERT_DRAG_THRESHOLD_PX,
     start(ctx, opts) {
       const begun = beginInsert(ctx, opts);

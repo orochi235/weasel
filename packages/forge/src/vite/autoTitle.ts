@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 import { posixRelative } from './posixPath.ts';
-import { globDirectory, storyGlobOf } from './storyGlob.ts';
+import { globDirectory, storyGlobOf, unescapeGlobDirectory } from './storyGlob.ts';
 
 // A port of Storybook 10.4.0's auto-title (preview-api `userOrAutoTitle`, common `normalizeStoriesEntry`)
 // for string `stories` entries, which carry no title prefix. It must agree with Storybook or ids and links diverge.
@@ -32,6 +32,6 @@ export function autoTitle(file: string, root: string, stories: readonly string[]
   const importPath = dotted(path);
   const pattern = storyGlobOf(path, stories);
   if (pattern === undefined) return titleParts(path.split('/').filter((s) => s && s !== '.' && s !== '..')).join('/');
-  const directory = dotted(posixRelative(root, resolve(root, globDirectory(pattern)))).replace(/\/$/, '');
+  const directory = dotted(posixRelative(root, resolve(root, unescapeGlobDirectory(globDirectory(pattern))))).replace(/\/$/, '');
   return titleFrom(importPath, directory);
 }

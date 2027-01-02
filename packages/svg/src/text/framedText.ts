@@ -80,7 +80,7 @@ export function framedTextReading(g: SvgGroupNode): FramedTextReading | null {
     const written = svgLeafFromKit(full, pose);
     const asRead = written?.kind === 'group' ? withText(written, parts.text) : null;
     if (asRead && parts.shadow && fadesEachLayer(parts.shadow)) asRead.children[0] = textShadowFromKit(full, pose, true);
-    if (asRead && writtenAlike(asRead, read)) {
+    if (asRead && writtenAlike(asRead, read, parts.shadow !== null)) {
       return { parts, ...(edge && !stated.edge ? { edge } : {}), ...(shadow && !stated.shadow ? { shadow } : {}) };
     }
   }

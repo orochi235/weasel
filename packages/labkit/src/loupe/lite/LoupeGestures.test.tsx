@@ -53,6 +53,13 @@ function peek(): void {
   });
 }
 
+it('peeks a standalone loupe without an input provider', () => {
+  render(<Wall id="a" wrap={bare} />);
+  fireEvent.pointerMove(screen.getByTestId('a'), { clientX: 10, clientY: 10 });
+  peek();
+  expect(visible('a')).toBe('true');
+});
+
 describe('<LoupeGestures> with two loupes on the page', () => {
   it('peeks the loupe under the pointer, though the other was pressed last', () => {
     render(

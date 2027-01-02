@@ -1,3 +1,4 @@
+import { strokeScale } from '../properties/lengths';
 /** The value an animated property shows where no animation sets it, as an animation reads it. */
 import { getOwn } from '@weasel-js/registry';
 import { declaredOf, resolveCurrentColor } from './cascade';
@@ -43,7 +44,7 @@ export function underlyingValueOf(el: Element, prop: string): string | null {
   const known = getOwn(PROPERTIES, prop);
   const raw = known?.inherits ? inheritedValueOf(el, prop as InheritedPropertyName) : ownValueOf(el, prop, known !== undefined);
   if (raw === null) return null;
-  return COLORS.has(prop) ? resolveCurrentColor(raw, styleAt(el)) : drawnNumber(prop, raw);
+  return COLORS.has(prop) ? resolveCurrentColor(raw, styleAt(el)) : drawnNumber(el, prop, raw);
 }
 
 const NUMBERS_READ: ReadonlySet<string> = new Set(['stroke-width', 'stroke-dashoffset', 'stroke-miterlimit', 'letter-spacing'] satisfies NumberRead[]);
@@ -52,10 +53,10 @@ const isNumberRead = (prop: string): prop is NumberRead => NUMBERS_READ.has(prop
 
 /** `raw` as the number the static reader of `prop` takes it as, or `prop`'s initial value where that reader cannot read
  *  it; `raw` itself for a property that is no number, and for `letter-spacing: normal`. */
-function drawnNumber(prop: string, raw: string): string | null {
+function drawnNumber(el: Element, prop: string, raw: string): string | null {
   const kind = smilKind(prop);
   if (isNumberRead(prop) || kind === 'opacity') {
-    const n = isNumberRead(prop) ? readProperty(prop, raw) : readRatio(raw.trim());
+    const n = isNumberRead(prop) ? readProperty(prop, raw, undefined, undefined, (unit) => strokeScale(el, unit)) : readRatio(raw.trim());
     return n === null ? raw : n === undefined ? getOwn(INITIAL, prop) ?? null : String(n);
   }
   // An attribute no cascade reader takes, such as a gradient's `x1`; `pathLength` is a number and never a length.

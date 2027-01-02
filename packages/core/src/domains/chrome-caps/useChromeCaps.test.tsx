@@ -21,7 +21,7 @@ const SURFACE: SurfaceRuleInputs = {
   editingAnchors: false, device: DEFAULT_DEVICE_PROFILE,
 };
 const view = (over: Partial<ViewRuleInputs> = {}): ViewRuleInputs => ({
-  selection: [], view: { x: 0, y: 0, scale: { x: 1, y: 1 } }, action: { kind: null, id: null }, ...over,
+  selection: [], multiActive: false, view: { x: 0, y: 0, scale: { x: 1, y: 1 } }, action: { kind: null, id: null }, ...over,
 });
 const EDIT: ActiveMode = { id: 'edit', allowedCapabilities: new Set(['anchors.edit']) as ActiveMode['allowedCapabilities'] };
 
@@ -34,9 +34,12 @@ describe('surfaceRuleCtx', () => {
     expect(ctx.zoom).toBe(2);
   });
 
-  it('derives multiActive from the selection', () => {
-    expect(surfaceRuleCtx(SURFACE, view({ selection: [A] })).multiActive).toBe(false);
-    expect(surfaceRuleCtx(SURFACE, view({ selection: [A, B] })).multiActive).toBe(true);
+  it('uses the view’s handle mode and preserves the full selection', () => {
+    const selection = [A, B];
+    expect(surfaceRuleCtx(SURFACE, view({ selection, multiActive: false }))).toMatchObject({
+      selection, multiActive: false,
+    });
+    expect(surfaceRuleCtx(SURFACE, view({ selection, multiActive: true })).multiActive).toBe(true);
   });
 
   it('reports normal mode and allows every capability when the surface has no mode', () => {

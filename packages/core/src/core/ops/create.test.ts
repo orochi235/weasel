@@ -11,14 +11,15 @@ import type { Op } from '@weasel-js/history';
 
 interface Obj { id: string; value: number }
 
-function makeAdapter() {
+function makeAdapter(initial?: Obj) {
+  const nodes = new Map(initial ? [[initial.id, initial]] : []);
   const inserts: Obj[] = [];
   const removes: string[] = [];
   return {
-    getNode: (): Obj | undefined => undefined,
+    getNode: (id: string) => nodes.get(id),
     getChildren: (): string[] => [],
-    insertNode: (o: Obj) => inserts.push(o),
-    removeNode: (id: string) => removes.push(id),
+    insertNode: (o: Obj) => { nodes.set(o.id, o); inserts.push(o); },
+    removeNode: (id: string) => { nodes.delete(id); removes.push(id); },
     inserts,
     removes,
   };
@@ -34,7 +35,7 @@ describe('createInsertOp', () => {
 
   it('inverts to a remove', () => {
     const obj: Obj = { id: 'a', value: 1 };
-    const adapter = makeAdapter();
+    const adapter = makeAdapter(obj);
     createInsertOp<Obj>({ node: obj }).invert().apply(adapter as any);
     expect(adapter.removes).toEqual(['a']);
   });
@@ -248,5 +249,74 @@ describe('Scene.removeMany with keep', () => {
     expect(path()).toBeNull();
     s.undo();
     expect(path()).not.toBeNull();
+  });
+});
+
+it.each([false, true])('replays only the cascade members its first apply inserted (restored: %s)', (restore) => {
+  const s = makeScene();
+  const make = (id: string) => ({ id: asNodeId(id), kind: 'mark' as const, layer: 'structures' as const, pose: POSE, data: { label: id } });
+  const first = make('first');
+  const existing = make('existing');
+  s.add(existing);
+  const history = createHistory(sceneMutators(s));
+  history.apply(createInsertOp({ node: first, cascaded: [{ node: first, index: 0 }, { node: existing, index: 1 }] }));
+  history.undo();
+  s.remove(existing.id);
+  if (restore) history.restore(JSON.parse(JSON.stringify(history.serialize())));
+  for (let pass = 0; pass < 2; pass++) {
+    history.redo();
+    expect(s.roots).toEqual([first.id]);
+    history.undo();
+    expect(s.roots).toEqual([]);
+  }
+});
+
+describe('cascade insertion locks', () => {
+  const part = (id: string, layer: Layer = 'structures') => ({
+    id: asNodeId(id), kind: 'mark' as const, layer, pose: POSE, data: { label: id },
+  });
+
+  it('leaves no locked node behind when another entry cannot be placed', () => {
+    const s = makeScene();
+    const first = { ...part('first'), locked: true };
+    const second = { ...part('second'), locked: false, parent: asNodeId('missing') };
+    const op = createInsertOp({ node: first, cascaded: [{ node: first, index: 0 }, { node: second, index: 0 }] });
+    expect(() => op.apply(sceneMutators(s))).toThrow();
+    expect(s.get(first.id)).toBeUndefined();
+
+    s.setLayerLocked('plantings', true);
+    const planted = part('planted', 'plantings');
+    const lockedLayer = createInsertOp({ node: first, cascaded: [{ node: first, index: 0 }, { node: planted, index: 0 }] });
+    expect(() => lockedLayer.apply(sceneMutators(s))).toThrow(/locked/);
+    expect(s.get(first.id)).toBeUndefined();
+  });
+
+  it.each([false, true])('restores the children of a locked group as one insert (restored: %s)', (restore) => {
+    const s = makeScene();
+    const group = { ...part('group'), kind: 'group' as const, locked: true };
+    s.add(group);
+    const child = { ...part('child'), parent: group.id };
+    s.unlocked(() => s.add(child));
+    const m = sceneMutators(s);
+    const history = createHistory(m);
+    s.unlocked(() => history.apply(createDeleteOp({ node: m.getNode(group.id)! })));
+    if (restore) history.restore(JSON.parse(JSON.stringify(history.serialize())));
+    history.undo();
+    expect(s.get(group.id)?.locked).toBe(true);
+    expect(s.childrenOf(group.id)).toEqual([child.id]);
+  });
+
+  it.each([false, true])('undoes a locked insert in standalone history (restored: %s)', (restore) => {
+    const s = makeScene();
+    const node = { ...part('locked'), locked: true };
+    const m = sceneMutators(s);
+    const history = createHistory(m);
+    history.apply(createInsertOp({ node }));
+    expect(() => createDeleteOp({ node }).apply(m)).toThrow(/locked/);
+    if (restore) history.restore(JSON.parse(JSON.stringify(history.serialize())));
+    history.undo();
+    expect(s.get(node.id)).toBeUndefined();
+    history.redo();
+    expect(s.get(node.id)?.locked).toBe(true);
   });
 });

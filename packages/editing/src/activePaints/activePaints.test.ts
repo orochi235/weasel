@@ -3,6 +3,53 @@ import { createToolOptionValues, SHARED_TOOL_OPTIONS } from '@weasel-js/routing'
 import { createActivePaints } from './activePaints';
 
 describe('createActivePaints', () => {
+  it('restores the saved paint from a synchronous notification', () => {
+    const paints = createActivePaints({ initial: { fill: { color: 'red' } } });
+    const off = paints.subscribe(() => {
+      if (paints.get().fill === null) paints.toggleNone('fill');
+    });
+    paints.toggleNone('fill');
+    expect(paints.get().fill).toEqual({ color: 'red' });
+    off();
+  });
+
+  it('keeps saved paint in the backing store during a temporary layer', () => {
+    const base = createToolOptionValues();
+    const layer = createToolOptionValues();
+    const listeners = new Set<() => void>();
+    let current = base;
+    const paints = createActivePaints({
+      initial: { fill: { color: 'red' } },
+      values: {
+        backingFor: () => ({ current, base }),
+        get: (owner) => current.get(owner),
+        set: (owner, key, value) => current.set(owner, key, value),
+        subscribe(fn) {
+          listeners.add(fn);
+          return () => { listeners.delete(fn); };
+        },
+      },
+    });
+    const switchTo = (store: typeof base) => {
+      current = store;
+      for (const tell of [...listeners]) tell();
+    };
+    paints.toggleNone('fill');
+    layer.set(SHARED_TOOL_OPTIONS, 'fill', { color: 'blue' });
+    switchTo(layer);
+    paints.toggleNone('fill');
+    paints.setFill({ color: 'green' });
+    switchTo(base);
+    expect(paints.toggleNone('fill')).toEqual({ color: 'red' });
+
+    paints.toggleNone('fill');
+    switchTo(layer);
+    base.set(SHARED_TOOL_OPTIONS, 'fill', { color: 'black' });
+    base.set(SHARED_TOOL_OPTIONS, 'fill', null);
+    switchTo(base);
+    expect(paints.toggleNone('fill')).toEqual({ color: '#ffffff' });
+  });
+
   it('reset returns fill to white and stroke to black', () => {
     const p = createActivePaints();
     p.setFillColor('#123456ff');

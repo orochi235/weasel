@@ -62,6 +62,10 @@
       "types": "./dist/createDomFocusScope.d.ts",
       "import": "./dist/createDomFocusScope.js"
     },
+    "./field-locale": {
+      "types": "./dist/useFieldLocale.d.ts",
+      "import": "./dist/useFieldLocale.js"
+    },
     "./style.css": "./dist/style.css",
     "./package.json": "./package.json"
   },

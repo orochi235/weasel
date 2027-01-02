@@ -8,7 +8,6 @@ import type { BodyClassification } from '@weasel-js/gestures';
 import type { ChromeState } from 'core/selection/chromeState';
 import type { EditAnchorsDep } from 'interactions/actions/depTypes/depSchema';
 import type { PlaneMap } from 'core/viewport/parallax';
-import { pathFromPlane } from '../picking/planeClips';
 import type { View } from '@weasel-js/geom';
 import type { AffordanceHit, WorldPoint } from '@weasel-js/routing';
 import { affordanceClaim } from 'affordances/claim';
@@ -21,6 +20,10 @@ import type { ChromeLayerSlot } from '../subviews/viewRegistry';
 import type { RenderLayer } from 'core/layers/render';
 
 export type { AnchorState };
+
+export function chromeSlotForAffordance(id: string): ChromeLayerSlot {
+  return id === PATH_ANCHOR_CHROME_ID ? 'pathEditingOverlay' : 'selectionOverlay';
+}
 
 /** What decides the kit's chrome affordances — their sizes and which ones
  *  exist. Shared by the hit-test and the slops overlay, which draws them. */
@@ -101,9 +104,7 @@ export function chromeAffordances(opts: ChromeAffordanceOptions = {}): Affordanc
  */
 export function anchorStateFrom(
   getRegistry: () => { get(name: 'editAnchors'): EditAnchorsDep | undefined } | null,
-  /** The editable path in the world the hit-test is asked in. A node on a
-   *  parallax plane stores its path in the plane's world; the surface carries
-   *  it into the asking camera's. Default: unchanged. */
+  /** How the camera maps into the editable path's plane. */
   planeOf?: (id: string) => PlaneMap | null,
 ): () => AnchorState | null {
   return () => {
@@ -111,18 +112,11 @@ export function anchorStateFrom(
     if (!dep) return null;
     return {
       editingId: dep.editingId || null,
-      // The hit-test reads world-coord anchor positions, so route through
-      // `getEditablePath`: both pose-as-polygon and `data.path` consumers
-      // resolve correctly.
-      getPose: (id) => pathFromPlane(dep.getEditablePath(id), planeOf?.(id) ?? null),
+      getPose: (id) => dep.getEditablePath(id),
       ...(planeOf ? { planeOf } : {}),
       getNode: (id) => dep.getNodeShape(id),
-      getEditablePath: (id) => dep.getEditablePath(id),
       ...(dep.extensions ? { extensions: dep.extensions } : {}),
-      getOutline: (id) => {
-        const path = dep.getOutlinePath?.(id) ?? dep.getEditablePath(id);
-        return pathFromPlane(path, planeOf?.(id) ?? null);
-      },
+      getOutline: (id) => dep.getOutlinePath?.(id) ?? dep.getEditablePath(id),
     };
   };
 }
@@ -150,9 +144,19 @@ export function buildAffordanceAt(
       getChromeState(),
       getView(),
       visible,
-      (id) => id === PATH_ANCHOR_CHROME_ID ? anchors : selection,
+      (id) => chromeSlotForAffordance(id) === 'pathEditingOverlay' ? anchors : selection,
     );
     return hit ? toAffordanceHit(hit) : null;
+  };
+}
+
+function commonScratchFields(value: unknown): Pick<AffordanceHit, 'targetIds' | 'anchor' | 'fixedPoint'> {
+  if (value === null || typeof value !== 'object') return {};
+  const scratch = value as CommonAffordanceScratch;
+  return {
+    ...(scratch.targetId !== undefined ? { targetIds: [scratch.targetId] } : {}),
+    ...(scratch.anchor !== undefined ? { anchor: scratch.anchor } : {}),
+    ...(scratch.fixedPoint !== undefined ? { fixedPoint: scratch.fixedPoint } : {}),
   };
 }
 
@@ -162,14 +166,11 @@ export function buildAffordanceAt(
  * that consume them read them there; the whole scratch rides along as `payload`.
  */
 function toAffordanceHit(hit: AffordanceRegionHit): AffordanceHit {
-  const scratch = (hit.binding.initialScratch ?? {}) as CommonAffordanceScratch;
   return {
     kind: hit.region.hitKind ?? `${hit.affordanceId}:${hit.regionId}`,
     owner: hit.affordanceId,
     ...affordanceClaim(hit.region),
-    ...(scratch.targetId !== undefined ? { targetIds: [scratch.targetId] } : {}),
-    ...(scratch.anchor !== undefined ? { anchor: scratch.anchor } : {}),
-    ...(scratch.fixedPoint !== undefined ? { fixedPoint: scratch.fixedPoint } : {}),
+    ...commonScratchFields(hit.binding.initialScratch),
     ...(hit.cursor !== undefined ? { cursor: hit.cursor } : {}),
     ...(hit.binding.initialScratch !== undefined ? { payload: hit.binding.initialScratch } : {}),
   } as AffordanceHit;
@@ -216,6 +217,7 @@ export function layerAffordance(layerId: string, claim: LayerHit): AffordanceHit
     kind: claim.kind ?? `layer:${layerId}`,
     owner: layerId,
     ...affordanceClaim(claim),
+    ...commonScratchFields(claim.initialScratch),
     ...(claim.floats ? { floats: true } : {}),
     ...(claim.cursor !== undefined ? { cursor: claim.cursor } : {}),
     ...(claim.initialScratch !== undefined ? { payload: claim.initialScratch } : {}),

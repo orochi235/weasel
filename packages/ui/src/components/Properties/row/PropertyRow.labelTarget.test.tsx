@@ -1,4 +1,6 @@
-import { render, screen } from '@testing-library/react';
+import { useState } from 'react';
+
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { Input } from '../../Input';
 import { PropertyRow } from './PropertyRow';
@@ -46,4 +48,28 @@ describe('PropertyRow points its label at the control that claims it', () => {
     expect(rowLabel().htmlFor).toBe('width');
     expect(rowLabel().control).toBe(document.getElementById('width'));
   });
+});
+
+it('follows the remaining control when a child removes the original target', async () => {
+  function Original() {
+    const [show, setShow] = useState(true);
+    return <><button type="button" onClick={() => setShow(false)}>Remove original</button>{show && <input id="width" />}</>;
+  }
+  render(<PropertyRow label="Width" htmlFor="width"><Original /><Input id="units" aria-label="Units" /></PropertyRow>);
+  expect(rowLabel().htmlFor).toBe('width');
+  fireEvent.click(screen.getByRole('button', { name: 'Remove original' }));
+  await waitFor(() => expect(rowLabel().control).toBe(screen.getByRole('textbox', { name: 'Units' })));
+});
+
+it.each(['block', 'inline'] as const)('reserves the primary id in a %s row with a kit readout', (layout) => {
+  render(<PropertyRow label="Width" htmlFor="width" layout={layout} readout={<Input data-testid="readout" />}><Input data-testid="primary" /></PropertyRow>);
+  expect(screen.getByTestId('readout').querySelector('input')?.id).not.toBe('width');
+  expect(rowLabel().control).toBe(screen.getByTestId('primary').querySelector('input'));
+});
+
+it('keeps the primary control mounted when a paired readout appears', () => {
+  const { rerender } = render(<PropertyRow label="Width" layout="inline" pairReadout><Input /></PropertyRow>);
+  const primary = screen.getByRole('textbox');
+  rerender(<PropertyRow label="Width" layout="inline" pairReadout readout="50%"><Input /></PropertyRow>);
+  expect(screen.getByRole('textbox')).toBe(primary);
 });

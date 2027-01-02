@@ -175,6 +175,12 @@ describe('edgeReach', () => {
 });
 
 describe('scaleEdges', () => {
+  it('keeps seams ordered when the unlocked span rounds below zero', () => {
+    const locked = [true, false, true];
+    expect(scaleEdges([0.1, 0.2, 0.3, 2.1], locked, 'max', 2)).toEqual([0.1, 0.2, 0.2, 2]);
+    expect(scaleEdges([-2.1, -0.3, -0.2, -0.1], locked, 'min', -2)).toEqual([-2, -0.2, -0.2, -0.1]);
+  });
+
   const edges = [0, 0.2, 0.6, 1];
   const round = (xs: readonly number[] | null) => xs?.map((x) => Math.round(x * 1e6) / 1e6);
 

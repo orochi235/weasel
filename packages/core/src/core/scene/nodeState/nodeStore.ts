@@ -5,6 +5,7 @@
  * Everything here reads and writes `state.nodes` and `state.roots` directly;
  * none of it records. The kit ops call it from both of their directions.
  */
+import { appendAll } from '@weasel-js/registry';
 import { dwarn, type NodeId } from '@weasel-js/routing';
 import { createDependentsIndex, type DependentsIndex } from '../derived/dependents';
 import { shownCopyOf } from './nodeAsShown';
@@ -29,9 +30,19 @@ export function createNodeStore<TData, TLayer extends string, TPose>(
   invalidateOrder: () => void,
   fnFields: readonly NodeFnField[],
 ) {
-  const links = createTreeLinks(state, invalidateOrder);
+  const links = createTreeLinks(state, invalidateOrder, hasChildListReaders, childrenChanged);
+  const derivations = createDerivationIndex(state, links);
+
+  function hasChildListReaders(): boolean {
+    return derivations.childDerived.size > 0 || !derivations.dependents.isEmpty();
+  }
+
+  function childrenChanged(parents: NodeId | Iterable<NodeId | null>): void {
+    derivations.invalidateChildLists(parents);
+  }
+
   return {
-    ...createDerivationIndex(state, links),
+    ...derivations,
     ...links,
     ...createNodeFunctions<TData, TLayer, TPose>(fnFields),
   };
@@ -41,7 +52,30 @@ export function createNodeStore<TData, TLayer extends string, TPose>(
 function createTreeLinks<TData, TLayer extends string, TPose>(
   state: NodeStoreState<TData, TLayer, TPose>,
   invalidateOrder: () => void,
+  hasChildListReaders: () => boolean,
+  childrenChanged: (parents: NodeId | Iterable<NodeId | null>) => void,
 ) {
+  let changedParents: Set<NodeId> | undefined;
+
+  function noteLinkChange(parent: NodeId | null): void {
+    invalidateOrder();
+    if (parent === null || !hasChildListReaders()) return;
+    if (changedParents) changedParents.add(parent);
+    else childrenChanged(parent);
+  }
+
+  function batchLinks<T>(edit: () => T): T {
+    if (changedParents || !hasChildListReaders()) return edit();
+    const parents = new Set<NodeId>();
+    changedParents = parents;
+    try {
+      return edit();
+    } finally {
+      changedParents = undefined;
+      if (parents.size > 0) childrenChanged(parents);
+    }
+  }
+
   function requireNode(id: NodeId): MutableNode<TData, TLayer, TPose> {
     const n = state.nodes.get(id);
     if (!n) throw new SceneMembershipError(`Scene: unknown node id "${id}"`);
@@ -59,7 +93,7 @@ function createTreeLinks<TData, TLayer extends string, TPose>(
     const idx = sibs.indexOf(id);
     if (idx < 0) throw new Error(`Scene: node "${id}" not found in its parent's children`);
     sibs.splice(idx, 1);
-    invalidateOrder();
+    noteLinkChange(node.parent);
     return { parent: node.parent, index: idx };
   }
 
@@ -68,7 +102,17 @@ function createTreeLinks<TData, TLayer extends string, TPose>(
     sibs.splice(slotIndex(index, sibs.length), 0, id);
     const node = requireNode(id);
     node.parent = parent;
+    noteLinkChange(parent);
+  }
+
+  function restoreChildLists(lists: ReadonlyMap<NodeId | null, readonly NodeId[]>): void {
+    for (const [parent, before] of lists) {
+      const siblings = siblingsOf(parent);
+      siblings.length = 0;
+      appendAll(siblings, before);
+    }
     invalidateOrder();
+    if (hasChildListReaders()) childrenChanged(lists.keys());
   }
 
   function descendants(id: NodeId, out: NodeId[]): void {
@@ -80,7 +124,7 @@ function createTreeLinks<TData, TLayer extends string, TPose>(
     }
   }
 
-  return { requireNode, siblingsOf, detach, attach, descendants };
+  return { requireNode, siblingsOf, detach, attach, batchLinks, restoreChildLists, descendants };
 }
 
 /** Drop `node`'s pose-keyed derivations, and those on the copy a reader was handed of it as it shows. */
@@ -162,14 +206,15 @@ function createDerivationIndex<TData, TLayer extends string, TPose>(
     for (const id of ids) for (const dep of dependents.transitiveDependentsOf(id)) walk.drop(dep);
   }
 
-  /** A `dependsOn: 'children'` container derives from nodes the reverse index
-   *  never sees, so its invalidation runs the other way: up the parent chain
-   *  from `start` inclusive, and on to each such ancestor's own dependents.
-   *
-   *  Callers that removed or reparented a node pass the parent explicitly —
-   *  a gone node cannot say who its parent was. */
-  function invalidateChildDerivedFrom(start: NodeId | null): void {
-    if (childDerived.size > 0) dropWalk().climb(start);
+  /** The changed lists belong to the parents, even when those parents derive from something else. */
+  function invalidateChildLists(parents: NodeId | Iterable<NodeId | null>): void {
+    const walk = dropWalk();
+    const invalidate = (parent: NodeId): void => {
+      walk.drop(parent);
+      for (const dep of dependents.transitiveDependentsOf(parent)) walk.drop(dep);
+    };
+    if (typeof parents === 'string') invalidate(parents);
+    else for (const parent of parents) if (parent !== null) invalidate(parent);
   }
 
   const dropWalk = () => createDropWalk(state.nodes, dependents, childDerived);
@@ -236,7 +281,7 @@ function createDerivationIndex<TData, TLayer extends string, TPose>(
   }
 
   return {
-    dependents, childDerived, invalidateDependents, invalidateDependentsOf, fieldWritten, invalidateChildDerivedFrom, trackChildDerived, retarget,
+    dependents, childDerived, invalidateDependents, invalidateDependentsOf, fieldWritten, invalidateChildLists, trackChildDerived, retarget,
     removalClosure,
   };
 }

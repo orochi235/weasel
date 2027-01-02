@@ -25,8 +25,9 @@ export interface KeyBankProps {
 
 /**
  * Groups keys that print their legends at one size, the way a keyboard's
- * function row or navigation cluster does. Each key picks the spelling that
- * fits it best; every single-line legend then prints at the smallest scale
+ * function row or navigation cluster does. A fixed key (square, given
+ * `style.width`, or passed `fixed`) picks a spelling to fit its box. A naturally
+ * sized key prints its first spelling. Every shared legend prints at the smallest scale
  * any member needs, floored at `minScale`. A key on a two-line spelling sizes
  * itself. Keys outside a bank are never fitted.
  *

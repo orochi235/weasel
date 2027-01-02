@@ -1,6 +1,7 @@
 import { DEFAULT_FLATTEN_TOLERANCE_PX, type DrawCommand } from '@weasel-js/renderer';
 import type { CommandFill, CommandStroke } from '@weasel-js/paint';
 import { PATH_L, PATH_M, PATH_Z, lerp } from '@weasel-js/geom';
+import { annulusHasCutout } from './hitAffordanceRegions';
 import type { AnnulusRegionShape } from './types';
 
 type Pt = { x: number; y: number };
@@ -46,7 +47,7 @@ export function annulusCommands(
   }
   const outline = insetPx > 0 ? insetEllipse(ellipse, toScreen, insetPx) : ellipse;
   if (outline.length < 3) return [];
-  const hasCut = cut.r > cut.l && cut.b > cut.t;
+  const hasCut = annulusHasCutout(shape);
   const out: DrawCommand[] = [];
   if (fill) {
     const pieces = hasCut ? ringPieces(outline, cut) : [outline];

@@ -6,7 +6,7 @@ import { definesFrame } from 'core/scene/posing/effectivePose';
 import { deriveParallaxView, planeMap, type ParallaxOptions, type PlaneMap } from 'core/viewport/parallax';
 import { createLayerPlaneLookup } from '../picking/pickWalk';
 import { clipCarrier, copyCarrier, planeTransform } from '../picking/planeClips';
-import { splitOverChildren } from './overChildren';
+import { splitOverChildren, takeKitLabel } from './overChildren';
 import { DRAWS_CHILDREN, DRAWS_NOTHING, DRAWS_SELF, DRAWS_STAND_IN, drawnParts, partsAtRung } from 'core/scene/nodeFields/drawnParts';
 import { ownCopiesOf, type CopyBearing } from '../bounds/copiesAbove';
 import type { LodWalk } from '../lod/lodWalk';
@@ -189,7 +189,7 @@ export interface SceneTreeOptions<TNode, TPose> {
   /** The path a container computes from its dependencies' poses: the scene's
    *  lookup, or `adapterDerivedPathOf` for an adapter with no scene. Left out,
    *  a derived container contributes no clip. */
-  derivedPathOf?: (node: TNode, pose: TPose) => Path | null;
+  derivedPathOf?: (node: TNode, pose: TPose) => Path | null | undefined;
   /** The node as shown by data and visibility overrides. Absent, the adapter's node. */
   flagsOf?: ((node: TNode) => TNode) | null;
   /** True for a node whose paint cannot be seen — see `paintMissesView`. Its
@@ -339,6 +339,7 @@ export function buildSceneTree<
     const cullable = !copied && (pick === null || (pick.rung === 'full' && pick.fade === undefined));
     const painted = bucket && !(cullable && culled?.(node, drawn, v)) ? paintAtRung(drawOne, node, drawn, v, pick) : null;
     const { under: self, over } = splitOverChildren(painted ?? []);
+    const indexed = over.length > 0 && takeKitLabel(over, node, pose) && drawn === pose;
 
     // Every node walked emits a wrapper group even with empty paint, keeping the per-node tree
     // shape stable. A node's own clip is its children's, so its own paint, over
@@ -355,7 +356,7 @@ export function buildSceneTree<
     if (bucket && over.length > 0) {
       if (standInCopies) pushStandInCopies(bucket, standInCopies, over, pickId, ancestorClips, node.layer, carry);
       bucket.push(wrap(over));
-      if (!outgoing) lod?.paintedOver?.(id, over);
+      if (!outgoing) lod?.paintedOver?.(id, over, indexed);
     }
   }
 

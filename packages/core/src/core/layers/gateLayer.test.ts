@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { gateLayer } from './gateLayer';
-import { drawLayers, type RenderLayer } from './render';
+import { drawLayers, drawOneLayer, isLayerPainted, type RenderLayer } from './render';
 import { createTileHost } from './tileHost';
 import type { DrawCommand } from '@weasel-js/renderer';
 
@@ -21,7 +21,7 @@ describe('gateLayer', () => {
     const inner = makeLayer();
     const visible = true;
     const gated = gateLayer({ layer: inner, visible: () => visible });
-    const out = gated.draw(undefined, stubView, stubDims);
+    const out = drawOneLayer(gated, undefined, stubView, stubDims);
     expect(out.length).toBe(1);
     expect(inner.draw).toHaveBeenCalledTimes(1);
     void visible;
@@ -30,7 +30,7 @@ describe('gateLayer', () => {
   it('emits an empty array (and does not call inner draw) when `visible()` returns false', () => {
     const inner = makeLayer();
     const gated = gateLayer({ layer: inner, visible: () => false });
-    const out = gated.draw(undefined, stubView, stubDims);
+    const out = drawOneLayer(gated, undefined, stubView, stubDims);
     expect(out).toEqual([]);
     expect(inner.draw).not.toHaveBeenCalled();
   });
@@ -39,11 +39,11 @@ describe('gateLayer', () => {
     const inner = makeLayer();
     let visible = false;
     const gated = gateLayer({ layer: inner, visible: () => visible });
-    expect(gated.draw(undefined, stubView, stubDims)).toEqual([]);
+    expect(drawOneLayer(gated, undefined, stubView, stubDims)).toEqual([]);
     visible = true;
-    expect(gated.draw(undefined, stubView, stubDims).length).toBe(1);
+    expect(drawOneLayer(gated, undefined, stubView, stubDims).length).toBe(1);
     visible = false;
-    expect(gated.draw(undefined, stubView, stubDims)).toEqual([]);
+    expect(drawOneLayer(gated, undefined, stubView, stubDims)).toEqual([]);
   });
 
   it('preserves id, label, defaultVisible, alwaysOn, space from the wrapped layer', () => {
@@ -83,17 +83,33 @@ describe('gateLayer', () => {
     const gated = gateLayer({ layer: { ...makeLayer(), hitTest: () => hit }, visible: () => visible });
     expect(gated.hitTest!(0, 0, undefined, stubView, stubDims)).toBe(hit);
     visible = false;
+    expect(isLayerPainted(gated, {}, undefined)).toBe(false);
     expect(gated.hitTest!(0, 0, undefined, stubView, stubDims)).toBeNull();
   });
 
-  it('keys the wrapped layer\'s cache on visibility as well', () => {
-    let visible = true;
-    const gated = gateLayer({ layer: { ...makeLayer(), deps: () => ['a'] }, visible: () => visible });
-    const shown = gated.deps!(undefined, stubView, stubDims);
-    visible = false;
-    const hidden = gated.deps!(undefined, stubView, stubDims);
-    expect(shown).toHaveLength(hidden.length);
-    expect(shown.every((d, i) => Object.is(d, hidden[i]))).toBe(false);
+  it('skips a nested closed mask gate before evaluating dependencies', () => {
+    const deps = vi.fn(() => ['a']);
+    const mask = gateLayer({ layer: { ...makeLayer(), alwaysOn: true, deps }, visible: () => false });
+    const outer = gateLayer({ layer: mask, visible: () => true });
+    expect(drawLayers([outer], undefined, {}, undefined, stubView, stubDims, new Map(), undefined, [
+      { id: 'mask', layers: [mask.id], composite: 'destination-in' },
+    ])).toEqual([]);
+    expect(deps).not.toHaveBeenCalled();
+  });
+
+  it('forwards optional methods as they are added and removed', () => {
+    const layer = makeLayer();
+    const gated = gateLayer({ layer, visible: () => true });
+    expect(gated.deps).toBeUndefined();
+    expect(gated.hitTest).toBeUndefined();
+    layer.deps = function () { return [this.id]; };
+    layer.hitTest = function () { expect(this).toBe(layer); return null; };
+    expect(gated.deps?.(undefined, stubView, stubDims)).toEqual([layer.id]);
+    gated.hitTest?.(0, 0, undefined, stubView, stubDims);
+    delete layer.deps;
+    delete layer.hitTest;
+    expect(gated.deps).toBeUndefined();
+    expect(gated.hitTest).toBeUndefined();
   });
 
   it('calls a class layer\'s methods on the layer itself', () => {
@@ -107,7 +123,7 @@ describe('gateLayer', () => {
     }
     const inner = new Inner();
     const gated = gateLayer<undefined>({ layer: inner, visible: () => true });
-    expect(gated.deps!(undefined, stubView, stubDims)).toEqual([true, 'd']);
+    expect(gated.deps!(undefined, stubView, stubDims)).toEqual(['d']);
     expect(gated.hitTest!(0, 0, undefined, stubView, stubDims)).toBe(hit);
     gated.onUncapturedMove!(0, 0, {} as PointerEvent, stubView, stubDims);
     expect(inner.moved).toBe(1);
@@ -152,27 +168,10 @@ it('forwards live accessors and methods on a class layer', () => {
   expect(typeof gated.effects === 'function' && gated.effects(stubView, stubDims)).toEqual(layer.effects());
 });
 
-it('reads tiling through every gate whenever its visibility changes', () => {
-  let innerOpen = false;
-  let outerOpen = true;
-  const tiles = {};
-  const inner = gateLayer({ layer: { ...makeLayer(), tiles }, visible: () => innerOpen });
-  const outer = gateLayer({ layer: inner, visible: () => outerOpen });
-  expect(outer.tiles).toBeUndefined();
-  innerOpen = true;
-  expect(outer.tiles).toBe(tiles);
-  outerOpen = false;
-  expect(outer.tiles).toBeUndefined();
-  outerOpen = true;
-  innerOpen = false;
-  expect(outer.tiles).toBeUndefined();
-});
-
 it('reports a throwing tile gate as a layer draw failure', () => {
   const error = new Error('visibility unavailable');
   const layer = gateLayer({ layer: { ...makeLayer(), tiles: {} }, visible: () => { throw error; } });
   const report = vi.fn();
-  expect(layer.tiles).toBeUndefined();
   expect(drawLayers([layer], undefined, {}, undefined, stubView, stubDims, undefined, report)).toEqual([]);
-  expect(report).toHaveBeenCalledExactlyOnceWith({ layerId: layer.id, error });
+  expect(report).toHaveBeenCalledExactlyOnceWith({ layerId: layer.id, error, stage: 'draw', owner: 'layer' });
 });

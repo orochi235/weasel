@@ -60,3 +60,12 @@ export function cssValueWithin(raw: string, type: Quantity['type'], least = -Inf
   const v = Math.max(least, Math.min(q.v, most));
   return q.math || v === q.v ? v : null;
 }
+
+/** Whether `raw` is one of `types`, a literal no less than `least`. A bare 0 is a length and an angle, though a calculation
+ *  of 0 is neither, and a percentage adds to a length where both are taken. */
+export const numeric = (types: readonly Quantity['type'][], least = -Infinity): ((raw: string) => boolean) => (raw) => {
+  const q = cssQuantity(raw);
+  if (!q) return types.includes('length') && types.includes('percentage') && cssQuantity(raw, () => null)?.type === 'length';
+  if (!q.math && q.v < least) return false;
+  return types.includes(q.type) || (q.type === 'number' && !q.math && q.v === 0 && (types.includes('length') || types.includes('angle')));
+};

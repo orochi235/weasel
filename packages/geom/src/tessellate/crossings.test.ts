@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { nonzeroContours, resolveEvenOdd, type FlattenedContours } from './crossings';
-import { anyContact } from './evenOdd';
+import { anyContact, contourTolerances } from './evenOdd';
 
 const contours = (...rings: number[][]): FlattenedContours => {
   const flat: FlattenedContours = { coords: [], contourStarts: [], anchorA: [], anchorB: [], anchorT: [] };
@@ -123,10 +123,12 @@ describe('the anchors of a cut', () => {
 
 describe('the contact tolerance', () => {
   it('cuts a crossing just past it from an end, which no contact covers', () => {
-    const bowtie = contours([0, 0, 100, 100, -1, 1.00000016, 0.00000016, 0]);
+    const [tol] = contourTolerances(contours([0, 0, 100, 100, -1, 1, 0, 0]));
+    const gap = 1.6 * tol;
+    const bowtie = contours([0, 0, 100, 100, -1, 1 + gap, gap, 0]);
     for (const resolved of [nonzeroContours(bowtie).contours, resolveEvenOdd(bowtie)!]) {
       const { coords } = resolved;
-      const cut = coords.findIndex((x, i) => i % 2 === 0 && x > 7e-8 && x < 9e-8 && Math.abs(coords[i + 1] - x) < 1e-12);
+      const cut = coords.findIndex((x, i) => i % 2 === 0 && x > 0.45 * gap && x < 0.55 * gap && Math.abs(coords[i + 1] - x) < tol / 10);
       expect(cut).toBeGreaterThanOrEqual(0);
     }
   });
@@ -146,9 +148,10 @@ describe('contact between outlines', () => {
   const rect = (x0: number, y0: number, x1: number, y1: number) => [x0, y0, x1, y0, x1, y1, x0, y1];
 
   it('needs edges on one line to come within the tolerance', () => {
-    // Each tolerance is about 1e-8, so the grown boxes overlap though the gap is wider than either.
-    expect(anyContact(contours(rect(0, 0, 10, 5), rect(10 + 1.5e-8, 0, 20, 5)))).toBe(false);
-    expect(anyContact(contours(rect(0, 0, 10, 5), rect(10 + 0.5e-8, 0, 20, 5)))).toBe(true);
+    const a = rect(0, 0, 10, 5), b = rect(10, 0, 20, 5);
+    const [small, large] = contourTolerances(contours(a, b));
+    expect(anyContact(contours(a, rect(10 + large + small / 2, 0, 20, 5)))).toBe(false);
+    expect(anyContact(contours(a, rect(10 + large / 2, 0, 20, 5)))).toBe(true);
   });
 
   it.each([
@@ -162,9 +165,9 @@ describe('contact between outlines', () => {
 
 describe('outlines that nearly meet', () => {
   it('keeps both lobes of a bow tie apart from a corner within the tolerance of an edge', () => {
-    const flat = contours(
-      [0, 0, 100, 0, 100, 100, 0, 100], [20, -0.00000009, 10, -10, 30, -10], [200, 0, 210, 10, 210, 0, 200, 10],
-    );
+    const square = [0, 0, 100, 0, 100, 100, 0, 100];
+    const [tol] = contourTolerances(contours(square));
+    const flat = contours(square, [20, -0.9 * tol, 10, -10, 30, -10], [200, 0, 210, 10, 210, 0, 200, 10]);
     // Square, triangle, and the bow tie's two lobes, all wound one way.
     expect(Math.abs(signedArea(nonzeroContours(flat).contours))).toBeCloseTo(10000 + 100 + 50, 4);
     expect(Math.abs(signedArea(resolveEvenOdd(flat)!))).toBeCloseTo(10000 + 100 + 50, 4);
@@ -174,9 +177,10 @@ describe('outlines that nearly meet', () => {
     let seed = 11;
     const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
     for (let k = 0; k < 200; k++) {
-      const miss = 10 ** (-8.5 + random() * 1.5);
+      const fraction = random();
       const rings = Array.from({ length: 3 }, () => Array.from({ length: 12 }, () => Math.floor(random() * 5) * 20));
       const on = contours(...rings);
+      const miss = Math.max(...contourTolerances(on)) * 10 ** (-1.5 * fraction);
       const off = contours(...rings.map((r) => r.map((v) => (random() < 0.4 ? v + (random() * 2 - 1) * miss : v))));
       const evenOdd = resolveEvenOdd(off);
       expect(evenOdd).not.toBeNull();

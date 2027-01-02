@@ -149,11 +149,12 @@ function walkWith(scene: Doc, walk: SceneSvgWalk, shapes: NodeShapes): SvgNode[]
       return svgLeafFromKit({ path: part.path, ...paint }, boundsOfPath(part.path)) ?? [];
     });
     const frame = derivedFrameOf(node);
-    return frame && drawn.length > 0 ? [groupUnder(frame, drawn, (m) => warn(`gradient:${m}`, m))] : drawn;
+    return frame && drawn.length > 0 ? [groupUnder(frame, drawn)] : drawn;
   };
 
   /** The path `node` derives from its dependencies where they are painted, so already in the world, as the canvas draws it. */
-  const worldPathOf = sceneDerivedPathOf(scene as never) as (node: SceneNode) => Path | null;
+  const shownPathOf = sceneDerivedPathOf(scene as never) as (node: SceneNode) => Path | null | undefined;
+  const worldPathOf = (node: SceneNode): Path | null => shownPathOf(node) ?? null;
   const tree: SvgKitTree = {
     roots: walk.roots,
     childrenOf: (id) => scene.childrenOf(id as never),

@@ -12,6 +12,10 @@
  * the color; one asked for with ids is never handed out for one without. The
  * root of an id frame over an opaque canvas is `opaque` too, and is likewise
  * handed out only for its own kind.
+ *
+ * Making a target first frees released ones until it fits under `maxBytes`. A
+ * target on loan is never freed, so a frame holds at most the cap plus what it
+ * has on loan. Which go first is `evictionOrder`.
  */
 
 import type { GpuDevice, GpuTarget } from '../gpu/types';
@@ -26,22 +30,33 @@ export interface EffectTarget {
 
 type FrameKind = 'color' | 'id';
 const ID_IDLE_FRAMES = 4;
+const MAX_POOL_BYTES = 256 * 1024 * 1024;
+
+/** How often a frame borrowed each size, by `sizeKey`. */
+type Uses = Map<number, number>;
+
+const sizeKey = (width: number, height: number, ids: boolean, opaque: boolean): number =>
+  (width * 0x10000 + height) * 4 + (ids ? 2 : 0) + (opaque ? 1 : 0);
 
 interface Pooled extends EffectTarget {
-  readonly opaque: boolean;
+  readonly key: number;
   used: Record<FrameKind, boolean>;
   borrowed: boolean;
 }
 
 export class EffectTargets {
   private all: Pooled[] = [];
+  /** Those not on loan, the one released longest ago first. */
   private free: Pooled[] = [];
-  /** At a tile bake's start: how many targets there were, and which the last frame borrowed. */
-  private bakeMark: { made: number; borrowed: boolean[] } | null = null;
+  /** At a tile bake's start: the targets there were, each with whether the last frame borrowed it. */
+  private bakeMark: Map<Pooled, boolean> | null = null;
   private frame: FrameKind = 'color';
   private idIdle = 0;
+  /** What this frame has borrowed so far, and what the last of each kind did. */
+  private uses: Uses = new Map();
+  private readonly lastUses: Record<FrameKind, Uses> = { color: new Map(), id: new Map() };
 
-  constructor(private readonly gpu: GpuDevice) {}
+  constructor(private readonly gpu: GpuDevice, private readonly maxBytes = MAX_POOL_BYTES) {}
 
   /** True once anything has been allocated — what a test asks instead of
    *  reaching for the private arrays. */
@@ -52,10 +67,11 @@ export class EffectTargets {
   /** Borrow a target sized `width` × `height` device pixels, with an id
    *  attachment when `ids` is set, and color with no alpha (`GpuTargetDesc.opaque`) when `opaque` is. */
   acquire(width: number, height: number, ids = false, opaque = false): EffectTarget {
-    const i = this.free.findIndex((t) => t.width === width && t.height === height
-      && (t.target.ids !== null) === ids && t.opaque === opaque);
-    const target = i >= 0 ? this.free.splice(i, 1)[0] : this.create(width, height, ids, opaque);
+    const key = sizeKey(width, height, ids, opaque);
+    const i = this.free.findIndex((t) => t.key === key);
+    const target = i >= 0 ? this.free.splice(i, 1)[0] : this.create(key, width, height, ids, opaque);
     target.borrowed = true;
+    this.uses.set(key, (this.uses.get(key) ?? 0) + 1);
     return target;
   }
 
@@ -78,15 +94,17 @@ export class EffectTargets {
       if (t.used.color || t.used.id) kept.push(t);
       else this.gpu.deleteTarget(t.target);
     }
+    this.lastUses[this.frame] = this.uses;
+    this.uses = new Map();
     this.frame = frame;
     this.all = kept;
-    this.free = [...kept];
+    this.freeAll();
   }
 
   /** Open a tile bake, which draws between frames: no frame's `reclaim` follows it to take back
    *  what it borrowed or free what it made. */
   beginBake(): void {
-    this.bakeMark = { made: this.all.length, borrowed: this.all.map((t) => t.borrowed) };
+    this.bakeMark = new Map(this.all.map((t) => [t, t.borrowed]));
   }
 
   /** End a tile bake: take back what it still has on loan, as after a throw, and free what it made. */
@@ -94,10 +112,17 @@ export class EffectTargets {
     const mark = this.bakeMark;
     if (!mark) return;
     this.bakeMark = null;
-    for (const t of this.all.slice(mark.made)) this.gpu.deleteTarget(t.target);
-    this.all.length = mark.made;
-    this.all.forEach((t, i) => { t.borrowed = mark.borrowed[i]!; });
-    this.free = [...this.all];
+    const kept: Pooled[] = [];
+    for (const t of this.all) {
+      const borrowed = mark.get(t);
+      if (borrowed === undefined) this.gpu.deleteTarget(t.target);
+      else {
+        t.borrowed = borrowed;
+        kept.push(t);
+      }
+    }
+    this.all = kept;
+    this.freeAll();
   }
 
   /** Drop every buffer. Called on dispose and on context loss, where the
@@ -109,9 +134,51 @@ export class EffectTargets {
     this.bakeMark = null;
   }
 
-  private create(width: number, height: number, ids: boolean, opaque: boolean): Pooled {
+  /** Make every pooled target free, those on loan as the last released. */
+  private freeAll(): void {
+    const pooled = new Set(this.all);
+    const free = this.free.filter((t) => pooled.delete(t));
+    this.free = [...free, ...pooled];
+  }
+
+  /** The released targets in the order to free them for one of size `key`. A size the last frame drew too says the
+   *  scene is repeating itself: what this frame is done with goes first, then what it has yet to draw, then what it has drawn
+   *  and will again, each with the latest released first, as that is needed again last; oldest first would free every
+   *  target just before its use.
+   *  A new size says the scene has changed, and the oldest are the last frame's leavings. */
+  private evictionOrder(key: number): Pooled[] {
+    const last = this.lastUses[this.frame];
+    if (!last.has(key)) return [...this.free];
+    const tiers: [done: Pooled[], ahead: Pooled[], recurring: Pooled[]] = [[], [], []];
+    for (let i = this.free.length - 1; i >= 0; i--) {
+      const t = this.free[i]!;
+      const uses = this.uses.get(t.key) ?? 0;
+      tiers[uses >= (last.get(t.key) ?? 0) ? 0 : uses === 0 ? 1 : 2].push(t);
+    }
+    return tiers.flat();
+  }
+
+  /** Free released targets until `bytes` more, for one of size `key`, fit under the cap or none is left. */
+  private makeRoom(key: number, bytes: number): void {
+    let over = bytes - this.maxBytes;
+    for (const t of this.all) over += t.target.bytes;
+    if (over <= 0) return;
+    const gone = new Set<Pooled>();
+    for (const t of this.evictionOrder(key)) {
+      if (over <= 0) break;
+      over -= t.target.bytes;
+      this.gpu.deleteTarget(t.target);
+      gone.add(t);
+    }
+    this.free = this.free.filter((t) => !gone.has(t));
+    this.all = this.all.filter((t) => !gone.has(t));
+  }
+
+  private create(key: number, width: number, height: number, ids: boolean, opaque: boolean): Pooled {
+    // Color and stencil, and the ids beside them, at four bytes a pixel each.
+    this.makeRoom(key, width * height * (ids ? 12 : 8));
     const target = this.gpu.createTarget({ width, height, stencil: true, ids, filter: 'linear', ...(opaque && { opaque }) });
-    const made: Pooled = { target, width, height, opaque, used: { color: false, id: false }, borrowed: false };
+    const made: Pooled = { key, target, width, height, used: { color: false, id: false }, borrowed: false };
     this.all.push(made);
     return made;
   }

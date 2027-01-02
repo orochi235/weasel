@@ -45,8 +45,8 @@ export function quadraticRoots(a: number, b: number, c: number): number[] {
   return [q / a, c / q];
 }
 
-/** The parameters in (0, 1) where one coordinate of a cubic, with control
- *  values `p0..p3`, turns: the roots of its derivative. */
+/** The parameters in (0, 1) where the coordinate with controls `p0..p3` is stationary,
+ *  including pauses without a change in direction. See `segmentExtremaTs` for turns only. */
 export function cubicAxisExtremaTs(p0: number, p1: number, p2: number, p3: number): number[] {
   // B'(t)=0 → quadratic a t² + b t + c = 0 with:
   const a = -p0 + 3 * p1 - 3 * p2 + p3;

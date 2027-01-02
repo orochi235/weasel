@@ -56,6 +56,9 @@ A run is kept only when all of these hold; anything else runs as it would withou
   ([When it ends](#when-it-ends)).
 - **One at a time.** Keeping a new run replaces the one held, and stops watching the old one's history.
 
+An ongoing invoker that can return a replayable handle declares `replays: true`. The keeper seals history
+before its press starts, even when that particular handle omits `replay`.
+
 ## What is recorded
 
 | `LastOperation` field | Value |
@@ -68,8 +71,8 @@ A run is kept only when all of these hold; anything else runs as it would withou
 
 The params read are the run's resolved params: every tuning's, root first and those marked `under` first, with
 what the run was handed laid over them (an immediate run's `trigger` or binding params; a gesture's binding
-params; a control's last update). A gesture's are read at its release, before `onEnd` runs, so a commit that moves
-a setting on for the next run does not change them. What its handle's `params()` answers once it has ended is laid
+params; a control's last successful update). A gesture keeps the params it last read before writing its commit entry. The keeper takes a release snapshot
+for handles that never resolve their binding params. What its handle's `params()` answers once it has ended is laid
 over those: params the commit took from what it edited rather than from its binding.
 
 A tuning's `form` is merged into the action's own: the tuning's leaves first, then the action's, an action leaf
@@ -163,7 +166,7 @@ drag read what the panel set.
 | A journal it ran inside is suspended, committed, or canceled | Every operation. |
 | `dismiss()`, the panel's close button | Every operation. |
 | `adjust` finds the history moved on, or the rerun cannot run or leaves more than one entry | Every operation. |
-| The active tool changes (the dispatcher ends the outgoing tool's gestures and calls the keeper's `toolLeft`) | One a gesture made. One a command or a control made stays. |
+| The active tool changes (the dispatcher ends the outgoing tool's gestures and calls the keeper's `toolLeft`) | An operation bound by the outgoing tool on that canvas. Commands, controls, and operations on other canvases stay adjustable. |
 | A journal opens over the operation’s history or journal | The operation in the covered stack. |
 | The actions scope it ran in unmounts | One that ran in that scope. |
 

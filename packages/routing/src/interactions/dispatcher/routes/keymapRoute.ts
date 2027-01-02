@@ -29,6 +29,9 @@ export interface KeymapPasses {
   cancelGesture(offer: () => void): boolean;
   /** Route without closing a keymap or noting what it saw: a prediction of what a dispatch would do. */
   quiet?: boolean;
+  /** A keyboard-channel prediction for a keystroke whose held twin has yet to be made. */
+  pairedKey?: boolean;
+  onCascade?: () => void;
 }
 
 type Effects = Pick<KeymapStack, 'closeAll' | 'closeInnermost' | 'inputSeen' | 'swallowed' | 'spent' | 'cascaded'>;
@@ -48,14 +51,8 @@ const STROKES: ReadonlySet<InputEvent['kind']> = new Set([
 const isPlainEscape = (e: InputEvent): boolean =>
   e.kind === 'key' && e.key === 'Escape' && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey;
 
-/** What `press` may yet become, and a keymap may bind, once the recognizer settles it. A secondary press becomes only
- *  its context menu, and a middle one only ever a drag. A primary one becomes a long-press, or the context menu that
- *  falls back to, only from a pointer that can hold one, as one of unknown type may; a mouse's opens the context menu
- *  only where the platform makes it the secondary click. */
+/** What an eager primary press may still become. */
 function settlesInto(press: InputEvent & { kind: 'pointerdown' }, apple: boolean): readonly InputEvent['kind'][] {
-  const button = press.pointerButton ?? 'primary';
-  if (button === 'middle') return [];
-  if (button === 'secondary') return ['contextmenu'];
   if (press.pointerType === undefined || canLongPress(press.pointerType)) {
     return ['click', 'doubleclick', 'longpress', 'contextmenu'];
   }
@@ -79,6 +76,20 @@ function stillLive(id: string, ctx: DispatcherContext): boolean {
   const allowed = ctx.getRuleCtx?.()?.allowedCapabilities;
   const allows = allowed ? (tags: readonly CapabilityTag[]) => capabilitiesAllowed(allowed, tags) : undefined;
   return liveScope(id, entry.eligibility, { focusedId: null, openKeymap: id, ...(allows ? { allows } : {}) }) !== null;
+}
+
+/** Whether a primary press needs a session to reach an open keymap binding. */
+export function reservesKeymapPress(
+  press: InputEvent & { kind: 'pointerdown' }, ctx: DispatcherContext, binds: KeymapPasses['binds'],
+): boolean {
+  const open = ctx.keymaps?.innermost();
+  return !!open && stillLive(open.id, ctx) && bindsSettlingPress(press, ctx, binds);
+}
+
+function bindsSettlingPress(
+  press: InputEvent & { kind: 'pointerdown' }, ctx: DispatcherContext, binds: KeymapPasses['binds'],
+): boolean {
+  return settlesInto(press, ctx.apple).some((kind) => binds(settled(press, kind)));
 }
 
 /** The keymap pass an input was routed under, and the keymap whose bindings that pass reached: the innermost open,
@@ -140,10 +151,10 @@ export function routeThroughKeymap(
   }
 
   if (isKey) {
-    const reservation = passes.quiet ? undefined : heldKeyReservation(event);
+    const reservation = heldKeyReservation(event);
     // A held binding gets first refusal on both halves of the keystroke.
-    if (event.kind === 'key' && passes.fires({ ...event, kind: 'keyHeld', phase: 'down' })) {
-      if (reservation) reservation.withheld = true;
+    if (event.kind === 'key' && (reservation || passes.pairedKey) && passes.fires({ ...event, kind: 'keyHeld', phase: 'down' })) {
+      if (reservation && !passes.quiet) reservation.withheld = true;
       return 'unhandled';
     }
     // A bare modifier, a Ctrl or Cmd chord, and Tab go on as usual and close nothing.
@@ -154,14 +165,15 @@ export function routeThroughKeymap(
       effects.swallowed();
       return 'handled';
     }
-    if (reservation?.withheld) reservation.released = true;
+    if (reservation?.withheld && !passes.quiet) reservation.released = true;
     if (goesOn) return passes.run('none', event);
+    passes.onCascade?.();
     effects.cascaded();
     return passes.run('none', event);
   }
 
-  // A press the keymap may yet take as a click is kept from the drag a tool would start on it.
-  if (event.kind === 'pointerdown' && settlesInto(event, ctx.apple).some((kind) => passes.binds(settled(event, kind)))) {
+  // Only the eager press can still produce a click or hold.
+  if (event.kind === 'pointerdown' && event.stage === 'press' && bindsSettlingPress(event, ctx, passes.binds)) {
     return 'unhandled';
   }
 
@@ -186,15 +198,12 @@ export function routeThroughKeymap(
   return outcome;
 }
 
-/**
- * Whether the open keymaps keep the key `event` from the bindings outside them, as dispatching it now would: a binding
- * of the innermost `fires` on it, its gates asked, or the keymap closes on it or swallows it. False with no keymap
- * open, or for a key it passes on.
- */
-export function keptByKeymap(
+/** Predict whether a keyboard channel keeps the key, cascades on it, or passes it without changing its keymap. */
+export function predictKeymapKey(
   event: InputEvent & { kind: 'key' }, ctx: DispatcherContext, fires: (event: InputEvent) => boolean,
-): boolean {
+): 'keep' | 'cascade' | 'pass' {
   let passedOn = false;
+  let cascade = false;
   const outcome = routeThroughKeymap(event, ctx, {
     run: (pass, ev) => {
       if (pass === 'none') passedOn = true;
@@ -204,6 +213,9 @@ export function keptByKeymap(
     fires,
     cancelGesture: () => false,
     quiet: true,
+    pairedKey: true,
+    onCascade: () => { cascade = true; },
   });
-  return outcome !== undefined && !passedOn;
+  if (outcome !== undefined && !passedOn) return 'keep';
+  return cascade ? 'cascade' : 'pass';
 }

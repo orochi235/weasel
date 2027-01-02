@@ -1,5 +1,7 @@
 import { type ClipboardDep } from '@weasel-js/core';
-import { ActionDisabledReason, BETWEEN_GESTURES, type ActionParamsOf, type BoundGesture } from '@weasel-js/routing';
+import {
+  ActionDisabledReason, BETWEEN_GESTURES, type ActionParamsOf, type BoundGesture, type DescriptorParams,
+} from '@weasel-js/routing';
 import { useCommand, type CommandOptions } from '@weasel-js/routing/react';
 import { useClipboard, type UseClipboardOptions } from '@weasel-js/editing';
 import * as groups from '@weasel-js/editing/groups';
@@ -18,7 +20,7 @@ export const DOC_CLIPBOARD_KEYS = {
 export interface DocClipboardCommandOptions<Id extends string = string>
   extends Pick<CommandOptions<ActionParamsOf<Id>>, 'icon' | 'group' | 'tags'> {
   label?: string;
-  keys?: CommandOptions<ActionParamsOf<Id>>['keys'] | null;
+  keys?: CommandOptions<DescriptorParams<Id>>['keys'] | null;
 }
 
 /** Options for `useDocClipboard`: `useClipboard`'s, and how its commands register. */

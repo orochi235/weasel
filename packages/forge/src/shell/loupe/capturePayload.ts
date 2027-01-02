@@ -4,7 +4,7 @@ import { layoutBoxOf } from '@weasel-js/routing';
 import type { StoryGlobals, StoryLayout } from '../../protocol/messages';
 import { captureBoxFits, clampCaptureDpr, type CapturePayload } from '../../vite/capture/payload';
 import { type CssOverrides, inForce } from '../cssVars/overrides';
-import { effectiveGlobals, GLOBALS_KEY, storyConfig } from '../globals';
+import { effectiveGlobals, GLOBALS_KEY, storyConfig, withStoryGlobals } from '../globals';
 import type { TrialInputs } from './captureContext';
 import {
   type ForgeComparison,
@@ -135,11 +135,11 @@ export function trialPayload(
 ): CapturePayload | { unavailable: string } {
   if (!trial) return { unavailable: NO_STORY };
   const ctx = resolveContextOf(lab);
-  const own = effectiveGlobals(
+  const own = withStoryGlobals(effectiveGlobals(
     lab.labValues,
     (trial.config as Record<string, unknown> | null | undefined)?.[GLOBALS_KEY],
     lab.declarations,
-  );
+  ), trial.storyGlobals);
   const resolved = resolveComparison(c, own, ctx, schema);
   const colorScheme = ctx.prefersDark ? 'dark' : 'light';
   const { playhead, ...inputs } = trial;

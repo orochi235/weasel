@@ -1,0 +1,557 @@
+{
+ "area": "prefs.hooks-notices",
+ "commit": "f5613ea321f659439984c101dba2447cb6f88e43",
+ "files": [
+  "packages/prefs/src/heardLeaves.ts",
+  "packages/prefs/src/hold.ts",
+  "packages/prefs/src/hooks.ts",
+  "packages/prefs/src/hostAttributes.ts",
+  "packages/prefs/src/index.ts",
+  "packages/prefs/src/joinedCache.ts",
+  "packages/prefs/src/kinds.ts",
+  "packages/prefs/src/kitCss.ts",
+  "packages/prefs/src/lackingLeaves.ts",
+  "packages/prefs/src/lateLocks.ts",
+  "packages/prefs/src/layerHeld.ts",
+  "packages/prefs/src/layerNotices.ts",
+  "packages/prefs/src/layerQueries.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.6857561999999999,
+   "minutes": 4.2484166666666665,
+   "at": "2026-12-31T02:21:45.810Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.7827168000000001,
+   "minutes": 5.641133333333333,
+   "at": "2026-12-31T02:27:46.980Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.7256914999999999,
+   "minutes": 5.3104499999999994,
+   "at": "2026-12-31T02:33:37.101Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.6733450999999999,
+   "minutes": 3.9232,
+   "at": "2026-12-31T02:37:50.509Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.7943857000000001,
+   "minutes": 3.9181166666666667,
+   "at": "2026-12-31T02:41:48.192Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "usePrefGroup's setter replaces a whole object leaf with the partial patch its type admits, dropping unpatched fields",
+   "where": "packages/prefs/src/hooks.ts:53 (usePrefGroup set / write)",
+   "severity": "medium",
+   "scenario": "a group holds an object leaf `box` (value `{ w: 1, h: 2 }`). `PrefGroupPatch` types `box` as `PrefGroupPatch<V['box']> | V['box']` because its value is a `Record`, so `set({ box: { w: 5 } })` typechecks as a partial patch. At runtime `leaves.has('grp.box')` is true and `store.set('grp.box', { w: 5 })` writes the partial as the whole value, so `h` is dropped (then repaired to the default, or lost). It should either merge into the current value or the type should not offer a partial for a leaf.",
+   "fix": [
+    "packages/prefs/src/hooks.ts"
+   ],
+   "size": "function",
+   "cause": "patch type recurses into leaf values; runtime does not",
+   "confidence": "likely",
+   "late": [
+    7
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.defaults",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D11",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "kitSettingsCssOptions can derive the same attribute name for two different selectors, so one overwrites the other",
+   "where": "packages/prefs/src/kitCss.ts:19 (kitSettingsCssOptions, attribute)",
+   "severity": "low",
+   "scenario": "with `at = 'kit'`, selector `kit.mode` is named from below `at`, giving `data-wzl-kit-mode`. A root-level selector `mode`, which is outside `at`, keeps its whole path and also becomes `data-wzl-kit-mode`. `prefsCssAttributes` then keeps only the last of the two (Object.fromEntries), and the blocks `prefsCss` writes for both selectors match the same attribute. So one selector's choice drives the other's values, and `KitSettingsFromPrefs` sets the attribute to the wrong option.",
+   "size": "line",
+   "cause": "the names inside and outside `at` share one namespace",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.defaults",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D12",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Releasing a bridge's attributes removes a host attribute that existed before any bridge claimed it",
+   "where": "packages/prefs/src/hostAttributes.ts:12 (show), :35 (releaseAttributes)",
+   "severity": "low",
+   "scenario": "a page stamps `<html data-wzl-kit-mode=\"dark\">` at build time (`createDefaultsSource` + `prefsCssAttributes`, the build-time use `defaultsSource.ts` names). `<KitSettingsFromPrefs css>` mounts, claims the name, and on unmount (or `css` flipped to false) `show` calls `host.removeAttribute`, so the prebuilt `:where(:root[data-wzl-kit-mode='dark'])` block stops matching. A name present before the first claim should be restored to its original value when the last owner lets go, not deleted.",
+   "size": "function",
+   "cause": "no record of the pre-claim attribute value",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.defaults",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D14",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A failed hold can strand subsequent writes in memory",
+   "where": "packages/prefs/src/hold.ts:57 (storeHolds.hold)",
+   "severity": "medium",
+   "scenario": "Use the registered kind from the setLayer test whose checker throws for the stored string \"throw\", then pass that value to hold. The hold swaps in detached caches before writing, and the checker throws when the store reads the resulting record. The caller receives no release function and subsequent writes go to the detached caches instead of storage.",
+   "size": "function",
+   "cause": "hold installation has no rollback on exception",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Reapplying an unchanged CSS attribute fails to restore it after an outside write",
+   "where": "packages/prefs/src/hostAttributes.ts:28 (claimAttributes)",
+   "severity": "low",
+   "scenario": "A lone prefs CSS bridge writes a selector attribute, another script changes that attribute, then the bridge writes the same selector value again alongside a changed CSS setting. The existing top claim's set and raise both short-circuit, leaving the outside value in place despite the new write.",
+   "fix": [
+    "packages/react/src/claimAttribute.ts",
+    "packages/prefs/src/hostAttributes.ts"
+   ],
+   "size": "function",
+   "cause": "same-value top claim cannot reassert its attribute",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A group with no value leaves gives a typed object hook an undefined snapshot",
+   "where": "packages/prefs/src/hooks.ts:48 (usePrefGroup)",
+   "severity": "medium",
+   "scenario": "Call usePrefGroup(store, 'help') for a schema group containing only an action button. The group is a valid PrefGroupPath and its values type is an empty object, but snapshotOf creates tree branches only for value leaves. The hook returns undefined, so a normal object operation such as Object.keys(settings) throws.",
+   "size": "function",
+   "cause": "missing group branch is cast to an object",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/prefs/src/hooks.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "Patching a scalar-backed object leaf drops its lifted fields",
+   "where": "packages/prefs/src/hooks.ts:57 (usePrefGroup)",
+   "severity": "medium",
+   "scenario": "Use the stroke representation exercised by packages/prefs-kernel/src/object.test.ts, where a scalar paint lifts to an object with paint and width. Store \"#0f0\", then call the group setter with { stroke: { width: 2 } }. The old paint reads as a scalar, so merged replaces it with the width-only object. The field-editing path lifts the same value before writing and preserves the paint.",
+   "size": "function",
+   "cause": "object patch merge bypasses fromScalar",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Late lock migration loses the values and marks a migration may read",
+   "where": "packages/prefs/src/lateLocks.ts:38 (foundLateLocks)",
+   "severity": "medium",
+   "scenario": "An older layer stores a lock on an old path and a value that determines the path's new name. A migration consults that value to rename the lock. Open the layer before its storage is available and lock an unrelated leaf during startup. The old lock is migrated in isolation with an empty values map, so it keeps its obsolete name. The main migration sees the pending lock record already at the current version, and settling persists the incorrectly migrated old lock beside the new one.",
+   "fix": [
+    "packages/prefs/src/migrate.ts",
+    "packages/storage/src/records.ts",
+    "packages/prefs/src/lateLocks.ts"
+   ],
+   "size": "design",
+   "cause": "displaced lock record migrated in isolation",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Registered replacements for built-in host kinds leave layout traits stale",
+   "where": "packages/prefs/src/kinds.ts:47 (traitsOf)",
+   "severity": "low",
+   "scenario": "After importing prefs, register a replacement paint kind with different compound or several traits. registerPrefKind accepts replacement of host kinds, and prefKindOf returns the new definition, but prefIsCompound and prefDrawsSeveral keep returning the traits captured when the prefs module loaded. Layout can keep using the previous kind's popover or label behavior.",
+   "size": "function",
+   "cause": "startup snapshot of replaceable kind traits",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/prefs/src/kinds.ts"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "A usePrefGroup patch that changes a selector can write a value under the selector option being left instead of the new one",
+   "where": "packages/prefs/src/hooks.ts:57 (usePrefGroup)",
+   "severity": "medium",
+   "scenario": "A group has mode set to light and a gap scoped by that mode. Calling the group setter with { gap: 12, mode: 'dark' } stores gap only for light, then displays dark with its previous gap. The same patch with mode inserted first displays 12 in dark. Applying the patch to the group's settings should give the same result for either property order.",
+   "fix": [
+    "packages/prefs/src/hooks.ts"
+   ],
+   "size": "function",
+   "cause": "each property write resolves selectors against a partially applied patch",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A preview can write a scoped preference at an option it never selects",
+   "where": "packages/prefs/src/hold.ts:21 (heldWrites)",
+   "severity": "medium",
+   "scenario": "A schema restricts its mode selector to a project layer, but the store in use has only a user layer. Mode defaults to dark and gap can be stored in the user layer. Calling `hold({ mode: 'light', gap: 10 })` cannot store mode, yet the precomputed selection sends gap to light. The preview still reads dark and misses the requested gap. A dependent preview write should use the option the held store actually reads when a selector write cannot take effect.",
+   "size": "function",
+   "cause": "requested selector values are collected before any selector write takes effect",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Group patches accept incomplete union values that reset the leaf",
+   "where": "packages/prefs/src/hooks.ts:81 (PrefGroupPatch)",
+   "severity": "medium",
+   "scenario": "A group contains a tagged union leaf with a circle variant and a radius. With the circle selected, give the group setter `{ shape: { radius: 12 } }`. The recursive partial admits an object without the discriminator, and the setter sends it as the entire union value. Union repair falls back to the default instead of applying the radius. The type should require a full replacement for a union leaf.",
+   "size": "design",
+   "cause": "the patch type recurses into arbitrary records while the setter only merges object leaves",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A late lock edit can bypass migration failure and overwrite the stored locks",
+   "where": "packages/prefs/src/lateLocks.ts:38 (foundLateLocks)",
+   "severity": "medium",
+   "scenario": "Open a lock-capable layer with an asynchronous first read and issue a lock before storage responds. Storage has an old lock list and a migration that throws whenever it receives that list. The isolated lock migration suppresses the fault and keeps the original paths as merge input. The regular migration sees the pending lock record already stamped at the target version and need not run the failing migration. The layer can then write a merged list at the new version, although a migration failure should stop persistence and preserve the old record.",
+   "fix": [
+    "packages/prefs/src/migrate.ts"
+   ],
+   "size": "function",
+   "cause": "isolated migration discards its fault and masks the original lock record",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A descendant selector change can be announced twice under different origins",
+   "where": "packages/prefs/src/layerNotices.ts:78 (createLayerNotices.pendingIn)",
+   "severity": "medium",
+   "scenario": "A number's default scope splits on mode and shares a scalar. The closed list for mode proposes a value for dark that is itself split on density. With dark selected and no stored number, let density change remotely. Have an earlier subscriber to that layer write an unrelated preference to another layer before the store receives the density notice. The first notice sees the new number but misses the pending dependency on density, so it announces the number as local. The density notice then announces the same change as remote. The first notice should leave the number for the density notice.",
+   "size": "function",
+   "cause": "pending dependency traversal omits selectors inside schema proposals",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A lock can change a leaf's scoped reads without naming that leaf in the notice",
+   "where": "packages/prefs/src/layerNotices.ts:118 (createLayerNotices)",
+   "severity": "medium",
+   "scenario": "A user layer stores a compact-mode gap of 8 and a shared gap of 4. The project layer stores a shared gap of 4. With the selector currently on its shared value, lock gap in the project layer. The current value stays 4, but reading compact now gives 4 instead of 8. The lock record is the only named change, and the notice omits gap even though the lock changed the effective scope the store exposes for it.",
+   "size": "function",
+   "cause": "lock-induced changes to held scope require a directly named leaf",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Deleting one shared record reports the same leaf twice",
+   "where": "packages/prefs/src/layerNotices.ts:103 (createLayerNotices)",
+   "severity": "low",
+   "scenario": "Open two writable named layers over the same adapter and prefix, with a number stored as 8 in their shared cache. Reset the number in the nearer layer. The cache deletes the one record and both layer listeners receive the same deletion. Each listener's counterfactual restores 8 only to its own layer, so both report a change to the default, even though the store changed once. Consumers reacting to the named leaf run twice.",
+   "fix": [
+    "packages/prefs/src/layeredSource.ts"
+   ],
+   "size": "design",
+   "cause": "independent before snapshots for aliases of one cache",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "prefs.part1",
+ "carried": {
+  "area": "prefs.defaults",
+  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+  "reviewAt": "dd3ccc1657d6b5b9eebc676b75bcb149c160a9cf",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/01-claude.md",
+    "costUsd": 1.2087008,
+    "minutes": 2.748166666666667,
+    "at": "2026-12-03T05:02:27.559Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 0.7589333999999999,
+    "minutes": 2.2897833333333333,
+    "at": "2026-12-03T05:04:46.382Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 0.8028442,
+    "minutes": 2.9635666666666665,
+    "at": "2026-12-03T05:07:52.706Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 1.1023024,
+    "minutes": 2.30105,
+    "at": "2026-12-03T05:10:13.547Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.6962266,
+    "minutes": 2.1399333333333335,
+    "at": "2026-12-03T05:12:23.186Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 1.2727336,
+    "minutes": 2.3760833333333333,
+    "at": "2026-12-03T21:22:41.566Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 1.3230094000000001,
+    "minutes": 4.318016666666667,
+    "at": "2026-12-03T21:27:01.268Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   }
+  ],
+  "after": 7,
+  "lines": 1552
+ },
+ "reviewAt": "268d5fe574b3b44faac7417c22f4a07ba0f68aaf",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "f5613ea321f659439984c101dba2447cb6f88e43",
+   "to": "268d5fe574b3b44faac7417c22f4a07ba0f68aaf",
+   "kept": 1
+  }
+ ],
+ "lines": 1266,
+ "firstArea": "prefs.part1_3"
+}

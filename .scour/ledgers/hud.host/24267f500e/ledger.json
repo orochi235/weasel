@@ -6,8 +6,11 @@
   "packages/hud/src/actionParamSchema.ts",
   "packages/hud/src/attach.ts",
   "packages/hud/src/boxShadow.ts",
+  "packages/hud/src/canvasApi.fixture.ts",
   "packages/hud/src/colors.ts",
   "packages/hud/src/domFocus.ts",
+  "packages/hud/src/focusState.ts",
+  "packages/hud/src/fonts/defaultFontWaiters.ts",
   "packages/hud/src/fonts/registerDefaultFont.ts",
   "packages/hud/src/glyph.ts",
   "packages/hud/src/host.ts",
@@ -78,6 +81,66 @@
    "at": "2026-12-27T02:08:51.339Z",
    "matcher": "claude-opus-5-6",
    "findings": 13
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.5809754,
+   "minutes": 3.050666666666667,
+   "at": "2026-12-30T06:06:09.517Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4759775,
+   "minutes": 2.1806,
+   "at": "2026-12-30T06:08:40.348Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.6037117000000001,
+   "minutes": 3.3309166666666665,
+   "at": "2026-12-30T06:12:04.243Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.4760263,
+   "minutes": 2.124,
+   "at": "2026-12-30T06:14:20.733Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.5509292,
+   "minutes": 2.5067166666666667,
+   "at": "2026-12-30T06:17:07.390Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -987,6 +1050,664 @@
      5
     ]
    }
+  },
+  {
+   "id": "D40",
+   "claim": "Grouped listbox options put the active-descendant reference on the group instead of the option",
+   "where": "packages/hud/src/accessibleMirror.ts:26 (activeIn)",
+   "severity": "medium",
+   "scenario": "A custom widget exposes a listbox with a named group containing its active option. The mirror assigns the internal aria-activedescendant to the group, which does not support it, and leaves the listbox without the reference to its active option. The listbox should own that reference.",
+   "size": "function",
+   "cause": "nearest structural ancestor treated as the focus owner",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "An author-named leaf can lose its accessible name in the mirror",
+   "where": "packages/hud/src/accessibleMirror.ts:66 (build)",
+   "severity": "medium",
+   "scenario": "A custom HUD widget exposes a leaf with role alertdialog and label \"Delete selection?\". The mirror writes the label as text inside the element. An alertdialog takes its name from the author, so the dialog lacks the accessible name supplied by the widget.",
+   "size": "line",
+   "cause": "incomplete set of author-named roles",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "An old attachment can unbind a replacement host",
+   "where": "packages/hud/src/attach.ts:227 (bindHud)",
+   "severity": "medium",
+   "scenario": "Attach a HUD to canvas A, call its public unbind(), then attach it to canvas B. When A's owner calls A's detach for the first time, the unconditional hud.unbind() blurs the widget focused on B and removes B's host frame subscription. Detaching A is documented to end only A's attachment.",
+   "fix": [
+    "packages/hud/src/hud.ts",
+    "packages/hud/src/loupe/loupeRoutes.ts"
+   ],
+   "size": "design",
+   "cause": "teardown does not check which attachment owns the binding",
+   "confidence": "sure",
+   "recurs": "D22",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A throwing blur callback during unbind strands the HUD on its old host",
+   "where": "packages/hud/src/hud.ts:185 (unbind)",
+   "severity": "medium",
+   "scenario": "A focused custom widget throws in onFocusChange(false) during teardown. The finally block resets leaving, but unbind exits before removing the frame subscription and clearing host. The HUD still reports attached and a later bind throws. Through attachHud, the old detach also exits before cleaning up its layer and DOM wiring and cannot be retried.",
+   "fix": [
+    "packages/hud/src/attach.ts",
+    "packages/hud/src/hud.ts",
+    "packages/hud/src/focusState.ts"
+   ],
+   "size": "function",
+   "cause": "mandatory cleanup follows a user callback that can throw",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Removing a widget's content painter can leave its old drawing on screen",
+   "where": "packages/hud/src/layerDeps.ts:53 (createLayerDeps)",
+   "severity": "medium",
+   "scenario": "A custom widget with stable bounds and frame deps exposes an optional content getter while its preview is enabled. After the owner disables the preview and requests redraw, the layer sees no content and all stored inputs compare equal. It returns the previous dependency token and the canvas reuses commands that still contain the preview.",
+   "size": "function",
+   "cause": "previous presence of a content painter is missing from the cache key",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "An outer shadow darkens the face of a translucent box",
+   "where": "packages/hud/src/boxShadow.ts:16 (outer)",
+   "severity": "medium",
+   "scenario": "Draw a translucent popover face over its outer shadow with a 4 px spread. The shadow command fills the entire expanded shape, including under the face, so it darkens the face's interior. CSS paints an outer box shadow only outside the border box.",
+   "size": "function",
+   "cause": "outer shadow has no knockout for the original border box",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/hud/src/boxShadow.ts",
+    "packages/renderer/src/dropShadow.ts"
+   ]
+  },
+  {
+   "id": "D46",
+   "claim": "Inset shadows use the left border width for every corner",
+   "where": "packages/hud/src/boxShadow.ts:60 (boxShadowCommands)",
+   "severity": "low",
+   "scenario": "Draw an inset shadow on a 100 × 50 box with 12 px radius, a 2 px left border and a 6 px top border. The supplied padding rectangle gets a 10 px circular top-left corner. The corresponding CSS padding corner has horizontal radius 10 px and vertical radius 6 px, so the HUD clips the shadow along the wrong curve.",
+   "size": "design",
+   "cause": "four corner pairs reduced to one radius and one border width",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A CSS shadow color can make a blurred shadow throw",
+   "where": "packages/hud/src/boxShadow.ts:62 (boxShadowCommands)",
+   "severity": "medium",
+   "scenario": "Pass the result of parseBoxShadow('0 4px 8px color(display-p3 1 0 0)') to boxShadowCommands. The parser keeps the valid CSS color, but the blurred shadow stack calls parseColor synchronously, which rejects that color space. A HUD drawing a panel with such a theme loses the layer instead of drawing the shadow.",
+   "fix": [
+    "packages/renderer/src/dropShadow.ts",
+    "packages/paint/src/color.ts"
+   ],
+   "size": "design",
+   "cause": "CSS color parser and shadow renderer accept different color spaces",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A view marker can take the press after the HUD has already moved focus",
+   "where": "packages/hud/src/attach.ts:211 (bindHud)",
+   "severity": "medium",
+   "scenario": "Put a focusable HUD widget under a draggable root view marker that paints higher in the layer order. Pointerdown uses hitTestExtras to focus the widget. The SceneCanvas dispatcher uses surface.pressAt, which also checks the root markers, so the marker takes the gesture. The HUD should leave the widget unfocused because the press went elsewhere.",
+   "fix": [
+    "packages/core/src/canvas/canvasExtension.ts",
+    "packages/core/src/canvas/useCanvasHandle.ts",
+    "packages/core/src/canvas/SceneCanvas/useSceneGestureDispatcher.ts"
+   ],
+   "size": "design",
+   "cause": "focus and gesture routing use different hit walks",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "The default canvas has no role that exposes its active descendant",
+   "where": "packages/hud/src/accessibleMirror.ts:137 (mirrorFocusedTree)",
+   "severity": "medium",
+   "scenario": "Open a keyboard-navigable HUD menu on a default SceneCanvas and arrow to a row. The mirror sets aria-activedescendant on the DOM-focused canvas, whose default role does not support that attribute. The menu's own reference is on an unfocused hidden element, so the mirror does not establish a valid active descendant for the keyboard focus.",
+   "fix": [
+    "packages/core/src/canvas/SurfaceCanvas.tsx",
+    "packages/hud/src/accessibleMirror.ts",
+    "packages/hud/src/domFocus.ts"
+   ],
+   "size": "design",
+   "cause": "the focus host has no active-descendant-capable role",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A reentrant hover move can be overwritten by an older pointer position",
+   "where": "packages/hud/src/hover.ts:36 (createHover)",
+   "severity": "low",
+   "scenario": "Moving from widget A to widget B calls A's hoverleave. That handler synchronously triggers another pointer move farther inside B, so B hears the newer coordinates. When the original move resumes, its equality check still sees B and sends the older coordinates afterward. A widget tracking the pointer ends up at the stale point.",
+   "size": "function",
+   "cause": "target identity cannot distinguish two moves to the same widget",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "packages/hud/src/hover.ts"
+   ]
+  },
+  {
+   "id": "D51",
+   "claim": "Reusing a widget dependency array can freeze its drawing",
+   "where": "packages/hud/src/layerDeps.ts:58 (createLayerDeps)",
+   "severity": "medium",
+   "scenario": "A custom meter keeps a one-element dependency array and sets its element to the current reading before returning it from deps. When the reading changes and the widget requests redraw, the HUD compares the array to the same object from last frame. The canvas reuses the old drawing even though the entry changed between calls. The per-widget command cache also holds the array by reference.",
+   "fix": [
+    "packages/hud/src/layerDraw.ts"
+   ],
+   "size": "function",
+   "cause": "both caches retain live dependency arrays instead of previous values",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A throwing hover-leave handler prevents the attachment from being removed",
+   "where": "packages/hud/src/attach.ts:225 (bindHud)",
+   "severity": "medium",
+   "scenario": "Detach a HUD while a custom widget is hovered and its onPointer('hoverleave') handler throws. The layer, DOM focus listeners, and HUD host remain attached because cleanup stops at hover.clear(). Calling detach again does nothing because attachStyledHud already marked it finished.",
+   "size": "function",
+   "cause": "teardown depends on successful user hover notification",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/hud/src/hud.ts",
+    "packages/hud/src/hover.ts",
+    "packages/hud/src/focusState.ts"
+   ]
+  },
+  {
+   "id": "D53",
+   "claim": "A wheel-only overlay masks the cursor of the widget that receives presses",
+   "where": "packages/hud/src/attach.ts:185 (bindHud layer hitTest)",
+   "severity": "low",
+   "scenario": "Put a wheel-only widget with no cursor over a clickable button. The hit walk assigns the button the pointer claim, but the cursor lookup runs on the wheel-only widget and returns no cursor. The clickable area loses the button's pointer cursor even though clicks still activate the button.",
+   "size": "line",
+   "cause": "cursor selected from generic top hit instead of pointer claimant",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "A throwing widget focus callback leaves the logical focus and DOM mirror out of sync",
+   "where": "packages/hud/src/focusState.ts:69 (createFocusState set)",
+   "severity": "medium",
+   "scenario": "Focus a custom widget with an accessibility tree, then Tab to a button while the old widget's blur callback throws. The HUD already reports the button as focused, but skips the button's gain callback and the focus subscribers, leaving the old mirror in place. Refocusing the button again takes the same-widget fast path and does not repair the notifications. A throw during hud.unbind also prevents host cleanup.",
+   "fix": [
+    "packages/hud/src/hud.ts",
+    "packages/hud/src/attach.ts"
+   ],
+   "size": "function",
+   "cause": "focus transition calls user code before completing notifications and cleanup",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "The edit fixture sends canvas-local points as viewport coordinates",
+   "where": "packages/hud/src/hudEdits.fixture.tsx:62 (mouseOn)",
+   "severity": "low",
+   "scenario": "Use mouseOn to press a widget at canvas-local (20, 20) on a mounted canvas whose viewport origin is (100, 50). The generated event has client coordinates (20, 20), so the actual dispatcher maps the point outside the canvas instead of pressing the widget. The fixture only works when the canvas origin and viewport origin coincide.",
+   "size": "function",
+   "cause": "missing canvas-local to client coordinate conversion",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "A pre-focused widget can leave a live layer behind when attachment fails",
+   "where": "packages/hud/src/attach.ts:214 (bindHud)",
+   "severity": "medium",
+   "scenario": "Focus a custom widget before attaching the HUD and let its accessibleTree.read throw while building the initial mirror. The render layer is already registered and wireFocus has already created DOM nodes and subscriptions. attachHud throws without handing back a detach, and hud.attached is still false, so a retry adds another layer and more wiring.",
+   "fix": [
+    "packages/hud/src/domFocus.ts",
+    "packages/hud/src/accessibleMirror.ts"
+   ],
+   "size": "function",
+   "cause": "fallible attachment setup has no rollback",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Re-adding a widget during its blur leaves a disposed widget on the HUD",
+   "where": "packages/hud/src/hud.ts:150 (createHud remove)",
+   "severity": "medium",
+   "scenario": "Remove a focused custom widget whose onFocusChange(false) handler calls hud.add(widget), for example to move it to the top. The removal splices the old entry before blur, so add inserts the same object again. remove then disposes it. The new entry remains in widgets(), and the layer can still call its draw and hitTest, even though disposal released its resources.",
+   "size": "function",
+   "cause": "removal permits reinsertion before disposal completes",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "An excluded HUD can still take keyboard focus through the public focus API",
+   "where": "packages/hud/src/domFocus.ts:98 (wireFocus)",
+   "severity": "low",
+   "scenario": "A caller excludes the HUD layer using layer visibility or layer order, then calls hud.focus(widget) to restore the previously focused widget. The focus listener immediately announces its name and the mirror exposes its tree. The paint check lives in the frame or key handler, so the hidden HUD holds focus and exposes hidden controls until another paint or key happens. This can persist while the canvas has suspended painting.",
+   "fix": [
+    "packages/hud/src/domFocus.ts",
+    "packages/hud/src/hud.ts"
+   ],
+   "size": "design",
+   "cause": "focus acquisition and painted-state validation run on separate paths",
+   "confidence": "sure",
+   "recurs": "D18",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "HUD pointer focus changes even when the dispatcher leaves the press to a DOM control",
+   "where": "packages/hud/src/domFocus.ts:36 (wireFocus)",
+   "severity": "medium",
+   "scenario": "Attach the HUD to a detached canvas's input element that also contains a DOM button. A primary press on that button bubbles to wireFocus and focuses the HUD widget drawn at the button's coordinates. The dispatcher can decline that same press in takesPress because it landed on a control under the leave policy. HUD focus should follow the widget that actually received the press.",
+   "fix": [
+    "packages/hud/src/domFocus.ts",
+    "packages/hud/src/tool.ts"
+   ],
+   "size": "design",
+   "cause": "pointer focus bypasses the dispatcher’s press ownership decision",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "A disposed custom widget can still claim input above a live widget",
+   "where": "packages/hud/src/attach.ts:135 (hitsAt)",
+   "severity": "medium",
+   "scenario": "Add a custom widget with a visible hit box and a disposed flag that becomes true when its owner calls dispose(). Its hit geometry can still return true. hitsAt returns its exclusive claim, hover rejects it through onHud, and the HUD action rejects it as disposed. The live widget below never receives the press.",
+   "fix": [
+    "packages/hud/src/attach.ts",
+    "packages/hud/src/layerDeps.ts",
+    "packages/hud/src/layerDraw.ts"
+   ],
+   "size": "function",
+   "cause": "the hit walk does not use the same liveness condition as delivery",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Removing a widget can leave it focused after disposal",
+   "where": "packages/hud/src/hud.ts:149 (createHud)",
+   "severity": "low",
+   "scenario": "A custom widget's onFocusChange(false) handler responds to removal by re-adding and focusing itself, for example when an owner restores its active control. drop has already spliced the widget out, so the nested add and focus succeed. The outer remove then disposes it, leaving the disposed custom widget in widgets() and focused on a headless host. Removal should complete without restoring the widget being disposed as an eligible focus target.",
+   "fix": [
+    "packages/hud/src/hud.ts"
+   ],
+   "size": "function",
+   "cause": "removal exposes a reentrant add before disposal finishes",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "HUD wheel parameters can name a different point from the hit that claims the wheel",
+   "where": "packages/hud/src/actionParamSchema.ts:9 (HudWheelParams)",
+   "severity": "medium",
+   "scenario": "Give SceneCanvas a clientToWorld override that shifts input 30 px horizontally, leaving its CSS box in place. Wheel over a scrollable HUD menu at a client point the override maps into the panel. The hit uses the overridden world point, but hud.wheel gives the menu the dispatcher's view-local clientX and clientY. The menu then tests the unshifted point in levelAt and can decline to scroll even though the wheel has already been consumed. The wheel should reach the same HUD-space point that claimed it.",
+   "fix": [
+    "packages/hud/src/tool.ts"
+   ],
+   "size": "function",
+   "cause": "the wheel action schema omits the world point used for hit testing",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "Attaching a hidden HUD can reenter attachment before the HUD is marked attached",
+   "where": "packages/hud/src/attach.ts:214 (bindHud)",
+   "severity": "low",
+   "scenario": "Give a widget focus before attaching its HUD to a canvas that hides the HUD layer. Focus wiring immediately blurs the widget. If its onFocusChange callback attaches the HUD to a replacement canvas, the second attach succeeds because the first has yet to bind the host. The first then throws in hud.bind and leaves its layer, accessibility DOM, and listeners installed on the old canvas. The attachment in progress should already reserve the HUD.",
+   "fix": [
+    "packages/hud/src/hud.ts"
+   ],
+   "size": "function",
+   "cause": "host reserved after callback-producing setup",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "A second touch can move HUD focus during a pinch",
+   "where": "packages/hud/src/domFocus.ts:38 (wireFocus)",
+   "severity": "medium",
+   "scenario": "With multitouch enabled, put one finger on the canvas and place a second on a focusable HUD button to begin a pinch. The recognizer intentionally withholds the second finger's eager pointerDown action, but isPrimaryPress accepts the second touch as a primary-button press and the HUD moves focus to the button. A second touch on bare canvas can likewise blur a focused widget even though the touch joined a pinch.",
+   "fix": [
+    "packages/hud/src/attach.ts",
+    "packages/hud/src/tool.ts"
+   ],
+   "size": "design",
+   "cause": "native button check bypasses gesture recognition",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "An accessibility mirror can stay in the wrong shadow root",
+   "where": "packages/hud/src/accessibleMirror.ts:122 (render)",
+   "severity": "medium",
+   "scenario": "Attach a HUD while its canvas is disconnected, focus a list, then insert the canvas into a shadow root. The mirror was appended to the owner document, and changing only the active list item leaves it there because the shape matches. The canvas's ownership and active descendant references should resolve in its current tree.",
+   "fix": [
+    "packages/hud/src/accessibleMirror.test.ts"
+   ],
+   "size": "function",
+   "cause": "mirror reuse ignores the host tree",
+   "confidence": "sure",
+   "recurs": "D19",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "The HUD's direction-change test uses a stale computed-style snapshot",
+   "where": "packages/hud/src/attach.ts:70 (directedStyle)",
+   "severity": "low",
+   "scenario": "The existing direction.test.ts test attaches to an RTL canvas in jsdom, changes its inline direction to LTR, and draws again. directedStyle holds the initial computed-style snapshot, so the test's second draw still sees RTL and the dependency result stays unchanged.",
+   "fix": [
+    "vitest.config.ts"
+   ],
+   "size": "line",
+   "cause": "cached computed-style result",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "One failed lazy font load can log twice through the HUD waiter",
+   "where": "packages/hud/src/fonts/defaultFontWaiters.ts:20 (onDefaultFont)",
+   "severity": "low",
+   "scenario": "Attach HUD A before the atlas is requested, let its first text draw start the fetch, then attach HUD B while the fetch is still pending. registerFont returns the declaration promise to A and the running promise to B. One failed request rejects both promises and calls the HUD warning twice although the waiter promises a single warning.",
+   "fix": [
+    "packages/font/src/registerFont.ts"
+   ],
+   "size": "function",
+   "cause": "promise identity changes when lazy registration starts",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -1163,13 +1884,20 @@
   "lines": 2269
  },
  "firstArea": "hud_1",
- "reviewAt": "e4f4af9784cd60c861d1c9dacb41e49b7132a4fa",
+ "reviewAt": "7dea6f02669876a291951be599a4e107e97f6cb6",
  "fixMoves": [
   {
    "run": 755,
    "after": 0,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "fa8b746943e40ae8e8ba66a035b57a8073bb163d",
+   "changed": true
+  },
+  {
+   "run": 2236,
+   "after": 5,
+   "from": "e4f4af9784cd60c861d1c9dacb41e49b7132a4fa",
+   "to": "87b5b41a2edca26a5f5c84e99e49d5c00cae5402",
    "changed": true
   }
  ],
@@ -1180,7 +1908,24 @@
    "to": "e4f4af9784cd60c861d1c9dacb41e49b7132a4fa",
    "kept": 0.793,
    "gained": 1
+  },
+  {
+   "after": 5,
+   "from": "87b5b41a2edca26a5f5c84e99e49d5c00cae5402",
+   "to": "7dea6f02669876a291951be599a4e107e97f6cb6",
+   "kept": 0.996
   }
  ],
- "lines": 1219
+ "lines": 1219,
+ "spotFixes": [
+  {
+   "id": "D15",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "87b5b41a2edca26a5f5c84e99e49d5c00cae5402",
+   "to": "87b5b41a2edca26a5f5c84e99e49d5c00cae5402",
+   "changed": false
+  }
+ ]
 }

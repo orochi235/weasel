@@ -26,7 +26,7 @@ export const isCarried = (name: string | null): boolean =>
 
 /** What the themed elements from `from` out to `seat` say, the innermost first. `seat` is the nearest one that draws
  *  its children, so there are any only where `from` or something around it is a canvas or the like. */
-function carriedFrom(from: Element, seat: Element): CarriedTheme {
+export function carriedFrom(from: Element, seat: Element): CarriedTheme {
   const carried = new Map<string, string>();
   for (let el: Element | null = from; el && el !== seat; el = composedParentOf(el)) {
     if (!['theme', 'mode', 'portal-host'].some((axis) => el?.hasAttribute(THEME_PREFIX + axis)))
@@ -37,13 +37,32 @@ function carriedFrom(from: Element, seat: Element): CarriedTheme {
   return carried;
 }
 
+export const litePortalHost = (host: HTMLElement): HTMLElement =>
+  nearestPortalHost(host) ?? host.ownerDocument.body;
+
+/** Rechecks placement at the next commit when an ancestor's theme attributes change. */
+export function watchPlacementTheme(host: HTMLElement, changed: () => void): () => void {
+  const Observer = host.ownerDocument.defaultView?.MutationObserver;
+  if (!Observer) return () => {};
+  const observer = new Observer((records) => {
+    if (
+      records.some(({ attributeName }) => isCarried(attributeName) || attributeName === PORTAL_HOST)
+    )
+      changed();
+  });
+  for (let el: Element | null = host; el; el = composedParentOf(el)) {
+    observer.observe(el, { attributes: true });
+  }
+  return () => observer.disconnect();
+}
+
 /**
  * Where a lite lens over `host` outside a lab is seated: in the nearest portal host, so it inherits every theme axis
  * there, and in the browser's top layer, where no ancestor clips or transforms it. There only CSS `zoom` still scales
  * it. Where the browser has no top layer or `refused` to show the lens there, it is `fixedSeat`'s.
  */
 export function liteSeatOf(host: HTMLElement, refused = false): LiteSeat {
-  const into = nearestPortalHost(host) ?? host.ownerDocument.body;
+  const into = litePortalHost(host);
   const carried = carriedFrom(host, into);
   if (refused || typeof into.showPopover !== 'function') {
     const { scale, toLocal } = fixedSeatIn(into);

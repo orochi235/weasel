@@ -1,8 +1,9 @@
 /** `text-decoration`: the shorthand, the grammar of each longhand it sets, and the reader of the one longhand this parser draws. */
 import { splitTopLevel } from '../stylesheets/cssScan';
-import { parsePaintAttr } from './color';
-import { isLengthUnit } from './lengthUnits';
-import { dimension, type Warn } from './propertyLengths';
+import { acceptsColor } from './color';
+import { hasSubstitution } from '../stylesheets/cssTokens';
+import { numeric } from '../stylesheets/cssNumeric';
+import type { Warn } from './propertyLengths';
 
 export interface Decoration { underline?: boolean; strikethrough?: boolean; overline?: boolean }
 
@@ -18,20 +19,18 @@ export const DECORATION_RESETS = {
 
 const wordsOf = (v: string): string[] => splitTopLevel(v.replace(/\s/g, ' '), ' ').filter(Boolean);
 
+const thickness = numeric(['length', 'percentage']);
+
 function isThickness(word: string): boolean {
-  if (word === 'auto' || word === 'from-font' || /^(?:calc|min|max|clamp)\(/.test(word)) return true;
-  const d = dimension(word);
-  return d != null && (d.unit === '%' || isLengthUnit(d.unit) || (d.unit === '' && d.n === 0));
+  return word === 'auto' || word === 'from-font' || thickness(word);
 }
 
-/** The longhand `written` is a word of, or null for none. A function this parser does not know is taken for a color. */
 function longhandOfWord(written: string): Longhand | null {
   const word = written.toLowerCase();
   if (LINES.has(word)) return 'text-decoration-line';
   if (STYLES.has(word)) return 'text-decoration-style';
   if (isThickness(word)) return 'text-decoration-thickness';
-  const isColor = parsePaintAttr(word)?.kind === 'solid' || (word.includes('(') && !word.startsWith('url('));
-  return isColor ? 'text-decoration-color' : null;
+  return acceptsColor(written) ? 'text-decoration-color' : null;
 }
 
 /** The `text-decoration` shorthand's longhands, each it leaves out at its initial value; null for a value CSS rejects,
@@ -52,7 +51,7 @@ export function decorationLonghands(value: string): [Longhand, string][] | null 
 
 /** Whether CSS rejects `v` as a `text-decoration-line`: a word that is no line, `none` beside another, or one twice. */
 export function badDecorationLine(v: string): boolean {
-  if (v.includes('(')) return false;
+  if (hasSubstitution(v)) return false;
   const words = wordsOf(v.toLowerCase());
   return words.length === 0 || !words.every((w) => LINES.has(w)) || new Set(words).size < words.length
     || (words.length > 1 && words.includes('none'));
@@ -60,7 +59,7 @@ export function badDecorationLine(v: string): boolean {
 
 /** Whether CSS drops `prop: value`, no CSS-wide keyword, for a decoration's style, color, or thickness; false for any other property. */
 export function isDecorationLookInvalid(prop: string, value: string): boolean {
-  if (!Object.hasOwn(DECORATION_RESETS, prop) || value.includes('(')) return false;
+  if (!Object.hasOwn(DECORATION_RESETS, prop) || hasSubstitution(value)) return false;
   const words = wordsOf(value);
   return words.length !== 1 || longhandOfWord(words[0]!) !== prop;
 }

@@ -5,6 +5,8 @@
  * `fill` / `stroke` attribute references one as `url(#id)`.
  */
 
+import { placedPaintThrough } from '@weasel-js/renderer';
+import { invert, isNonUniform, multiply } from '@weasel-js/geom';
 import { isColorSpace, type ColorSpace, tryParseColor, type GradStop, type Paint } from '@weasel-js/paint';
 import { createPart } from '@weasel-js/registry';
 import { isValidPatch, type MeshPatch } from '@weasel-js/renderer/mesh';
@@ -17,8 +19,8 @@ import { SVG_NS, tagOf, taggedIn, WEASEL_NS, WEASEL_NS_PREFIX, weaselAttr } from
 import { noteDropped } from '../cascade/dropped';
 import { setsOwn } from '../cascade/cascade';
 import { styleAt } from '../cascade/styleAt';
-import { parseTransform } from '../geometry/transform';
-import { HELD_ATTR } from './gradients';
+import { isIdentity, parseTransform } from '../geometry/transform';
+import { HELD_ATTR, OWN_TRANSFORM_ATTR } from './gradients';
 import { kitStops, stopsOfStraight } from './straightStops';
 import type { Matrix } from '../types';
 
@@ -95,7 +97,7 @@ export function rereadPerViewport(table: GradientTable, id: string, read: Viewpo
 }
 
 /** For each table, the map each held gradient (`wzl:held`, `SvgPaint.held`) reads into its element's coordinates
- *  through: its `gradientTransform`, whose coordinates are otherwise the document's. */
+ *  through: its `gradientTransform`, less the gradient's own share. Its coordinates are the document's. */
 const heldMapsOf = createPart((_table: GradientTable) => new Map<string, Matrix>());
 
 /** The gradient a reference to `id`, as written, names in `table`, and the map it is held under where it is held. */
@@ -112,6 +114,13 @@ export const gradientsHeld = (table: GradientTable): boolean => heldMapsOf(table
 
 /** Whether `el` is a gradient this package wrote held in the document's space under its element's frame. */
 const isHeld = (el: Element): boolean => weaselAttr(el, HELD_ATTR) === 'true';
+
+/** The map a held gradient's element states it is held under: its `gradientTransform` less what is the gradient's own. */
+function heldMapOf(el: Element, elements: ElementTable, onWarn?: (m: string) => void): Matrix {
+  const whole = parseTransform(inheritedAttr(el, elements, 'gradientTransform'), onWarn);
+  const back = weaselAttr(el, OWN_TRANSFORM_ATTR) == null ? null : invert(ownTransform(el, elements));
+  return back ? multiply(whole, back) : whole;
+}
 
 /** For each table, the table content in a viewport of each size sees. By size, since each `<use>` may size one element anew. */
 const withinOf = createPart((_table: GradientTable) => new Map<string, GradientTable>());
@@ -148,7 +157,7 @@ export function collectGradients(svg: Element, onWarn?: (m: string) => void): Gr
     const paint = read(svg, onWarn);
     noteDropped(el, 'gradient', styleAt(el));
     if (paint) out.set(id, paint);
-    if (paint && isHeld(el)) heldMapsOf(out).set(id, parseTransform(inheritedAttr(el, elements, 'gradientTransform'), onWarn));
+    if (paint && isHeld(el)) heldMapsOf(out).set(id, heldMapOf(el, elements, onWarn));
     if (paint && 'units' in paint && paint.units === 'world' && tag !== 'meshgradient') readers.set(id, (v) => read(v));
   }
   warnUnsupportedDefsChildren(svg, onWarn);
@@ -189,16 +198,26 @@ function readGradientUnits(el: Element, elements: ElementTable): 'bounds' | 'wor
   return inheritedAttr(el, elements, 'gradientUnits') === 'userSpaceOnUse' ? 'world' : 'bounds';
 }
 
-/** `gradientTransform` has no slot in the kit's gradient model, so a gradient
- *  carrying one paints in the wrong place rather than not at all. */
-function warnGradientTransform(
-  el: Element, elements: ElementTable, onWarn?: (m: string) => void,
-): void {
-  const t = inheritedAttr(el, elements, 'gradientTransform');
-  // A held gradient's transform is read, by its element (`gradientAt`).
-  if (t != null && t.trim() !== '' && !isHeld(el)) {
-    onWarn?.(`gradientTransform="${t}" is not modeled; the gradient paints untransformed`);
+/** The map `el` itself puts its gradient through: its `gradientTransform`, or the share of it that a held gradient says is
+ *  its own, the rest being read by its element (`gradientAt`). */
+function ownTransform(el: Element, elements: ElementTable, onWarn?: (m: string) => void): Matrix {
+  return parseTransform(isHeld(el) ? weaselAttr(el, OWN_TRANSFORM_ATTR) : inheritedAttr(el, elements, 'gradientTransform'), onWarn);
+}
+
+/** `paint`, as `el`'s coordinates state it, through the map `el` puts it through; `null` for a map with no inverse, under
+ *  which SVG paints nothing. */
+function throughOwnTransform(
+  paint: Paint & { units: 'bounds' | 'world' }, el: Element, elements: ElementTable, onWarn?: (m: string) => void,
+): Paint | null {
+  const m = ownTransform(el, elements, onWarn);
+  if (isIdentity(m)) return paint;
+  if (!invert(m)) {
+    onWarn?.('a gradientTransform has no inverse, so its gradient paints nothing');
+    return null;
   }
+  // An uneven map goes whole into the paint's own `transform`, which leaves the radius as written.
+  const placed = placedPaintThrough({ ...paint, units: 'local' } as Paint, m, isNonUniform(m) ? { scale: 1 } : {});
+  return { ...placed, units: paint.units } as Paint;
 }
 
 const RATIO = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?%?$/i;
@@ -261,7 +280,6 @@ function lastStopThroughout(stops: GradStop[]): GradStop[] {
 function readLinearGradient(
   el: Element, elements: ElementTable, viewport: Element, onWarn?: (m: string) => void,
 ): Paint | null {
-  warnGradientTransform(el, elements, onWarn);
   warnUnmodeled(el, elements, onWarn);
   const units = readGradientUnits(el, elements);
   const at = (name: string, axis: LengthAxis, fraction: number): number =>
@@ -269,20 +287,19 @@ function readLinearGradient(
   const from = { x: at('x1', 'x', 0), y: at('y1', 'y', 0) };
   const to = { x: at('x2', 'x', 1), y: at('y2', 'y', 0) };
   const ramp = readRamp(el, elements, onWarn);
-  return {
+  return throughOwnTransform({
     kind: 'linear-gradient',
     from,
     to,
     ...ramp,
     stops: from.x === to.x && from.y === to.y ? lastStopThroughout(ramp.stops) : ramp.stops,
     units,
-  };
+  }, el, elements, onWarn);
 }
 
 function readRadialGradient(
   el: Element, elements: ElementTable, viewport: Element, onWarn?: (m: string) => void,
 ): Paint | null {
-  warnGradientTransform(el, elements, onWarn);
   warnUnmodeled(el, elements, onWarn);
   const units = readGradientUnits(el, elements);
   const at = (name: string, axis: LengthAxis, fraction: number): number =>
@@ -291,22 +308,21 @@ function readRadialGradient(
   if (given < 0) onWarn?.('a radial gradient has a negative r, which SVG does not take; read as the default 50%');
   const radius = given < 0 ? defaultCoord(el, viewport, 'r', 'other', 0.5, units) : given;
   const ramp = readRamp(el, elements, onWarn);
-  return {
+  return throughOwnTransform({
     kind: 'radial-gradient',
     center: { x: at('cx', 'x', 0.5), y: at('cy', 'y', 0.5) },
     radius,
     ...ramp,
     stops: radius === 0 ? lastStopThroughout(ramp.stops) : ramp.stops,
     units,
-  };
+  }, el, elements, onWarn);
 }
 
 function readConicGradient(
   el: Element, elements: ElementTable, viewport: Element, onWarn?: (m: string) => void,
 ): Paint | null {
-  warnGradientTransform(el, elements, onWarn);
   const units = readGradientUnits(el, elements);
-  return {
+  return throughOwnTransform({
     kind: 'conic-gradient',
     center: {
       x: coord(el, elements, viewport, 'cx', 'x', 0.5, units, onWarn),
@@ -315,7 +331,7 @@ function readConicGradient(
     angle: num(inheritedAttr(el, elements, 'angle'), 0),
     ...readRamp(el, elements, onWarn, true),
     units,
-  };
+  }, el, elements, onWarn);
 }
 
 /** A mesh's `units`: `gradientUnits`, refined by the `units` attribute weasel writes for a screen or node space. */

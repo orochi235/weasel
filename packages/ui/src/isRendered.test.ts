@@ -98,3 +98,18 @@ it('uses any rendered image associated with the map', () => {
   const root = mount('<map name="route"><area href="#stop"></map><img usemap="#route" hidden><img usemap="#route">');
   expect(isRendered(root.querySelector('area')!)).toBe(true);
 });
+
+it('selects a future tab stop under a root that skips drawing its contents', () => {
+  const root = mount('<button>Control</button>');
+  root.style.contentVisibility = 'hidden';
+  root.checkVisibility = () => true;
+  const control = root.querySelector('button')!;
+  control.checkVisibility = () => false;
+  expect(isRendered(control, root)).toBe(true);
+});
+
+it('rejects boxless and explicitly hidden tab stops in a hidden root', () => {
+  const root = mount('<button style="display: contents">Boxless</button><button style="visibility: hidden">Hidden</button>');
+  root.style.visibility = 'hidden';
+  for (const button of root.querySelectorAll('button')) expect(isRendered(button, root)).toBe(false);
+});

@@ -272,6 +272,43 @@ describe('useNodeOverlayFrame', () => {
 });
 
 describe('useNodeOverlayFrame — abandoned renders', () => {
+  it('shares the latest committed inverse with a retained projection after a view thunk changes', () => {
+    const scene = sceneWith([{ id: 'a', pose: { x: 10, y: 20, width: 100, height: 50 } }]);
+    const el = container();
+    let live = IDENTITY;
+    const { result, rerender } = renderHook(() => {
+      const ref = useRef<HTMLDivElement>(el);
+      return useNodeOverlayFrame(scene, ref, 'a', { view: () => live });
+    });
+    const original = result.current!;
+    live = { ...IDENTITY, scale: { x: 2, y: 2 } };
+    rerender();
+    live = { ...IDENTITY, scale: { x: 0, y: 0 } };
+    near(original.toLocal({ x: 10, y: 20 }), 5, 10);
+  });
+
+  it('ignores a projection made during an abandoned render with the same view thunk', () => {
+    const scene = sceneWith([{ id: 'a', pose: { x: 10, y: 20, width: 100, height: 50 } }]);
+    const el = container();
+    let live = IDENTITY;
+    const view = () => live;
+    let committed: NodeOverlayFrame | null = null;
+    function Probe({ abandoned }: { abandoned: boolean }) {
+      const ref = useRef<HTMLDivElement>(el);
+      if (abandoned) live = { ...IDENTITY, scale: { x: 2, y: 2 } };
+      const frame = useNodeOverlayFrame(scene, ref, 'a', { view });
+      if (abandoned && frame) {
+        near(frame.toScreen({ x: 10, y: 20 }), 20, 40);
+      } else {
+        committed = frame;
+      }
+      return null;
+    }
+    renderThenAbandon(false, true, (abandoned) => <Probe abandoned={abandoned} />);
+    live = { ...IDENTITY, scale: { x: 0, y: 0 } };
+    near(committed!.toLocal({ x: 10, y: 20 }), 10, 20);
+  });
+
   it('falls back to the committed inverse, not one an abandoned render computed', () => {
     const scene = sceneWith([{ id: 'a', pose: { x: 10, y: 20, width: 100, height: 50 } }]);
     const el = container();

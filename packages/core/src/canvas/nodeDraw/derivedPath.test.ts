@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { resolveDerivedPath, sceneDepLookup, withDerivedPaths } from './derivedPath';
+import { resolveDerivedPath, sceneDepLookup, sceneDerivedPathOf, withDerivedPaths } from './derivedPath';
 import { wireSceneSlotToScene } from '../sceneSlot/sceneSlotWiring';
 import { defaultDrawOne } from './defaultDrawOne';
 import {
@@ -450,15 +450,14 @@ describe('picking a derived node', () => {
   });
 
   it('keeps memoizing a node that derives nothing', () => {
-    // A scene-backed source answers `null` for every ordinary node. If that
-    // counted as a reason to bypass the silhouette memo, the whole scene would
-    // rebuild its silhouette on every pointer move.
-    const plain: Node<Data, 'main', RectPose> = {
-      id: asNodeId('plain'), kind: 'mark', layer: 'main', data: {}, parent: null,
-      pose: pose(0),
-    };
-    const first = findShapeSilhouette(plain, plain.pose, { derivedPath: null });
-    expect(findShapeSilhouette(plain, plain.pose, { derivedPath: null })).toBe(first);
+    // A scene answers no derived path for every ordinary node. If that counted as a reason to
+    // bypass the silhouette memo, the whole scene would rebuild its silhouettes on every pointer move.
+    const scene = createScene<Data, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const plain = scene.get(scene.add({ kind: 'mark', layer: 'main', pose: pose(0), data: {} }))!;
+    const silhouette = () => findShapeSilhouette(plain, plain.pose, { derivedPath: sceneDerivedPathOf(scene)(plain) });
+    const first = silhouette();
+    expect(first).not.toBeNull();
+    expect(silhouette()).toBe(first);
   });
 
   it('follows a dependency move rather than serving a stale silhouette', () => {

@@ -10,10 +10,11 @@
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { packageDir } from './lib/package-dirs.mjs';
 
 /** Read `version` out of a workspace's package.json. */
 export function packageVersion(repoRoot: string, pkg: string): string {
-  const manifest = join(repoRoot, 'packages', pkg, 'package.json');
+  const manifest = join(packageDir(pkg, repoRoot), 'package.json');
   return (JSON.parse(readFileSync(manifest, 'utf8')) as { version?: string }).version ?? '0.0.0-unknown';
 }
 

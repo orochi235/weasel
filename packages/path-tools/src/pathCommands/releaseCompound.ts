@@ -2,7 +2,7 @@
  * Release Compound Path: each selected path with more than one subpath becomes one path per subpath.
  */
 import {
-  type AnyScene, commitOps, operandPathNodes, pathCopy, type PathNode, pathOperationTags,
+  type AnyScene, commitOps, operandPathNodes, pathOperandIds, pathCopy, type PathNode, pathOperationTags,
 } from '@weasel-js/core';
 import type { Action, ActionDeps, ImmediateInvoker, NodeId } from '@weasel-js/routing';
 import { ActionDisabledReason, BETWEEN_GESTURES } from '@weasel-js/routing';
@@ -48,7 +48,7 @@ export const releaseCompoundAction: Action & { requires: string[] } = {
   defaultBinding: [{
     spec: { kind: 'key', key: '|', code: 'Backslash', mods: { shift: true }, phase: BETWEEN_GESTURES }, opts: { id: 'releaseCompound.key' },
   }],
-  requires: ['operands', 'scene', 'applyOps'],
+  requires: ['operands', 'scene', 'applyOps', 'view'],
   invoker: {
     timing: 'immediate',
     run: (deps) => {
@@ -59,7 +59,7 @@ export const releaseCompoundAction: Action & { requires: string[] } = {
       const made = new Map(compound.filter((n) => plan.going.has(n.id)).map((node) => [node.id, {
         nodes: splitSubpathsTracked(node.path).flatMap(({ path, origins }) => pathCopy(scene, node, path, origins) ?? []),
       }]));
-      const selected = deps.operands?.get() ?? [];
+      const selected = pathOperandIds(scene, deps.operands?.get() ?? []);
       commitOps(deps, replaceOps(scene, plan, made, LABEL), LABEL, {
         select: selected.flatMap((id) => made.get(id as NodeId)?.nodes.map((n) => n.id) ?? [id]),
       });

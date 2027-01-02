@@ -1,16 +1,15 @@
-import { appendAll } from '@weasel-js/registry';
 import { RestoreAppliedNodes } from '../undoRecording/appliedLog';
 import type { MutableNode } from '../nodeTypes';
 import type { SceneEditsEnv } from '../store/sceneEdits';
 import type { NodeId } from '@weasel-js/routing';
 
 export function captureDeparture<TData, TLayer extends string, TPose>(
-  env: Pick<SceneEditsEnv<TData, TLayer, TPose>, 'state' | 'store' | 'locks' | 'invalidateOrder'>,
+  env: Pick<SceneEditsEnv<TData, TLayer, TPose>, 'state' | 'store' | 'locks'>,
   departing: readonly { id: NodeId }[],
   detached: readonly { id: NodeId }[],
 ): RestoreAppliedNodes | undefined {
   const { nodes } = env.state;
-  const { siblingsOf, dependents, trackChildDerived, invalidateChildDerivedFrom, invalidateDependentsOf } = env.store;
+  const { siblingsOf, dependents, trackChildDerived, restoreChildLists, invalidateDependentsOf } = env.store;
   const held: MutableNode<TData, TLayer, TPose>[] = [];
   for (const { id } of departing) {
     const node = nodes.get(id);
@@ -30,13 +29,7 @@ export function captureDeparture<TData, TLayer extends string, TPose>(
       dependents.add(node.id, node.dependsOn === 'children' ? [] : node.dependsOn ?? []);
       trackChildDerived(node.id, node.dependsOn);
     }
-    for (const [parent, before] of lists) {
-      const siblings = siblingsOf(parent);
-      siblings.length = 0;
-      appendAll(siblings, before);
-    }
-    env.invalidateOrder();
-    for (const parent of lists.keys()) invalidateChildDerivedFrom(parent);
+    restoreChildLists(lists);
     invalidateDependentsOf(departing.map(({ id }) => id));
   });
 }

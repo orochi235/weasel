@@ -5,16 +5,16 @@ import {
 import { strokeHasInk, type Stroke, type Fill, type Inherit } from '@weasel-js/paint';
 import type { NodeInk, NodeInkCtx, NodeShapeEntry } from 'canvas/shapeTrait/NodeShape';
 import { unionBounds } from 'core/geometry/unionBounds';
-import type { DrawCommand } from '@weasel-js/renderer';
 import { derivedPartsOf, resolvePartPaint, type DerivedPart } from 'core/scene/derived/derivedParts';
 import { derivesPath } from 'core/scene/derived/builtInOutlines';
 import type { InheritedPaint } from 'core/scene/nodeFields/inheritedPaint';
 import { strokedPathBounds } from './strokedBounds';
 import {
-  copiedHeadsCover, dashedInkCovers, dashedRegion, dashRegionGeneration, dashScaleOf, headRegions, inkCovers, sameDashScale, trimmedOutline,
+  copiedHeadsCover, dashedInkCovers, fillCovers, dashedRegion, dashRegionGeneration, dashScaleOf, headRegions, inkCovers, sameDashScale, trimmedOutline,
   type DashScale, type PickReach, type TrimmedOutline,
 } from './pickOutline';
 import { inkReach, inkStroke, pathCommand, withAnimatedStrokeTrim, withAnimatedTrim, withAnimatedVertexColors } from './nodePaint';
+import { paintedFillPath } from './paintedFillPath';
 import { NO_OVERFLOW } from './poseBox';
 import {
   INHERIT, resolveFill, resolveStroke, strokeTrimKey,
@@ -75,8 +75,10 @@ export function derivedDrawnBounds(node: { data?: unknown }, ctx: NodeInkCtx | u
   const painted = (p: Path, fill: Fill | null, stroke: Stroke | null): Bounds[] => {
     if (fill === null && stroke === null) return [];
     const stroked = stroke === null ? null : strokedPathBounds(p, stroke, ctx?.scale ?? 1, ctx?.screen);
-    if (stroked !== null) return [boundsOfPath(p), stroked];
-    return fill !== null || strokeHasInk(stroke) ? [boundsOfPath(p)] : [];
+    const fillPath = fill !== null ? paintedFillPath(p) : null;
+    const body = strokeHasInk(stroke) ? p : fillPath;
+    if (stroked !== null) return body ? [boundsOfPath(body), stroked] : [stroked];
+    return body ? [boundsOfPath(body)] : [];
   };
   const parts = derivedPartsOf(path);
   if (parts === undefined) {
@@ -86,14 +88,6 @@ export function derivedDrawnBounds(node: { data?: unknown }, ctx: NodeInkCtx | u
     const { fill, stroke } = resolvePartPaint(part, d, ctx?.inherited);
     return painted(part.path, fill, stroke);
   }));
-}
-
-/** One part's command, in its own paint; `INHERIT` takes the node's. */
-function partCommand(
-  part: DerivedPart, d: PaintData | null, inherited: InheritedPaint | undefined, single: boolean,
-): DrawCommand {
-  const { fill, stroke } = resolvePartPaint(part, d, inherited);
-  return pathCommand(part.path, fill, stroke, single && part.fill === INHERIT ? d?.vertexColors : undefined);
 }
 
 /**
@@ -115,8 +109,7 @@ function partCommand(
  * the pose AABB's center, which for a zero-sized pose is its origin.
  *
  * A path made by `pathFromParts` paints one command per part, each in the
- * part's own fill and stroke; an animated trim reaches only the parts stroked
- * `INHERIT`, which draw the node's own stroke.
+ * part's own fill and stroke. The node's paint overrides apply only to channels the part inherits.
  */
 export const DERIVED_PAINTER: NodeShapeEntry = {
   id: 'kit:derived',
@@ -132,9 +125,11 @@ export const DERIVED_PAINTER: NodeShapeEntry = {
     const parts = derivedPartsOf(path);
     if (parts !== undefined) {
       return parts.flatMap((part) => {
-        const cmd = partCommand(part, d, ctx?.inherited, parts.length === 1);
-        const trimmed = part.stroke === INHERIT ? withAnimatedStrokeTrim(cmd, ctx) : cmd;
-        return withAnimatedVertexColors([trimmed], ctx);
+        const takesFill = part.fill === INHERIT, takesStroke = part.stroke === INHERIT;
+        const { fill, stroke } = resolvePartPaint(part, d, ctx?.inherited);
+        const cmd = pathCommand(part.path, fill, stroke, parts.length === 1 && takesFill ? d?.vertexColors : undefined);
+        const trimmed = takesStroke ? withAnimatedStrokeTrim(cmd, ctx) : cmd;
+        return takesFill || takesStroke ? withAnimatedVertexColors([trimmed], ctx, takesFill, takesStroke) : [trimmed];
       });
     }
     const strokeSpec = resolveStroke(d?.stroke, ctx?.inherited?.stroke);
@@ -168,7 +163,7 @@ function partsInk(parts: readonly DerivedPart[], d: PaintData | null, ctx: NodeI
   for (const part of parts) {
     const { fill, stroke } = resolvePartPaint(part, d, ctx?.inherited);
     const r = inkReach(stroke, ctx?.scale);
-    ink.filled ||= fill !== null;
+    ink.filled ||= fill !== null && paintedFillPath(part.path) !== null;
     ink.outset = Math.max(ink.outset, r.outset);
     ink.inset = Math.max(ink.inset, r.inset);
     if (r.outsetPx !== undefined) ink.outsetPx = Math.max(ink.outsetPx ?? 0, r.outsetPx);
@@ -182,8 +177,10 @@ export function somePartFill(
   inherited: InheritedPaint | undefined, meets: (path: Path) => boolean,
 ): boolean {
   const data = node.data as PaintData | null;
-  return parts.some((part) => resolvePartPaint(part, data, inherited).fill !== null
-    && meets(pathThroughPoseFrame(part.path, pose)));
+  return parts.some((part) => {
+    const path = resolvePartPaint(part, data, inherited).fill !== null ? paintedFillPath(part.path) : null;
+    return path !== null && meets(pathThroughPoseFrame(path, pose));
+  });
 }
 
 /**
@@ -201,7 +198,12 @@ export function partsCover(
     const { fill, stroke } = resolvePartPaint(part, d, opts.inherited);
     const framing = frame ? framedPart(part.path, pose, frame) : null;
     const world = framing?.world ?? part.path;
-    const ink = { filled: fill !== null, ...inkReach(stroke, opts.scale), ...inkStroke(stroke) };
+    const fillPath = fill !== null ? paintedFillPath(part.path) : null;
+    if (fillPath !== null && fillPath !== part.path) {
+      const framed = frame ? framedPart(fillPath, pose, frame).world : fillPath;
+      if (fillCovers(framed, x, y, opts.tolerance)) return true;
+    }
+    const ink = { filled: fillPath === part.path, ...inkReach(stroke, opts.scale), ...inkStroke(stroke) };
     if (stroke && stroke.paint == null && typeof opts.tolerance === 'object' && opts.tolerance.toScreen) {
       return copiedHeadsCover(part.path, pose, stroke, ink, x, y, opts);
     }
@@ -235,9 +237,10 @@ export function regionTakesParts(
   let seenInk = false;
   for (const part of parts) {
     const { fill, stroke } = resolvePartPaint(part, node.data as PaintData | null, inherited);
-    if (fill !== null) {
+    const fillPath = fill !== null ? paintedFillPath(part.path) : null;
+    if (fillPath !== null) {
       seenInk = true;
-      const path = frame ? framedPart(part.path, pose, frame).world : part.path;
+      const path = frame ? framedPart(fillPath, pose, frame).world : fillPath;
       if (takes(path) !== enclosed) return !enclosed;
     }
     if (stroke === null) continue;

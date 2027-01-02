@@ -6,7 +6,8 @@ import { isHtmlElement } from './isHtmlElement';
 import { isRendered } from './isRendered';
 
 const EDITABLE = '[contenteditable]';
-const TABBABLE = `a[href], area[href], button, input, select, textarea, iframe, summary, audio[controls], video[controls], [tabindex], ${EDITABLE}`;
+/** Matches every element that may take a Tab stop; {@link isTabbable} says whether one does. */
+export const TABBABLE = `a[href], area[href], button, input, select, textarea, iframe, summary, audio[controls], video[controls], [tabindex], ${EDITABLE}`;
 
 
 const closedAbove = (el: Element): Element | null => el.parentElement?.closest('details:not([open])') ?? null;
@@ -49,7 +50,8 @@ const isInert = (el: Element): boolean => {
   return false;
 };
 
-const isTabbable = (el: HTMLElement): boolean =>
+/** Whether Tab stops on `el`: it is focusable by Tab, enabled, rendered, and under nothing hidden, inert or closed. */
+export const isTabbable = (el: HTMLElement): boolean =>
   tabIndexOf(el) >= 0 && !el.matches(':disabled') && el.closest('[hidden]') === null && !isInert(el)
   && (el as HTMLInputElement).type !== 'hidden' && !inClosedDetails(el) && isRendered(el);
 

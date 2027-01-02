@@ -24,6 +24,8 @@ export const NESTING_LIMIT = 512;
 export interface DrawState {
   /** The command's frame, in the page's. */
   transform: GlMat3;
+  /** The page-space frame that local paints take, when it differs from the geometry. */
+  paintFrame?: GlMat3;
   /**
    * The frame the content stream is in: `transform` itself, or where that has no inverse, the last one
    * around it that has. Nothing could get back to the page from a singular one, so only a leaf enters it.

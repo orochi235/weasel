@@ -24,8 +24,12 @@ export function IngestionDemo() {
     <div className="ckd-demo">
       <div className="ckd-toolbar">
         <Button onClick={async () => {
-          const files = await openFilePicker({ accept: 'image/*', multiple: true });
-          ref.current?.ingest(files);
+          try {
+            const files = await openFilePicker({ accept: 'image/*', multiple: true });
+            ref.current?.ingest(files);
+          } catch {
+            setReadout('The browser could not open the file picker.');
+          }
         }}>
           Insert image…
         </Button>

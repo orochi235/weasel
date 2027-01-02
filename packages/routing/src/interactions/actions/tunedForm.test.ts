@@ -5,6 +5,30 @@ import { formWith } from './tunedForm';
 const run = (form: ReturnType<typeof formWith>): PrefGroup | null => (typeof form === 'function' ? form({}) : form);
 
 describe('formWith', () => {
+  it('scopes root and nested conditions to their fields and leaves the nested switch enabled', () => {
+    const own: PrefGroup = {
+      name: 'Paint', showIf: { path: 'paint' },
+      children: { amount: pref.number('Amount', 1) },
+    };
+    const added: PrefGroup = {
+      name: 'Brush', showIf: { path: 'advanced' },
+      children: {
+        brush: {
+          name: 'Brush', enableIf: { from: 'group', path: 'on' },
+          children: { on: pref.boolean('On', true), width: pref.number('Width', 2) },
+        },
+      },
+    };
+    const extra = { ...own, children: { ...own.children, brush: pref.group('Brush', { size: pref.number('Size', 3) }) } };
+    const merged = run(formWith(extra, added));
+    const brush = merged?.children.brush as PrefGroup;
+    expect(merged?.showIf).toBeUndefined();
+    expect(merged?.children.amount?.showIf).toEqual({ path: 'paint' });
+    expect(brush.children.width).toMatchObject({ showIf: { path: 'advanced' }, enableIf: { path: 'brush.on' } });
+    expect(brush.children.size?.showIf).toEqual({ path: 'paint' });
+    expect(brush.children.on?.enableIf).toBeUndefined();
+  });
+
   it('keeps the added form\'s name when the own form has none', () => {
     const own: PrefGroup = { name: '', children: {} };
     const added: PrefGroup = { name: 'Brush', children: {} };

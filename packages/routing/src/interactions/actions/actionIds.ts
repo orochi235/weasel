@@ -39,3 +39,12 @@ export type InvokeParams<Id extends string> =
  *  entry whole. */
 export type EveryActionParams<Id extends KnownActionId> =
   (Id extends unknown ? (params: ActionParamSchema[Id]) => void : never) extends (params: infer P) => void ? P : never;
+
+/** Params a descriptor may supply for any of the known action IDs it declares. */
+export type DescriptorParams<Id extends string, P = ActionParamsOf<Id>> =
+  P & ([Id] extends [KnownActionId] ? EveryActionParams<Id> : unknown);
+
+/** A settings patch can supply only fields common to every ID in the descriptor. */
+export type DescriptorSettingsParams<Id extends string, P = ActionParamsOf<Id>> = {
+  [K in keyof DescriptorParams<Id, P>]: K extends keyof P ? DescriptorParams<Id, P>[K] : never;
+};

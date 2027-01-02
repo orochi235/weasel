@@ -24,7 +24,7 @@ export function sharedIds(entries: readonly IndexEntry[], under = (file: string)
  *  or more declarations every one but the first. */
 function sharedText({ files, exports }: SharedId): { by: string; fix: string } {
   if (exports.length > 2) {
-    const fix = files.length > 1 ? 'Rename all but one of the exports, or retitle the files apart.' : 'Rename all but one of the exports.';
+    const fix = files.length === exports.length ? 'Rename all but one of the exports, or retitle the files apart.' : 'Rename all but one of the exports.';
     return { by: files.length > 1 ? files.join(', ') : `${files[0]} as ${exports.join(', ')}`, fix };
   }
   if (files.length > 1) return { by: files.join(', '), fix: 'Rename one of the exports, or retitle one file.' };

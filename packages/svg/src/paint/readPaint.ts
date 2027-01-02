@@ -5,6 +5,7 @@ import type { Fill, Paint, Stroke } from '@weasel-js/paint';
 import type { Coverage } from '@weasel-js/registry';
 import { gradientAt, type GradientTable } from './readGradients';
 import { settledPaint } from '../geometry/paintThroughMatrix';
+import { strokeScale } from '../properties/lengths';
 import { namesCurrentColor, resolveCurrentColor, setsOwn, styleValue, type StyleContext } from '../cascade/cascade';
 import { ownOf, type ElementKind, type OwnRead } from '../cascade/own';
 import { readProperty, type InheritedPropertyName } from '../properties/properties';
@@ -59,7 +60,7 @@ export function readPaint(
     const out: SvgPaint = { kind: 'gradient', paint: opacity != null ? { ...paint, opacity: opacity * (paint.opacity ?? 1) } : paint, ...(map ? { held: map } : {}) };
     // A gradient held in the document's space (`SvgPaint.held`) is kept so where `held` asks; else it is placed in
     // the element's coordinates.
-    return held ? out : settledPaint(out, onWarn);
+    return held ? out : settledPaint(out);
   }
   const out: SvgPaint = { kind: 'solid', color: parsed.color };
   const a = paintAlpha(opacity, parsed.alpha);
@@ -80,6 +81,7 @@ export function readStroke(
   nonScaling = false,
   privatelyMarked = false,
   held = false,
+  el?: Element,
 ): SvgStroke | undefined {
   const markers: Pick<SvgStroke, 'markerStart' | 'markerMid' | 'markerEnd'> = {};
   for (const [attr, field] of [
@@ -100,7 +102,8 @@ export function readStroke(
   if (inheritedStroke == null && inheritedWidth == null && !marked) return undefined;
   const paint = readPaint(style, 'stroke', gradients, onWarn, held);
   if (paint.kind === 'none' && !marked) return undefined;
-  const n = styleValue(style, 'stroke-width', onWarn) ?? 1;
+  const scale = el ? (unit: string) => strokeScale(el, unit) : undefined;
+  const n = readProperty('stroke-width', inheritedWidth, onWarn, undefined, scale) ?? 1;
   const stroke: SvgStroke = { paint, width: nonScaling ? { px: n } : n };
   // The paint already carries `stroke-opacity`, times a color's own alpha.
   if (styleValue(style, 'stroke-opacity', onWarn) != null && paint.kind !== 'none') {
@@ -110,9 +113,9 @@ export function readStroke(
   if (cap) stroke.cap = cap;
   const join = styleValue(style, 'stroke-linejoin', onWarn);
   if (join) stroke.join = join;
-  const dash = styleValue(style, 'stroke-dasharray', onWarn);
+  const dash = readProperty('stroke-dasharray', style['stroke-dasharray'], onWarn, undefined, scale);
   if (dash) stroke.dash = dash;
-  const dashOffset = styleValue(style, 'stroke-dashoffset', onWarn);
+  const dashOffset = readProperty('stroke-dashoffset', style['stroke-dashoffset'], onWarn, undefined, scale);
   if (dashOffset) stroke.dashOffset = dashOffset;
   const miterLimit = styleValue(style, 'stroke-miterlimit', onWarn);
   if (miterLimit != null) stroke.miterLimit = miterLimit;

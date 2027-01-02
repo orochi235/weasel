@@ -21,7 +21,8 @@ import { useChromeColors, type CanvasChromeColors } from '../backend/useChromeCo
 import { useViewHelpers } from '../viewWiring/useViewHelpers';
 import { useViewLayerGate } from '../viewWiring/useViewLayerGate';
 import { useSurfaceInput } from './useSurfaceInput';
-import { useOptionalViewRegistry } from '../subviews/viewRegistry';
+import { useOptionalViewRegistry, type ChromeLayerSlot } from '../subviews/viewRegistry';
+import { isCustomEntry } from '../layers/layerSlots';
 import { useCanvasSurface } from '../backend/useCanvasSurface';
 import type { CanvasHelpers } from '../viewWiring/useViewHelpers';
 import type { CanvasProps } from './canvasProps';
@@ -110,13 +111,13 @@ function CanvasInner<TPose>(
 
   useMountedCanvas(canvasRef, getView);
 
-  const { paintedCursor, paintedCursorLayer, cursorSink } = usePaintedCursor(canvasRef, requestRedraw);
+  const { paintedCursor, paintedCursorLayer, cursorSink, cursorLayerPainted } = usePaintedCursor(canvasRef, layerVisibility, layerOrder);
 
   const frame = { viewRef, dimsRef, helpersRef: helpersForLayersRef };
 
   // One view's overlay-aware state. A hook, so N views are N components each
   // calling it once — not a loop in this body.
-  const { stack: layers, slots } = useSlotLayers(props.layers, tools, props.backgroundFill, props.decorationLayer);
+  const { stack: layers, slots } = useSlotLayers(props.layers, props.sceneLayers, tools, props.backgroundFill, props.decorationLayer);
   const above = { viewRegistry, debugOverlay, cursorLayer: paintedCursorLayer };
   const stackInputs = useRef({ layers, above });
   useInsertionEffect(() => { stackInputs.current = { layers, above }; });
@@ -126,6 +127,11 @@ function CanvasInner<TPose>(
   }, []);
   const { extrasRef, extrasVersion, registerLayer, painted, isLayerPainted, hitTestExtrasIn, pressIn } =
     useExtraLayers(gateRef, useLatest(slots), compose);
+  const chromeSlots = useLatest(props.layers);
+  const paintsChrome = useCallback((slot: ChromeLayerSlot, stack?: readonly RenderLayer<unknown>[]) => {
+    const carrier = slot === 'selectionOverlay' ? chromeSlots.current.selectionOverlay : chromeSlots.current.pathEditingOverlay;
+    return !isCustomEntry(carrier) || (stack ?? painted()).includes(carrier.layer);
+  }, [chromeSlots, painted]);
   const layerGate = useViewLayerGate(layerVisibility, layerOrder, () => layers);
   const { helpers: viewHelpers } = useViewHelpers<TPose>({
     adapter: props.adapter, geometry, boundsOf: props.boundsOf, boundsOfPose: props.boundsOfPose,
@@ -138,13 +144,16 @@ function CanvasInner<TPose>(
     drawnNow: props.drawnNow && (() => props.drawnNow!(null)),
     chromeColor: chrome.color,
   });
-  const helpersForLayers: CanvasHelpers<TPose> = { ...viewHelpers, getDebug: () => debugSink, canvasKey, viewId: null };
+  const helpersForLayers: CanvasHelpers<TPose> = {
+    ...viewHelpers, paintsChrome, getDebug: () => debugSink, canvasKey, viewId: null,
+    ...(layerGate ? { getSceneLayerRanks: layerGate.layerRanks } : {}),
+  };
 
   const layersWithDebug = useComposedLayers(layers, {
     ...above, extrasRef, extrasVersion,
   }, requestRedraw);
   useViewRegistrySurface(viewRegistry, layers, frame, {
-    requestRedraw, subscribeFrame, hitTestExtrasIn, pressIn, painted, extrasRef, layerSlots: props.layers,
+    requestRedraw, subscribeFrame, hitTestExtrasIn, pressIn, painted, extrasRef, paintsChrome,
     clientToWorld: toWorld, setView: viewState.setViewFromInput, canSetView: viewState.writable,
   });
 
@@ -179,7 +188,7 @@ function CanvasInner<TPose>(
   useCanvasPaint(paintRef, lease, elements, { ...frame, inputsRef: paintInputsRef, gateRef }, markPainted, { repaint, paintNow, contentPending }, readIdsRef, stackRef);
   useEffect(() => clearSubscribers, [clearSubscribers]);
 
-  useToolCursor(cursorSink, tools, detached ? inputElement : null, style?.cursor);
+  useToolCursor(cursorSink, tools, canvasRef, style?.cursor, cursorLayerPainted);
 
   const hover = useLayerHover(layersWithDebug, { viewRef, toWorld, layerVisibility, layerOrder, dims: { width, height } });
   useSurfaceInput(canvasRef, {

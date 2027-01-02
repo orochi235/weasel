@@ -1,7 +1,7 @@
 /** What an open edit holds to: the scene it opened on, whatever its host has been handed since, and a node there that
  *  can still be edited. */
 import { useEffect, useMemo, useRef } from 'react';
-import { asNodeId, effectsShowing, type Scene } from '@weasel-js/core';
+import { asNodeId, documentOf, effectsShowing, type Scene } from '@weasel-js/core';
 import type { UseTextEditReturn } from '@weasel-js/text-dom';
 
 /** The scene of the open edit, or the host's while none is open. */
@@ -49,8 +49,9 @@ export function useEndWhenUneditable<TData, TLayer extends string, TPose>(
     const scene = edited.open;
     if (editingId === null || scene === null) return undefined;
     const id = asNodeId(editingId);
-    // A path effect that hides its text shows it, and is where it is edited.
-    const shows = (): boolean => !scene.isHidden(id) || effectsShowing(scene, id, 'items').some((fx) => !scene.isHidden(fx));
+    // An empty draft can hide its glyphs while the saved text still has an edit surface.
+    const saved = documentOf(scene);
+    const shows = (): boolean => !scene.isHidden(id) || effectsShowing(saved, id, 'items').some((fx) => !scene.isHidden(fx));
     let shown = shows();
     const check = (): void => {
       if (scene.get(id) === undefined) return;

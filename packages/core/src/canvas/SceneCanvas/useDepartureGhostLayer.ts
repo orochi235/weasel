@@ -12,7 +12,7 @@ import type { RenderLayer } from 'core/layers/render';
 import { composeChildFrame, composesFrames, frameAtOrAbove, type PoseAdapter } from 'core/scene/posing/composePose';
 import { scrolledFrames, viewPoseAdapter } from 'core/scene/layout/scrollOffsets';
 import { carryBoxPath } from 'core/scene/derived/depFrame';
-import { definesFrame, effectivePose } from 'core/scene/posing/effectivePose';
+import { definesFrame } from 'core/scene/posing/effectivePose';
 import { hiddenAtOrAbove } from 'core/scene/nodeState/nodeGates';
 import { sceneAncestors } from 'core/scene/nodeFields/inheritedPaint';
 import { nodeAsShown, shownGateSource, withShownData } from 'core/scene/nodeState/nodeAsShown';
@@ -22,10 +22,13 @@ import type { NodeId } from '@weasel-js/routing';
 import type { Departures } from '../../animation/departures';
 import { ownCopiesOf } from '../bounds/copiesAbove';
 import { ghostCommands, sceneGhostCtx, slotDrawnPoseOf, underDepartureLevels, type DepartureLevel, type GhostNode } from '../previews/ghostTree';
+import { shownLocalPoseOf } from '../nodeDraw/derivedPath';
 import { ownClipOf } from '../nodeDraw/ownClip';
 import { nodeShapesOf } from '../shapeTrait/nodeShapeRegistry';
+import type { LodPicksByView } from '../lod/lodState';
 import type { WiredSceneSlot } from '../sceneSlot/buildSceneLayer';
-import { isCustomEntry, type LayersMap } from '../layers/layerSlots';
+import { isCustomEntry } from '../layers/layerSlots';
+import type { BuiltSceneSlot } from './useSceneSlotLayers';
 
 /** A removed node with the data and the flag it was shown by, the same object every frame so what is memoized on it holds. */
 const shownAsRemoved = createPart((r: RemovedNode<unknown, { data?: unknown }>): object =>
@@ -48,9 +51,10 @@ function heldUnder<TData, TLayer extends string, TPose>(
 ): Held<Node<TData, TLayer, TPose>, TPose> {
   let frame: TPose | null = null;
   if (composesFrames(scene.composition)) {
+    const localPoseOf = shownLocalPoseOf(scene, slot.sourceToPose ?? slot.toPose);
     const frames = viewPoseAdapter(scene, {
       getParent: (id: string) => scene.get(id as NodeId)?.parent ?? null,
-      getPose: (id: string) => effectivePose(scene, scene.get(id as NodeId)!),
+      getPose: (id: string) => localPoseOf(scene.get(id as NodeId)!),
       definesFrame: (id: string) => definesFrame(scene.get(id as NodeId)!),
     } as PoseAdapter<TPose>);
     const frameId = frameAtOrAbove(frames, parent);
@@ -90,6 +94,16 @@ function removedById<TPose, N>(roots: readonly PoseRemoval<TPose, N>[]): Readonl
   return removed;
 }
 
+function removedIds<TPose, N>(root: RemovedNode<TPose, N>): string[] {
+  const ids: string[] = [];
+  const visit = (node: RemovedNode<TPose, N>) => {
+    ids.push(node.id);
+    for (const child of node.children) visit(child);
+  };
+  visit(root);
+  return ids;
+}
+
 function heldThrough<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>, parent: NodeId | null,
   gone: ReadonlyMap<NodeId, RemovedNode<TPose, Node<TData, TLayer, TPose>>>,
@@ -97,10 +111,11 @@ function heldThrough<TData, TLayer extends string, TPose>(
 ): Held<Node<TData, TLayer, TPose>, TPose> {
   type N = Node<TData, TLayer, TPose>;
   const chain: { node: N; pose: TPose; scroll: RemovedNode<TPose, N>['scroll']; path?: Path }[] = [];
+  const localPoseOf = shownLocalPoseOf(scene, slot?.sourceToPose ?? slot?.toPose);
   for (let id = parent; id !== null;) {
     const removed = gone.get(id);
     const live = scene.get(id);
-    if (live) chain.push({ node: nodeAsShown(scene.overrides, live), pose: effectivePose(scene, live), scroll: scene.scroll?.get(id) });
+    if (live) chain.push({ node: nodeAsShown(scene.overrides, live), pose: localPoseOf(live), scroll: scene.scroll?.get(id) });
     else if (removed) chain.push({ node: shownAsRemoved(removed) as N, pose: removed.pose, scroll: removed.scroll, path: removed.path });
     const node: N | undefined = live ?? removed?.node;
     id = node?.parent ?? null;
@@ -152,7 +167,7 @@ function ghostMaker<TData, TLayer extends string, TPose>(scene: Scene<TData, TLa
 
 export function useDepartureGhostLayer<TData, TLayer extends string, TPose>(args: {
   scene: Scene<TData, TLayer, TPose>;
-  sceneSlot: LayersMap<Node<TData, TLayer, TPose>, TPose>['scene'];
+  sceneSlot: BuiltSceneSlot<TData, TLayer, TPose>;
   departures: Departures<TPose, Node<TData, TLayer, TPose>>;
   capture?: boolean;
 }): RenderLayer<unknown> {
@@ -165,11 +180,15 @@ export function useDepartureGhostLayer<TData, TLayer extends string, TPose>(args
     const held = new WeakMap<object, Held<N, TPose>>();
     return { get: held.get.bind(held), set: held.set.bind(held) };
   }, []);
+  const rungs = useMemo(() => new WeakMap<object, LodPicksByView>(), []);
   useEffect(() => {
     if (!capture) return;
     return scene.onPoseWrite((_writes, removals) => {
       if (removals.length === 0) return;
       const slot = slotRef.current;
+      if (slot && !isCustomEntry(slot) && slot.lodState?.snapshotPicks) {
+        for (const removal of removals) rungs.set(removal, slot.lodState.snapshotPicks(removedIds(removal)));
+      }
       const removed = removedById(removals);
       const tracking = new Set([...removals, ...departures.shown().map(({ removal }) => removal)]);
       for (const removal of tracking) {
@@ -178,7 +197,7 @@ export function useDepartureGhostLayer<TData, TLayer extends string, TPose>(args
         placed.set(removal, heldThrough(scene, parent, removed, slot && !isCustomEntry(slot) ? slot : undefined));
       }
     });
-  }, [scene, departures, capture, placed, slotRef]);
+  }, [scene, departures, capture, placed, rungs, slotRef]);
 
   return useMemo<RenderLayer<unknown>>(() => {
     return {
@@ -210,12 +229,18 @@ export function useDepartureGhostLayer<TData, TLayer extends string, TPose>(args
           if (batch !== last) batches.push(batch);
           batch.roots.push(ghostOf(removal, frame !== null ? compose(frame, pose) : pose, frame, together ? 1 : clamp01(alpha)));
         }
-        const ctx = sceneGhostCtx(sc, slot, { data, view, dpr: dims.dpr }, (root) => above.get(root.id) ?? NONE);
+        const ctx = sceneGhostCtx(sc, slot, { data, view, dpr: dims.dpr }, (root) => above.get(root.id) ?? NONE, (viewId, id) => {
+          for (const { removal } of leaving) {
+            const pick = rungs.get(removal)?.(viewId, id);
+            if (pick !== undefined) return pick;
+          }
+          return undefined;
+        }, () => batches.flatMap((batch) => batch.roots));
         return batches.map(({ levels, roots }): DrawCommand => ({
           kind: 'group', ...(together ? { alpha: clamp01(leaving[0]!.alpha) } : {}),
           children: underDepartureLevels(ghostCommands(roots, slot, ctx), levels, ctx),
         }));
       },
     };
-  }, [departures, placed, sceneRef, slotRef]);
+  }, [departures, placed, rungs, sceneRef, slotRef]);
 }

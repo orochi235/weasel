@@ -82,6 +82,18 @@ Every package's manifest declares `weasel.tier`: `base` (core depends on it), `c
 `other`. `npm run check:tiers` holds `base` to core's dependency closure and a `plugin` to reaching
 core or the renderer; `npm run graph:packages` draws the result.
 
+**The preferences engine stays in this repo, behind a boundary (2027-01-01).** A repo of its own was weighed and
+dropped: an internal boundary serves as well. `prefs-kernel` depends on nothing (`check:react-free`), and
+`check:tiers` holds each package in the family to the siblings it may bring along.
+
+**A family is a directory in `packages/` with no `package.json` of its own, holding packages under their full names**
+(2027-01-01): `packages/prefs/` holds `prefs`, `prefs-kernel`, `prefs-schema`, and `prefs-editor`, and `packages/diagram/` holds
+`diagram`, `diagram-elk`, and `diagram-formats`, so a package's directory name is still its npm name without the scope. It groups
+related packages behind one boundary: `FAMILIES` in `scripts/lib/package-tiers.mjs` lists what each may depend on, and
+`check:tiers` fails on anything else. It does not cut test runs, which follow imports. A new family takes a `packages/<family>/*`
+entry in the root `workspaces` and a `FAMILIES` entry. A script that lists packages or reads one out of a path asks
+`scripts/lib/package-dirs.mjs`.
+
 ## Todo list
 
 Active todos live in `docs/TODO.md`; the ones about a cost (runtime time, frames, allocations and

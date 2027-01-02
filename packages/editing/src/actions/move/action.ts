@@ -1,7 +1,7 @@
 import { defineAction, type Action } from '@weasel-js/routing';
 import { createEmitter } from '@weasel-js/registry';
 import type { InvocationCtx, NodeId } from '@weasel-js/routing';
-import { createTransformPreview, runBehaviorCancel, inPlane, selectionLayer, recordTransform, forgetTransform } from '@weasel-js/core';
+import { createTransformPreview, runBehaviorCancel, inPlane, selectionLayer, captureTransformStart, recordTransform, forgetTransform } from '@weasel-js/core';
 import { cancelQuietly } from '../../cancelQuietly';
 import { abandonStart, acceptFrame, closeSnappedRun, releaseFrameAt } from '../endRun';
 import { beginMove, UNMOVED, type MoveFrame, type MoveSession } from './session';
@@ -75,7 +75,7 @@ export const moveAction: Action = onPressedBody(inPlane(defineAction({
           }
           if (ended) return;
           frame = next;
-          hold.set(preview.poses());
+          preview.publish(hold.set);
         };
         session.gestureCtx.refresh = () => {
           if (!lastMove) return;
@@ -105,13 +105,14 @@ export const moveAction: Action = onPressedBody(inPlane(defineAction({
                 const last = releaseFrameAt({ press: ctx, tried, accepted: lastMove }, endCtx);
                 if (last) show(last);
                 // With no frame accepted the delta is zero, so the press is where the pointer stands.
+                const before = captureTransformStart(session.scene, subject);
                 const commit = commitMove({ session, delta: frame.delta, at: at ?? ctx.world, told: () => { told = true; } });
                 committed = commit.committed;
                 // A swap, a delete, or a slot or page placement moved nothing by the delta, so it cannot repeat as one.
                 if (commit.translated) {
                   const { dx, dy } = frame.delta;
                   const lead = worldLeadOf(session, dx, dy);
-                  recordTransform(session.scene, { kind: 'translate', dx, dy, ...(lead ? { lead } : {}) }, subject, ctx.deps);
+                  recordTransform(session.scene, { kind: 'translate', dx, dy, ...(lead ? { lead } : {}) }, subject, ctx.deps, before);
                 }
                 else if (committed) forgetTransform(session.scene);
               } else {

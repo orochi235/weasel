@@ -7,7 +7,7 @@
 import { sceneClipOf } from '../nodeDraw/sceneOutlineClip';
 import { drawnPoseOf } from 'core/scene/poseWrites/outputGrid';
 import type { WeaselRenderer } from '@weasel-js/renderer';
-import { cachedCanvasRenderer, paintCanvas, resolveDpr } from '../backend/canvasRenderer';
+import { cachedCanvasRenderer, paintCanvas, resolveDpr, sizeForPaint } from '../backend/canvasRenderer';
 import { viewToMat3, type View } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { Node, Scene } from '../../core/scene/types';
@@ -177,7 +177,7 @@ export function buildSceneViewCommands<TData, TLayer extends string, TPose>(
   /** Level of detail for the groups, and the record of what this view drew last frame for its
    *  hysteresis. Without a record each node takes the rung its size reaches. A `clock` lets a change of rung fade over
    *  frames, for a view that draws another while its record is `fading`. */
-  lod?: { options?: LodOptions; state?: LodState; clock?: LodClock },
+  lod?: { options?: LodOptions; state?: LodState; clock?: LodClock; selected?: readonly string[] },
   /** The layers this view draws from tiles, at `size` CSS pixels. */
   tiled?: { layers: TiledViewLayers; size: { width: number; height: number } },
 ): DrawCommand[] {
@@ -228,7 +228,7 @@ export function buildSceneViewCommands<TData, TLayer extends string, TPose>(
       shapes: nodeShapesOf(scene),
       prune: proposed ? proposed.keeping(prune) : prune,
       lod: createLodWalk({
-        shapes: nodeShapesOf(scene), dpr, ...(lod?.options ? { options: lod.options } : {}), ...(lod?.state ? { state: lod.state } : {}), ...(lod?.clock ? { clock: lod.clock } : {}),
+        shapes: nodeShapesOf(scene), dpr, ...(lod?.selected ? { selected: lod.selected } : {}), ...(lod?.options ? { options: lod.options } : {}), ...(lod?.state ? { state: lod.state } : {}), ...(lod?.clock ? { clock: lod.clock } : {}),
       }),
     } as unknown as Parameters<typeof buildSceneTree>[3],
   );
@@ -268,7 +268,7 @@ export function buildSceneViewCommands<TData, TLayer extends string, TPose>(
  */
 export function sceneViewFrame<TData, TLayer extends string, TPose>(
   args: Omit<RenderSceneToCanvasArgs<TData, TLayer, TPose>, 'canvas' | keyof PaintOverrides>
-    & { overrides?: PaintOverrides; camera?: View | null; tiled?: TiledViewLayers; lod?: { options?: LodOptions; state?: LodState; clock?: LodClock } },
+    & { overrides?: PaintOverrides; camera?: View | null; tiled?: TiledViewLayers; lod?: { options?: LodOptions; state?: LodState; clock?: LodClock; selected?: readonly string[] } },
 ): DrawCommand[] {
   const {
     scene, view, width, height, drawOne, extraCommands, alphaFor, layerVisibility, layerOrder,
@@ -294,5 +294,7 @@ export function renderSceneToCanvas<TData, TLayer extends string, TPose>(
   args: RenderSceneToCanvasArgs<TData, TLayer, TPose>,
 ): void {
   const { canvas, view, width, height, dpr } = args;
-  paintCanvas(canvas, sceneViewFrame({ ...args, overrides: args }), view, { width, height, dpr });
+  const size = { width, height, dpr };
+  const density = sizeForPaint(canvas, size);
+  paintCanvas(canvas, sceneViewFrame({ ...args, dpr: density, overrides: args }), view, size);
 }

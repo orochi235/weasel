@@ -18,7 +18,7 @@ const drawOne = (() => [{ kind: 'path', path: { kind: 'rect', x: 0, y: 0, width:
 /** A painting whose last frame was painted with `ghosts`, and whose inputs since hold `now`, as a frame that has not
  *  painted yet leaves them. */
 function paintingWith(ghosts: [string, number][] | null, now: [string, number][] | null): Painting {
-  const inputs = { layers: {}, cull: false, lod: null, reducedMotion: false, extraCommands: undefined, ghosts };
+  const inputs = { layers: {}, cull: false, lod: null, reducedMotion: false, extraCommands: undefined, ghosts, selected: [] };
   const last: PaintedFrame = { view: VIEW, size: { width: 20, height: 20, dpr: 1 }, inputs, movedPast: false };
   return {
     renderer: { isContextLost: () => false }, last, cleared: false, lodState: createLodState(),

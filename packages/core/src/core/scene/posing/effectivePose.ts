@@ -7,8 +7,8 @@
  * dragged or derived node is.
  */
 import { deriveRecorded, emptyDepRecord, sameDeps, type DepRecord } from '../derived/depMemo';
-import { composesFrames, type PoseComposition } from './composeFrame';
-import { carryPathBy, depFrameRebase, frameAffineOf, pathAsPainted, type DepCarry } from '../derived/depFrame';
+import { composeWorldPose, composesFrames, type PoseAdapter, type PoseComposition } from './composeFrame';
+import { childReaderFrame, depFrameRebase, frameAffineOf, pathAsPainted, RebasedDep, type DepCarry } from '../derived/depFrame';
 import { dependencyIdsOf } from '../derived/dependents';
 import { resolveDerivedPath } from '../derived/derivedPath';
 import { inheritedPaintIn, type InheritedPaint } from '../nodeFields/inheritedPaint';
@@ -63,6 +63,7 @@ export interface PoseSource<TPose> {
   /** When it composes frames, a derivation reads each dependency in the
    *  frame of the node deriving. */
   readonly composition?: PoseComposition<TPose>;
+  readonly layers?: readonly { id: string; visible: boolean }[];
 }
 
 /** A cached derived pose, with what it was derived from. */
@@ -192,7 +193,16 @@ function depsAsRead<TPose>(
   reading: Reading,
 ): (id: NodeId) => DerivedDep<TPose> | undefined {
   const plain = (id: NodeId) => createSceneDep(source, id, reading);
-  if (reader.dependsOn === 'children') return plain;
+  if (reader.dependsOn === 'children') {
+    const composition = source.composition;
+    if (!composition || !composesFrames(composition)) return plain;
+    let inFrame: Affine | null | undefined;
+    const frame = () => {
+      if (inFrame === undefined) inFrame = childReaderFrame(poseAdapter(source, reading), reader.id, composition);
+      return inFrame;
+    };
+    return (id) => createSceneDep(source, id, reading, frame);
+  }
   const rebase = depFrameRebase(
     source.composition,
     reader,
@@ -214,46 +224,15 @@ function depsAsRead<TPose>(
   };
 }
 
-/** A dependency read from another frame: its pose rebased, and its path and
- *  children carried by the same frame change when asked for. `carry` is that
- *  change, from the frame `dep.pose` is in to the one `pose` is. */
-class RebasedDep<TPose> implements DerivedDep<TPose> {
-  readonly node: Node<unknown, string, TPose>;
-
-  constructor(
-    private readonly dep: DerivedDep<TPose>,
-    readonly pose: TPose,
-    private readonly carry: DepCarry<TPose>,
-  ) {
-    this.node = dep.node;
-  }
-
-  /** The dependency's children, which it hands in its own pose's frame, in this one's. */
-  get children(): readonly (DerivedDep<TPose> | undefined)[] | undefined {
-    const kids = this.dep.children;
-    if (kids === undefined) return undefined;
-    const { carry } = this;
-    return kids.map((kid) => (kid === undefined ? undefined : new RebasedDep(kid, carry.pose(kid.pose), carry)));
-  }
-
-  get scene(): object | undefined {
-    return this.dep.scene;
-  }
-
-  get worldToFrame(): Affine | null {
-    return this.dep.worldToFrame ?? null;
-  }
-
-  get path(): Path | null {
-    const path = this.dep.path;
-    if (path === null) return null;
-    const by = this.carry.by();
-    return by === null ? path : carryPathBy(path, by);
-  }
-
-  get inherited(): InheritedPaint | undefined {
-    return this.dep.inherited;
-  }
+function poseAdapter<TPose>(source: PoseSource<TPose>, reading: Reading): PoseAdapter<TPose> {
+  return {
+    getPose: (id) => poseIn(source, source.get(id as NodeId)!, reading),
+    getParent: (id) => source.get(id as NodeId)?.parent ?? null,
+    definesFrame: (id) => {
+      const node = source.get(id as NodeId);
+      return node === undefined || definesFrame(node);
+    },
+  };
 }
 
 function createSceneDep<TPose>(
@@ -311,6 +290,18 @@ class SceneDep<TPose> implements DerivedDep<TPose> {
     return inheritedPaintIn(reading === 'effective' ? shownLookup(source) : source, this.posed);
   }
 
+  get worldPose(): TPose {
+    const { source, reading } = this;
+    const composition = source.composition;
+    return composition && composesFrames(composition)
+      ? composeWorldPose(poseAdapter(source, reading), this.posed.id, composition.compose)
+      : this.pose;
+  }
+
+  get layerVisible(): boolean {
+    return this.source.layers?.find((layer) => layer.id === this.node.layer)?.visible ?? true;
+  }
+
   get worldToFrame(): Affine | null {
     return this.readWorldToFrame?.() ?? null;
   }
@@ -323,10 +314,10 @@ class SceneDep<TPose> implements DerivedDep<TPose> {
     const { source, reading } = this;
     const pc = source.composition;
     const compose = pc && composesFrames(pc) && definesFrame(this.posed) ? pc.compose : null;
-    if (compose === null) return source.childrenOf(this.posed.id).map((id) => createSceneDep(source, id, reading));
+    if (compose === null) return source.childrenOf(this.posed.id).map((id) => createSceneDep(source, id, reading, this.readWorldToFrame));
     const into: DepCarry<TPose> = { pose: (pose) => compose(this.pose, pose), by: () => frameAffineOf(compose, this.pose) };
     return source.childrenOf(this.posed.id).map((id) => {
-      const dep = createSceneDep(source, id, reading);
+      const dep = createSceneDep(source, id, reading, this.readWorldToFrame);
       return dep === undefined ? dep : new RebasedDep(dep, into.pose(dep.pose), into);
     });
   }

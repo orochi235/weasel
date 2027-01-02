@@ -144,3 +144,11 @@ it('retains drawn dots at both tween endpoints', () => {
   expect(pathToD(tween.at(0))).toBe(pathToD(a));
   expect(pathToD(tween.at(1))).toBe(pathToD(b));
 });
+
+it('keeps short strokes when interpolating a path in its source frame', () => {
+  const path = {
+    ...pathFromD('M0 0 H1 M2 10 H3'),
+    coords: new Float32Array([0, 0, 0.01, 0, 999900, 10, 1000000, 10]),
+  };
+  expect(tweenPaths(path, path, 0.5).coords).toEqual(path.coords);
+});

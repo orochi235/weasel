@@ -1,0 +1,1120 @@
+{
+ "area": "prefs.prefs-file",
+ "commit": "f5613ea321f659439984c101dba2447cb6f88e43",
+ "files": [
+  "packages/prefs/src/prefsFile.processes.fixture.ts",
+  "packages/prefs/src/prefsFile.ts",
+  "packages/prefs/src/prefsFileDisk.ts",
+  "packages/prefs/src/prefsFileLock.ts",
+  "packages/prefs/src/prefsFileRecords.ts",
+  "packages/prefs/src/prefsFileSeen.ts",
+  "packages/prefs/src/prefsFileText.ts",
+  "packages/prefs/src/prefsFileWatch.ts",
+  "packages/prefs/src/prefsFileWrites.ts",
+  "packages/prefs/src/react.ts",
+  "packages/prefs/src/readAt.ts",
+  "packages/prefs/src/readOnlyCaches.ts",
+  "packages/prefs/src/repairedOverrides.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.44718379999999996,
+   "minutes": 3.0322833333333334,
+   "at": "2026-12-31T03:30:56.876Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.43337430000000005,
+   "minutes": 3.31665,
+   "at": "2026-12-31T03:34:48.540Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.38483750000000005,
+   "minutes": 2.9166333333333334,
+   "at": "2026-12-31T03:37:52.560Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4099456,
+   "minutes": 3.532583333333333,
+   "at": "2026-12-31T03:42:05.689Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3858974,
+   "minutes": 3.282583333333333,
+   "at": "2026-12-31T03:45:32.988Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A nested proposal reads as the leaf default until an edit materializes it",
+   "where": "packages/prefs/src/repairedOverrides.ts:15 (repaired)",
+   "severity": "medium",
+   "scenario": "Read `size` before the first write in the nested proposal example in `store.scopeSpec.test.ts`. Dark mode proposes a split with compact 2 and roomy 8, but both read 1. The repair passes the entire split object to the number validator. Writing compact materializes the nested split, at which point roomy starts reading 8 even though that option was untouched.",
+   "size": "function",
+   "cause": "scalar repair applied to the scope envelope",
+   "confidence": "sure",
+   "fix": [
+    "packages/prefs/src/snapshot.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D93",
+    "sightings": [
+     21,
+     22,
+     23,
+     24,
+     25
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Unreadable override proposals read differently before and after an edit",
+   "where": "packages/prefs/src/repairedOverrides.ts:47 (lookupsFor)",
+   "severity": "low",
+   "scenario": "A numeric pref defaults to 10 and declares scopes by palette and then mode. It still has an older stored mode scope with no explicit dark member. The mode override list proposes a retired density split for dark, with a shared member of 30. Reading under dark follows the proposal to 30. Setting a value for one palette option reshapes the old mode scope, and the write-side lookup rejects the proposal and copies 10 into the shared member. Another palette option now reads 10. Both lookups should agree on the proposal before the first write.",
+   "fix": [
+    "packages/prefs/src/snapshot.ts",
+    "packages/prefs/src/storeWrites.ts"
+   ],
+   "size": "function",
+   "cause": "only the write-side proposal lookup checks selector readability",
+   "confidence": "sure",
+   "recurs": "D93",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D138",
+    "sightings": [
+     30,
+     32
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "An amended adapter's get exposes records that its list hides",
+   "where": "packages/prefs/src/prefsFile.ts:136 (storageFor)",
+   "severity": "medium",
+   "scenario": "Open an amended adapter for the root of a file with app.$version and app.theme. Its list and subscription exclude app.theme, but get('app.theme') returns the child layer's record. Both read methods should apply the same ownership filter.",
+   "size": "line",
+   "cause": "get bypasses ownOf",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/prefs/src/prefsFile.ts"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "A stale lock holder can commit over a newer settings file",
+   "where": "packages/prefs/src/prefsFileDisk.ts:125 (replaceFile)",
+   "severity": "high",
+   "scenario": "A process is suspended after its final lock and file checks but before rename. Another process takes over the aged lock, commits a different key, and exits. Resuming the first process renames its prepared snapshot over the newer file and loses the second process's key. The same gap permits an editor save to be overwritten between the file check and rename.",
+   "fix": [
+    "packages/prefs/src/prefsFileLock.ts",
+    "packages/prefs/src/prefsFileWrites.ts"
+   ],
+   "size": "design",
+   "cause": "replacement is unconditional after separate validation",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A resumed writer can remove the current writer's lock",
+   "where": "packages/prefs/src/prefsFileLock.ts:125 (locked)",
+   "severity": "medium",
+   "scenario": "Suspend the owner immediately after isHeld succeeds in finally. A second process takes over the aged lock and enters its write. On resumption the first process unlinks the second process's lock, allowing a third writer in. Stale-lock breaking likewise checks the old file and then unlinks by pathname, even if the claim itself was taken over during a suspension.",
+   "size": "design",
+   "cause": "lock release checks identity separately from unlinking",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/prefs/src/prefsFileLock.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "Writes can land in a symlink's former target after the symlink moves",
+   "where": "packages/prefs/src/prefsFileWrites.ts:122 (writeFile)",
+   "severity": "medium",
+   "scenario": "An app opens a prefs symlink, and an editor or profile switch atomically replaces the link while a write is in progress. The write follows the old target before locking and validates only that target at replacement. It can succeed in the old file while a fresh read through the configured link sees no write.",
+   "size": "function",
+   "cause": "commit validates the resolved target alone",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/prefs/src/prefsFileDisk.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "Subscribers can hear a newer file state before an older one",
+   "where": "packages/prefs/src/prefsFileSeen.ts:50 (createLastSeen)",
+   "severity": "medium",
+   "scenario": "Two listeners watch a file. The first handles a change to theme by saving another value synchronously and calling listSync to refresh. The nested emit gives the second listener the newer value, then the original emit resumes and gives it the older value. A record cache subscribed second can remain on that older value because the adapter has already marked the newer file as seen and advertises tellsInOrder.",
+   "size": "function",
+   "cause": "reentrant notifications are emitted immediately",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/prefs/src/prefsFileSeen.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "A written version marker can change ownership without notifying the affected layer",
+   "where": "packages/prefs/src/prefsFileSeen.ts:50 (createLastSeen)",
+   "severity": "medium",
+   "scenario": "A root amended adapter subscribes while the file contains app.theme but no app.$version. Another caller using the same adapter sets app.$version and app.theme already has an explicit stamp at that version. The root's next list hides app.theme, but the marker is a written key and the theme record compares equal, so no emit reaches layerChanges to tell the root it lost that record. Deleting the marker has the inverse effect.",
+   "fix": [
+    "packages/prefs/src/prefsFileRecords.ts",
+    "packages/prefs/src/prefsFile.ts"
+   ],
+   "size": "function",
+   "cause": "ownership changes depend on an unrelated record diff being emitted",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "An explicit selector option hides the selector's value in a layer view",
+   "where": "packages/prefs/src/readAt.ts:19 (optionUnder)",
+   "severity": "medium",
+   "scenario": "The project layer selects light and the user layer holds dim. Reading with { layer: 'user', at: { 'look.mode': 'light' } } returns light for look.mode. The layer read contract says that this selector itself reads what the user layer and those behind it hold, dim, while dependent prefs use light. The selector already returns dim when at names only a different selector.",
+   "size": "line",
+   "cause": "explicit option bypasses the layer-aware selector read",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Scoped tree reads retain every selection until preferences change",
+   "where": "packages/prefs/src/readAt.ts:58 (valuesAt)",
+   "severity": "medium",
+   "scenario": "Use an admitted selector for document IDs and call store.values({ at: { document: id } }) as documents open over a long session, with preferences unchanged. Each distinct ID allocates and retains a full preferences tree for the lifetime of the snapshot, even after that document closes and even when all IDs read identical defaults.",
+   "size": "design",
+   "cause": "snapshot caches all admitted option combinations without a bound",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/prefs/src/readAt.ts",
+    "packages/prefs/src/snapshot.ts"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "A retargeted settings symlink keeps every old watched basename",
+   "where": "packages/prefs/src/prefsFileWatch.ts:49 (watchPaths)",
+   "severity": "low",
+   "scenario": "Repoint a watched settings symlink repeatedly at different profile files in the same directory. The watcher for that directory is reused and keeps every old target's basename indefinitely. Edits to any former profile continue to schedule reads of the active profile.",
+   "size": "function",
+   "cause": "watched names are added but never reconciled for a retained directory",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/prefs/src/prefsFileWatch.ts"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "Unrelated writes remove duplicate entries from the hand-edited file",
+   "where": "packages/prefs/src/prefsFileText.ts:57 (parseFileText)",
+   "severity": "low",
+   "scenario": "A person leaves two theme entries in the JSON file, with the last overriding the first. An app write to a different key drops the first theme entry outright. Reading the last one is consistent with JSON.parse, but writing an unrelated key should preserve text for keys the app did not change.",
+   "size": "design",
+   "cause": "parsed text keeps only the winning occurrence of each key",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   },
+   "fix": [
+    "packages/prefs/src/prefsFileText.ts"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "A successful replacement can be lost after a power failure",
+   "where": "packages/prefs/src/prefsFileDisk.ts:125 (replaceFile)",
+   "severity": "medium",
+   "scenario": "The first write of a settings file succeeds, then power fails before the filesystem persists the rename. The temporary file was flushed, but the directory entry that makes it reachable as the settings file was not, so the file may be missing after recovery despite the documented power-failure guarantee.",
+   "fix": [
+    "packages/prefs/src/prefsFileWrites.ts",
+    "packages/prefs/src/prefsFileDisk.ts"
+   ],
+   "size": "function",
+   "cause": "file flush does not persist directory entries",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Versioned nested records can be overwritten by an outer layer's amendment",
+   "where": "packages/prefs/src/prefsFileWrites.ts:58 (changesOf)",
+   "severity": "medium",
+   "scenario": "A file contains $version, app.$version and app.color. An adapter amending the root yields ['app.color', undefined], such as when a migration removes an old root key that has since become part of app. The child record is excluded from found but the returned deletion still removes it. The child layer should stay outside the amendment's scope.",
+   "size": "function",
+   "cause": "amendment outputs bypass the ownership predicate used for inputs",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "An earlier amendment can override a later direct write",
+   "where": "packages/prefs/src/prefsFileWrites.ts:67 (changesOf)",
+   "severity": "medium",
+   "scenario": "In one tick, an amended adapter sets color to blue with an amendment that normalizes it to navy, then the base adapter sets color to green. Both promises resolve with navy on disk because the merged amendment always overrides the latest explicit write. StorageAdapter requires writes to land in call order, so the later green should win.",
+   "size": "design",
+   "cause": "all amendment results are overlaid after collapsing ordered writes by key",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/prefs/src/prefsFileWrites.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "Link targets containing a symlink followed by dot-dot resolve differently on reads and writes",
+   "where": "packages/prefs/src/prefsFileDisk.ts:37 (linkedFrom)",
+   "severity": "medium",
+   "scenario": "/config/prefs.json points to current/../prefs.json, and /config/current points to /deploy/v2. An ordinary read follows current first and opens /deploy/prefs.json. The writer lexically removes current/.. and resolves back to /config/prefs.json, then fails with a link-loop error on every write. Both operations should follow the filesystem's path traversal.",
+   "size": "function",
+   "cause": "lexical path resolution collapses parent traversal before following symlinks",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Crashing during lock creation leaves artifacts that ordinary writes never sweep",
+   "where": "packages/prefs/src/prefsFileWrites.ts:82 (rewrite)",
+   "severity": "low",
+   "scenario": "Terminating a writer after it creates the lock's .new file and before it links it into place leaves only the .new file. Subsequent writers acquire the main lock normally, so none runs sweepLeft and the dead writer's file stays indefinitely. Repeated interruptions leave one file each.",
+   "fix": [
+    "packages/prefs/src/prefsFileDisk.ts"
+   ],
+   "size": "function",
+   "cause": "abandoned file cleanup only runs after a published lock is taken over",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Updating one key strips whitespace before every comma in the file",
+   "where": "packages/prefs/src/prefsFileText.ts:53 (parseFileText)",
+   "severity": "low",
+   "scenario": "A file formatted as { \"theme\": \"dark\" , \"zoom\": 1 } is updated only at zoom. The space after \"dark\" disappears because the entry ends at its final token and the next lead starts after the comma. The unrelated theme entry's surrounding layout should be preserved.",
+   "size": "function",
+   "cause": "the parser stores neither side of the whitespace between a value and its separator",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "An ordinary key ending in $version silently claims other settings",
+   "where": "packages/prefs/src/prefsFileRecords.ts:8 (isVersionKey)",
+   "severity": "medium",
+   "scenario": "A root schema uses a numeric player$version setting to track an external player format and a playerVolume setting for volume. The schema only reserves exact root metadata names. In a hand-edited root layer, player$version is nevertheless interpreted as metadata for the prefix player. The root adapter omits both settings from its list and another cache open loses the values.",
+   "fix": [
+    "packages/prefs/src/layers.ts",
+    "packages/prefs-kernel/src/helpers.ts",
+    "packages/prefs/src/prefsFile.ts"
+   ],
+   "size": "design",
+   "cause": "inferring unregistered layer prefixes from every suffix match collides with valid preference keys",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Adding a version changes untouched records returned by the adapter",
+   "where": "packages/prefs/src/prefsFileRecords.ts:67 (valuesToWrite)",
+   "severity": "medium",
+   "scenario": "A file contains `{\"limit\":4}`, and `listSync('')` returns the raw value `4` for `limit`. Calling `set('$version', 2)` leaves its text bare, so the next list returns `{$at:2,value:4}` for `limit`. This violates the rewrite contract that changing a version preserves every other record as read. Preserving an explicitly unversioned record under a versioned prefix needs a representation or an explicit exception in the API.",
+   "fix": [
+    "packages/prefs/src/prefsFileRecords.ts",
+    "packages/prefs/src/prefsFile.ts"
+   ],
+   "size": "design",
+   "cause": "unversioned records are left bare under the new version",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A read-only layer migrates records whose explicit null version a writer rejects",
+   "where": "packages/prefs/src/readOnlyCaches.ts:45 (migratedView)",
+   "severity": "medium",
+   "scenario": "Open ordinary storage containing `$version: null` and a legacy `limit` value with a migration that renames it. The read-only view passes null to `migrated`, which treats it as version 0 and exposes the renamed value. Opening the same layer as a writer rejects null as an unreadable version and keeps the original record. An explicit invalid version should have the same meaning in both paths.",
+   "fix": [
+    "packages/prefs/src/migrated.ts"
+   ],
+   "size": "line",
+   "cause": "nullish fallback conflates explicit null with a missing version",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Overlapping amendment callbacks can replace another adapter's writes",
+   "where": "packages/prefs/src/prefsFileWrites.ts:62 (changesOf)",
+   "severity": "medium",
+   "scenario": "In the same tick, an amended adapter sets a key and returns a canonicalized replacement while a second adapter for the same prefix writes that key with an amendment that returns nothing. The later set fulfills but stores the first callback's replacement. All returned amendments are also applied over plain writes to those keys regardless of enqueue order.",
+   "size": "design",
+   "cause": "amendments lose their originating layer when merged",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/prefs/src/prefsFileWrites.ts"
+   ]
+  },
+  {
+   "id": "D23",
+   "claim": "Async amended lists filter a file snapshot using later layer boundaries",
+   "where": "packages/prefs/src/prefsFile.ts:135 (storageFor)",
+   "severity": "medium",
+   "scenario": "Start an amended root list while the file has `app.color` and no `app.$version`. Before awaiting it, save a file that adds `app.$version` and call listSync on the base adapter. The first list has already copied the old records, but its later filter consults the new boundaries and drops the old root-owned color. In reverse it can return a formerly nested record the root never owned.",
+   "size": "function",
+   "cause": "record data and ownership are read from different snapshots",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A hand save after the final disk check can be overwritten",
+   "where": "packages/prefs/src/prefsFileDisk.ts:124 (replaceFile)",
+   "severity": "medium",
+   "scenario": "The adapter finishes its temporary file and the final check passes. An editor saves another key, including by atomic rename, before the adapter's rename. The adapter replaces the editor's just-saved file with a snapshot based on the earlier read and fulfills, losing the edit.",
+   "fix": [
+    "packages/prefs/src/prefsFileWrites.ts",
+    "packages/prefs/src/prefsFileDisk.ts"
+   ],
+   "size": "design",
+   "cause": "destination validation and replacement are separate filesystem operations",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A migrated view drops empty notices by dereferencing a missing change",
+   "where": "packages/prefs/src/readOnlyCaches.ts:56 (migratedView)",
+   "severity": "medium",
+   "scenario": "An owned cache raises a notice with no records, as supported by seed with an origin, while a prior silent seed left migrated records untold. The view tries to read first.origin from the empty batch, so the emitter logs an error and the subscriber misses that notice.",
+   "size": "function",
+   "cause": "an empty notice has no first record carrying an origin",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "The writer fixture retries permanent errors until the subprocess times out",
+   "where": "packages/prefs/src/prefsFile.processes.fixture.ts:11 (top-level write loop)",
+   "severity": "low",
+   "scenario": "Run the fixture against malformed JSON or a read-only file. Each set rejects for a permanent reason, but the fixture logs it and immediately starts another set. The parent waits for its subprocess timeout or output limit instead of getting the original failure.",
+   "fix": [
+    "packages/prefs/src/prefsFile.processes.fixture.ts"
+   ],
+   "size": "function",
+   "cause": "the lock retry loop catches every write failure without a limit",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "prefs.part2",
+ "carried": {
+  "area": "prefs.store",
+  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+  "reviewAt": "30fe97ac75299e273663fe0d0d0f5d101264a75e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.008520799999999999,
+    "minutes": 0.15181666666666666,
+    "at": "2026-12-05T23:09:37.109Z",
+    "matcher": "gpt-6.2-sol",
+    "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+    "findings": 1
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.3590816,
+    "minutes": 2.8269,
+    "at": "2026-12-05T23:12:27.786Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 15
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.4452708,
+    "minutes": 3.1635833333333334,
+    "at": "2026-12-05T23:15:37.911Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 19
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.4080712,
+    "minutes": 2.8935333333333335,
+    "at": "2026-12-05T23:18:31.832Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 17
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.41339640000000005,
+    "minutes": 2.5993333333333335,
+    "at": "2026-12-05T23:21:08.202Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 16
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.4117056,
+    "minutes": 3.1458166666666667,
+    "at": "2026-12-05T23:24:17.295Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 18
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.7316794,
+    "minutes": 3.3324333333333334,
+    "at": "2026-12-07T02:02:53.529Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 13
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.745649,
+    "minutes": 3.84055,
+    "at": "2026-12-07T02:06:45.114Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 14
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.664203,
+    "minutes": 2.5425666666666666,
+    "at": "2026-12-07T02:09:18.820Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 11
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/10-codex.md",
+    "costUsd": 0.3794839,
+    "minutes": 1.4231833333333332,
+    "at": "2026-12-22T16:23:38.254Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 11,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/11-codex.md",
+    "costUsd": 0.4056208,
+    "minutes": 1.40765,
+    "at": "2026-12-22T16:25:05.642Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 12,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/12-codex.md",
+    "costUsd": 0.4583699,
+    "minutes": 1.9416666666666667,
+    "at": "2026-12-22T16:27:07.855Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 13,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/13-codex.md",
+    "costUsd": 0.43932530000000003,
+    "minutes": 1.7100833333333334,
+    "at": "2026-12-22T16:28:52.693Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 9
+   },
+   {
+    "n": 14,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/14-codex.md",
+    "costUsd": 0.4702616,
+    "minutes": 1.90645,
+    "at": "2026-12-22T16:30:49.285Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 15,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/15-codex.md",
+    "costUsd": 0.5202367,
+    "minutes": 2.36535,
+    "at": "2026-12-23T04:29:38.987Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 16,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/16-codex.md",
+    "costUsd": 0.522003,
+    "minutes": 2.71415,
+    "at": "2026-12-23T04:32:45.297Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 17,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/17-codex.md",
+    "costUsd": 0.5286003,
+    "minutes": 2.254966666666667,
+    "at": "2026-12-23T04:35:05.691Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 18,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/18-codex.md",
+    "costUsd": 0.4505825,
+    "minutes": 1.6942666666666666,
+    "at": "2026-12-23T04:36:51.508Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 19,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/19-codex.md",
+    "costUsd": 0.564127,
+    "minutes": 2.269566666666667,
+    "at": "2026-12-23T04:39:10.415Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 20,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/20-codex.md",
+    "costUsd": 0.4304197,
+    "minutes": 1.7272166666666666,
+    "at": "2026-12-23T04:41:03.066Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 21,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/21-codex.md",
+    "costUsd": 0.7616745,
+    "minutes": 4.37975,
+    "at": "2026-12-26T02:37:05.319Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 22,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/22-codex.md",
+    "costUsd": 0.8674560000000001,
+    "minutes": 5.310383333333333,
+    "at": "2026-12-26T02:42:40.379Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 23,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/23-codex.md",
+    "costUsd": 0.7327187,
+    "minutes": 4.668983333333333,
+    "at": "2026-12-26T02:47:42.148Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   },
+   {
+    "n": 24,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/24-codex.md",
+    "costUsd": 0.6414835000000001,
+    "minutes": 3.4663833333333334,
+    "at": "2026-12-26T02:51:40.706Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 25,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/25-codex.md",
+    "costUsd": 0.7255894,
+    "minutes": 4.612116666666666,
+    "at": "2026-12-26T02:57:03.914Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 26,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/26-codex.md",
+    "costUsd": 0.7531756,
+    "minutes": 3.9295833333333334,
+    "at": "2026-12-26T16:57:31.947Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 27,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/27-codex.md",
+    "costUsd": 0.7170661,
+    "minutes": 3.3164833333333332,
+    "at": "2026-12-26T17:00:55.915Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 28,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/28-codex.md",
+    "costUsd": 1.0155072,
+    "minutes": 11.21535,
+    "at": "2026-12-26T17:12:26.463Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 14
+   },
+   {
+    "n": 29,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/29-codex.md",
+    "costUsd": 0.8431428000000001,
+    "minutes": 4.700283333333333,
+    "at": "2026-12-27T06:57:55.099Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 30,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/30-codex.md",
+    "costUsd": 0.7551759,
+    "minutes": 4.172783333333333,
+    "at": "2026-12-27T07:02:17.249Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   },
+   {
+    "n": 31,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/31-codex.md",
+    "costUsd": 0.7199627,
+    "minutes": 3.7169499999999998,
+    "at": "2026-12-27T07:06:22.527Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 32,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/32-codex.md",
+    "costUsd": 0.6154617,
+    "minutes": 2.9809666666666663,
+    "at": "2026-12-27T07:09:28.831Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 33,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/33-codex.md",
+    "costUsd": 0.7376795,
+    "minutes": 3.5285833333333336,
+    "at": "2026-12-27T07:13:05.559Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 9
+   }
+  ],
+  "after": 28,
+  "lines": 1614,
+  "kept": 0.063
+ },
+ "reviewAt": "c06d1f5b1f452ed4520409da73f0f91b1b1b8016",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "f5613ea321f659439984c101dba2447cb6f88e43",
+   "to": "c06d1f5b1f452ed4520409da73f0f91b1b1b8016",
+   "kept": 1
+  }
+ ],
+ "lines": 1161,
+ "firstArea": "prefs.part2_3"
+}

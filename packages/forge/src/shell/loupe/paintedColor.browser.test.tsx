@@ -22,7 +22,7 @@ function story(): HTMLElement {
   return document.querySelector('.fg-pc-root') as HTMLElement;
 }
 
-const q = (root: Element, selector: string) => root.querySelector(selector) as HTMLElement;
+const q = (root: ParentNode, selector: string) => root.querySelector(selector) as HTMLElement;
 
 /** The center of `el`'s own text as drawn. */
 function textCenter(el: Element) {
@@ -112,5 +112,114 @@ describe('what the probe reaches', () => {
     overlay.setAttribute('style', style);
     expect(colorAt(textCenter(caption), root)).toMatchObject({ element: overlay, property: 'background-color' });
     expect(overlay.getAttribute('style')).toBe(style);
+  });
+});
+
+describe('paint without an ordinary element box', () => {
+  it.each([1, 0.5])('reads nested boxless text in a group at opacity %s', (opacity) => {
+    const root = story();
+    const caption = q(root, '.fg-pc-caption');
+    caption.style.opacity = String(opacity);
+    caption.innerHTML = '<span style="display: contents"><span style="display: contents; color: black">Save</span></span>';
+    const text = caption.querySelector('span > span') as HTMLElement;
+    expect(colorAt(textCenter(text), root)).toMatchObject({ element: text, property: 'color' });
+    expect(contrastAt('live', { within: root, point: textCenter(text) })).toHaveProperty('ratio');
+  });
+
+  it.each([1, 0.5])('includes a transparent backdrop filter at opacity %s', (opacity) => {
+    const root = story();
+    const caption = q(root, '.fg-pc-caption');
+    const overlay = root.appendChild(document.createElement('div'));
+    overlay.style.cssText = `inset: 0; backdrop-filter: invert(1); opacity: ${opacity}`;
+    const point = textCenter(caption);
+    expect(colorAt(point, root)).toMatchObject({ element: overlay, undetermined: true });
+    expect(contrastAt('live', { within: root, point })).toHaveProperty('unavailable');
+  });
+
+  it.each([1, 0.5])('accounts for native input text at opacity %s and reads the background when empty', (opacity) => {
+    const root = story();
+    const input = root.appendChild(document.createElement('input'));
+    input.style.cssText = `inset: 0 auto auto 0; background: white; opacity: ${opacity}`;
+    input.value = 'Save';
+    const point = inBox(input, 12, 8);
+    expect(colorAt(point, root)).toMatchObject({ element: input, undetermined: true });
+    expect(contrastAt('live', { within: root, point })).toHaveProperty('unavailable');
+    input.value = '';
+    expect(colorAt(point, root)).toMatchObject({ element: input, property: 'background-color' });
+  });
+});
+
+it('includes a painted overlay with an important ID rule and restores its absent style attribute', () => {
+  const root = story();
+  const css = root.appendChild(document.createElement('style'));
+  css.textContent = '#probe-cover { inset: 0; background: green; pointer-events: none !important; }';
+  const overlay = root.appendChild(document.createElement('div'));
+  overlay.id = 'probe-cover';
+  expect(colorAt(inBox(root, 10, 10), root)).toMatchObject({ element: overlay, property: 'background-color' });
+  expect(overlay.hasAttribute('style')).toBe(false);
+});
+
+it('decides text occlusion before applying a group fade', () => {
+  const root = story();
+  const caption = q(root, '.fg-pc-caption');
+  const group = root.appendChild(document.createElement('div'));
+  group.style.cssText = 'inset: 0; opacity: 0.5';
+  caption.style.cssText = 'position: absolute; top: 20px; left: 20px; margin: 0';
+  const cover = document.createElement('div');
+  cover.style.cssText = 'position: absolute; inset: 0; background: white';
+  group.append(caption, cover);
+  const point = textCenter(caption);
+  expect(contrastAt('live', { within: root, point })).toEqual({ unavailable: 'No text under the aim' });
+  cover.style.opacity = '0.5';
+  expect(contrastAt('live', { within: root, point })).toHaveProperty('ratio');
+});
+
+describe('generated boxes in the paint stack', () => {
+  const fixture = (rules = '', shadow = false) => {
+    const root = document.createElement('div');
+    root.style.cssText = 'position:relative; width:300px; height:200px; background:white; color:black';
+    document.body.append(root);
+    const tree = shadow ? root.attachShadow({ mode: 'open' }) : root;
+    tree.innerHTML = `<style>
+      .card { position:relative; width:100px; height:80px; background:white }
+      .card::after { content:""; position:absolute; inset:0 -30px 0 50px; background:red; ${rules} }
+      .label { position:absolute; z-index:1; left:60px; top:20px; font-size:24px }
+      </style><div class="card"><span class="label">Hi</span></div>`;
+    return { root, tree, card: q(tree, '.card'), label: q(tree, '.label') };
+  };
+
+  it('distinguishes a generated patch from its own card and finds it beyond the card', () => {
+    const { root, card } = fixture();
+    expect(document.elementsFromPoint(inBox(card, 110, 10).x, inBox(card, 110, 10).y)).toContain(card);
+    expect(colorAt(inBox(card, 70, 10), root)).toEqual({ element: card, undetermined: true });
+    expect(colorAt(inBox(card, 110, 10), root)).toEqual({ element: card, undetermined: true });
+    expect(colorAt(inBox(card, 20, 10), root)).toMatchObject({ element: card, value: 'rgb(255, 255, 255)' });
+  });
+
+  it('composites a translucent generated box behind a positioned child for Contrast', () => {
+    const { root, label } = fixture('opacity:0.5;');
+    const got = contrastAt('live', { within: root, point: textCenter(label) });
+    expect('ratio' in got && got.ratio).toBeCloseTo(8.62, 1);
+  });
+
+  it('leaves generated text undetermined', () => {
+    const { root, card } = fixture('content:"Generated";');
+    expect(colorAt(inBox(card, 60, 10), root)).toEqual({ element: card, undetermined: true });
+  });
+
+  it('includes pointer-transparent generated boxes in open shadow roots and restores the probe state', () => {
+    const { root, tree, card } = fixture('pointer-events:none;', true);
+    const shadow = tree as ShadowRoot;
+    const sheet = new CSSStyleSheet();
+    shadow.adoptedStyleSheets = [sheet];
+    card.setAttribute('style', 'color: black');
+    root.setAttribute('data-fg-color-probe', 'held');
+    const before = [...document.adoptedStyleSheets];
+    expect(colorAt(inBox(card, 110, 10), root)).toEqual({ element: card, undetermined: true });
+    expect(card.getAttribute('style')).toBe('color: black');
+    expect(card.hasAttribute('data-fg-color-part')).toBe(false);
+    expect(root.getAttribute('data-fg-color-probe')).toBe('held');
+    expect(shadow.adoptedStyleSheets).toEqual([sheet]);
+    expect(document.adoptedStyleSheets).toEqual(before);
   });
 });

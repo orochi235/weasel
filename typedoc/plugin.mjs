@@ -37,7 +37,7 @@ function checkHeaderComments(programs) {
   const found = [];
   for (const file of programs.flatMap((program) => program.getSourceFiles())) {
     const { fileName } = file;
-    if (checked.has(fileName) || !/\/packages\/[^/]+\/src\//.test(fileName) || /\.d\.ts$|\.test\.tsx?$/.test(fileName)) continue;
+    if (checked.has(fileName) || !/\/packages\/(?:[^/]+\/){1,2}src\//.test(fileName) || /\.d\.ts$|\.test\.tsx?$/.test(fileName)) continue;
     checked.add(fileName);
     if (headerOnExportList(fileName, file.text)) found.push(`    ${fileName.slice(fileName.indexOf('packages/'))}`);
   }

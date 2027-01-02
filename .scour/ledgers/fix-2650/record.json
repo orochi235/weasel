@@ -1,0 +1,563 @@
+{
+ "run": 2650,
+ "areas": [
+  {
+   "area": "prefs.layer-writes",
+   "ledgerCommit": "f5613ea321f659439984c101dba2447cb6f88e43",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "14a751a1352108c957c46655f6b66ac6a2314825",
+     "defects": [
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/layeredSource.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/layers.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/storeResets.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/encodeStored.ts",
+        "packages/prefs/src/storeWrites.ts",
+        "packages/prefs/src/storeResets.ts",
+        "packages/prefs/src/layeredSource.ts",
+        "packages/prefs/src/layers.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/encodeStored.ts",
+        "packages/prefs/src/storeWrites.ts",
+        "packages/prefs/src/ownWrites.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/layerWrites.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": true,
+       "files": [
+        "packages/prefs/src/lineageSource.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/store.ts",
+        "packages/prefs/src/storeTelling.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/layerQueries.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/lockChanges.ts",
+        "packages/prefs/src/lateLocks.ts",
+        "packages/prefs/src/handEdited.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/locks.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/merge.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Write destination during a hold · scour · fixed `0cf5a5db2f`",
+       "sha": "d26a46722c"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Mixed layer source options · scour · fixed `c86c37edd6`",
+       "sha": "c58cf4da3c"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Scoped reset overwrites a subscriber’s edit · scour · fixed `69de779c91`",
+       "sha": "bd86d0a0b4"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Encoded value collides with the pinned-empty marker · scour · fixed `e75014157a`",
+       "sha": "90fdd0ae32"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Scoped map collides with the pinned-empty marker · scour · fixed `e75014157a`",
+       "sha": "13d755fadc"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Missing layer names accumulate in warning caches · scour · fixed `3b9d848b7a`",
+       "sha": "c173cbffe8"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] Option chains accumulate indefinitely · scour · fixed `3b9d848b7a`",
+       "sha": "54fc65e529"
+      },
+      {
+       "id": "D8",
+       "verdict": "not a defect",
+       "line": "[D8] Lone layer ignores locks silently · scour · not a defect (no longer applies). The frozen tree already warns when it opens a lone layer with unsupported locks and when its snapshot is refreshed.",
+       "sha": null
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] Hold preview bypasses the locking layer · scour · fixed `7787ed1f36`",
+       "sha": "18172a7c5f"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] File-backed lock requests lose uncached paths · scour · fixed `2a17d4754b`. Explicit lock requests acquire the file lock and reread the file even when the cache already agrees.",
+       "sha": "e5d6d155d6"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] Unlock warns about an ineligible leaf · scour · fixed `1800f47199`",
+       "sha": "d787db0546"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Group merge shadows an admitted selector · scour · fixed `f14e04641e`",
+       "sha": "9045a93f89"
+      }
+     ],
+     "commits": 38,
+     "branch": "scour2650-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 60,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5376,
+       "total": 5376
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.0657071375,
+     "minutes": 14.594218749999998
+    }
+   ]
+  },
+  {
+   "area": "prefs.form-reading",
+   "ledgerCommit": "f5613ea321f659439984c101dba2447cb6f88e43",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "14a751a1352108c957c46655f6b66ac6a2314825",
+     "defects": [
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/formMember.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/formMember.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/formReader.ts",
+        "packages/prefs/src/formMember.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/formReader.ts",
+        "packages/prefs/src/hooks.ts"
+       ]
+      },
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/formReader.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/foldLayers.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/foldLayers.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/formScope.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/formScope.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": true,
+       "files": [
+        "packages/prefs/src/formLeaf.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/formPlace.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/handEdited.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] Split-row edit checks build the entire product · scour · fixed `9b3626732a`. In the local six-selector probe, the rejected edit went from 44,334 property assignments to 51. The accepted edit made 516,714 assignments in both versions and now streams the selections.",
+       "sha": "3e3f090a6d"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Unscoped editability bypasses layer blocks · scour · fixed `9dc8c7cbdb`",
+       "sha": "bd21de456f"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Reparenting an unlisted option leaves editability stale · scour · fixed `924757373c`",
+       "sha": "5b6866f854"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Scoped form edit replaces the entire preference · scour · fixed `141209fe3a`",
+       "sha": "5bb1cb83b7"
+      },
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] Editability cache retains arbitrary selections · scour · fixed `93d8a1b8d0`",
+       "sha": "e1db7857f8"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Sparse folds repeat equivalent branches · scour · fixed `09af428466`. A fold temporarily retains one memo entry per distinct nested branch. Local timings were 0.0067 to 0.0074 ms for the small case, 0.0410 to 0.0429 ms for one 30-option selector, and 0.9821 to 0.0846 ms for two.",
+       "sha": "084655a1d3"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] Parent cycles erase shared values · scour · fixed `f847e9aa26`",
+       "sha": "ed1df8c300"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Lone read-only layer loses ownership indicators · scour · fixed `3c7a4270a9`",
+       "sha": "365e21ca75"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Scope counts omit inactive outer options · scour · fixed `3e7a8249b1`. Option counts visit the distinct outer branches of each split preference.",
+       "sha": "8ac930800b"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] Empty-string option is reported as shared · scour · fixed `f22d25396f`",
+       "sha": "03e24dcdb3"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] Reset on a missing option clears unsplit siblings · scour · fixed `84f0299577`",
+       "sha": "baeb29ca48"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Empty first read fails to establish a good snapshot · scour · fixed `b94616299b`",
+       "sha": "0f5e5089ce"
+      }
+     ],
+     "commits": 38,
+     "branch": "scour2650-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 60,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5376,
+       "total": 5376
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.0657071375,
+     "minutes": 14.594218749999998
+    }
+   ]
+  },
+  {
+   "area": "core.core.scene.poseWrites",
+   "ledgerCommit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "14a751a1352108c957c46655f6b66ac6a2314825",
+     "defects": [
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/departedPoses.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/departedPoses.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/departedPoses.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/arrivalWindow.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/arrivalWindow.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Departure preview arranges an unmeasurable container · scour · fixed `609a470f6d`",
+       "sha": "cbe7f456c6"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Preview slots interpret negative indices from the end · scour · fixed `8de177c4a5`",
+       "sha": "e636c6a785"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] Preview skips same-parent reorders · scour · fixed `8de177c4a5`",
+       "sha": "e636c6a785"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] Preview reports transient moves to layout · scour · fixed `8de177c4a5`",
+       "sha": "e636c6a785"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Preview reports an arrival for an inserted and removed child · scour · fixed `8de177c4a5`",
+       "sha": "e636c6a785"
+      }
+     ],
+     "commits": 38,
+     "branch": "scour2650-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 60,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5376,
+       "total": 5376
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.44404464062500004,
+     "minutes": 6.080924479166666
+    }
+   ]
+  },
+  {
+   "area": "core.interactions.actions.transforms",
+   "ledgerCommit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "14a751a1352108c957c46655f6b66ac6a2314825",
+     "defects": [
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/transformFinish.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/transformFinish.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/transformFinish.ts",
+        "packages/editing/src/actions/move/action.ts",
+        "packages/editing/src/actions/resize/action.ts",
+        "packages/editing/src/actions/rotate/action.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Later followers see unpinned poses · scour · fixed `ee068bad3f`",
+       "sha": "98089f51ff"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Removed dragged nodes remain in pose output · scour · fixed `ee068bad3f`",
+       "sha": "98089f51ff"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Throwing follower leaves stale pose overrides · scour · fixed `fcae7bb10a`",
+       "sha": "5e0b6cc400"
+      }
+     ],
+     "commits": 38,
+     "branch": "scour2650-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 60,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5376,
+       "total": 5376
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.266426784375,
+     "minutes": 3.6485546874999994
+    }
+   ]
+  }
+ ],
+ "commit": "14a751a1352108c957c46655f6b66ac6a2314825",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-01T08:39:00.804Z"
+}

@@ -64,6 +64,7 @@ export interface ForeignCallee {
   local: string;
   spec: string;
   imported: string;
+  members?: readonly string[];
 }
 
 /**
@@ -102,9 +103,12 @@ export function foreignCalleesOf(program: t.Program): ForeignCallee[] {
   const found = new Map<string, ForeignCallee>();
   for (const node of exported) {
     const callee = calleeOf(node ?? undefined, bindings) ?? '';
-    const [ns = '', member] = callee.split('.');
-    const from = member === undefined ? undefined : namespaces.get(ns);
-    const hit = from === undefined ? imported.get(callee) : { local: callee, spec: from, imported: member as string };
+    const [root = '', member] = callee.split('.');
+    const from = namespaces.get(root);
+    const named = imported.get(root);
+    const hit = member === undefined ? named : from !== undefined
+      ? { local: callee, spec: from, imported: member }
+      : named && { ...named, local: callee, members: [member] };
     if (hit) found.set(hit.local, hit);
   }
   return [...found.values()];

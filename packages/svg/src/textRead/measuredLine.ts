@@ -1,6 +1,7 @@
 /** The runs of one line of a `<text>`, laid out alone to say where each glyph's pen falls. */
 import { resolveScreenLength } from '@weasel-js/paint';
 import { layoutRuns, resolveRuns, resolveTextStyle, type StyledRun, type TextStyle } from '@weasel-js/text';
+import { cutPositionRuns } from './positionCuts';
 import { advancesOf, anchorShare, anchorsAtStart } from './textChunks';
 
 type Line = ReturnType<typeof layoutRuns>['lines'][number];
@@ -42,6 +43,25 @@ function pensOf(line: Line, rtl: boolean): number[] {
   return pens;
 }
 
+const INK_OPTIONAL = /^[\p{White_Space}\p{Default_Ignorable_Code_Point}\u00AD]$/u;
+
+/** A measured cluster has ink, a shaped slot, or only characters that need no ink. */
+function measuresEveryCluster(line: Line): boolean {
+  const shaped = new Set<number>();
+
+  for (const glyph of line.glyphs) if (glyph.shaped || glyph.fontSize === 0) shaped.add(glyph.cell);
+  let measured = false;
+  let needsInk = false;
+  for (const [index, cell] of line.cells.entries()) {
+    measured ||= cell.drawsInk || shaped.has(index);
+    needsInk ||= !INK_OPTIONAL.test(String.fromCodePoint(cell.cp));
+    if (!cell.clusterEnd) continue;
+    if (needsInk && !measured) return false;
+    measured = needsInk = false;
+  }
+  return !needsInk || measured;
+}
+
 /**
  * Where each glyph's pen sits, from the first glyph's, with `runs`, `glyphs`
  * glyphs, on one line in `style`: its left edge, or in right-to-left text its
@@ -51,38 +71,28 @@ function pensOf(line: Line, rtl: boolean): number[] {
  * measures them all or a glyph reads against the paragraph.
  */
 export function measuredPens(
-  runs: readonly StyledRun[], glyphs: number, style: TextStyle, rtl: boolean, chunkAt: (i: number) => boolean,
+  runs: readonly StyledRun[], glyphs: number, style: TextStyle, rtl: boolean, chunkAt: (i: number) => boolean, cutAt?: (i: number) => boolean,
 ): { pens: number[]; adv: number[] } | string {
-  const line = lineOf(runs, glyphs, style, rtl);
-  if (!line || !(line.x1 > line.x0)) return 'no loaded face measures its glyphs';
+  const measuredRuns = cutAt ? cutPositionRuns(runs, cutAt) : runs;
+  const line = lineOf(measuredRuns, glyphs, style, rtl);
+  if (!line || !measuresEveryCluster(line)) return 'no loaded face measures its glyphs';
   if (!allRead(line, rtl)) {
     return `in ${rtl ? 'right-to-left' : 'left-to-right'} text it is read only where a bidi engine says every glyph reads ${wayOf(rtl)}`;
   }
   const pens = pensOf(line, rtl);
   const adv = advancesOf(line, pens, rtl);
   // Only an anchor past a chunk's start asks how far the chunk runs.
-  if (!anchorsAtStart(anchorShare(style, rtl), rtl)) endChunks(adv, line, runs, style, rtl, chunkAt);
+  if (!anchorsAtStart(anchorShare(style, rtl), rtl)) endChunks(adv, line, measuredRuns, style, rtl, chunkAt, cutAt !== undefined);
   return { pens: pens.map((p) => p - pens[0]!), adv };
 }
 
 /** Set `adv`, in place, for each glyph that ends a chunk another follows on `line`, to what it is at a line's end. */
 function endChunks(
-  adv: number[], line: Line, runs: readonly StyledRun[], style: TextStyle, rtl: boolean, chunkAt: (i: number) => boolean,
+  adv: number[], line: Line, runs: readonly StyledRun[], style: TextStyle, rtl: boolean, chunkAt: (i: number) => boolean, alreadyCut: boolean,
 ): void {
   if (!adv.some((_, i) => i > 0 && chunkAt(i))) return;
-  // A shaper kerns within a run by its glyphs' own advances, so the runs are cut where a chunk starts.
-  const cut: StyledRun[] = [];
-  let at = 0;
-  for (const run of runs) {
-    let open = false;
-    for (const glyph of Array.from(run.text)) {
-      if (open && !chunkAt(at)) cut[cut.length - 1]!.text += glyph;
-      else cut.push({ ...run, text: glyph });
-      open = true;
-      at++;
-    }
-  }
-  const apart = lineOf(cut, adv.length, style, rtl) ?? line;
+  const cut = alreadyCut ? runs : cutPositionRuns(runs, chunkAt);
+  const apart = alreadyCut ? line : lineOf(cut, adv.length, style, rtl) ?? line;
   const of = apart === line ? runs : cut;
   for (const g of apart.glyphs) {
     if (g.cell + 1 >= adv.length || !chunkAt(g.cell + 1)) continue;

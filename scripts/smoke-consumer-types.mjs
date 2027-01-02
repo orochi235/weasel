@@ -19,6 +19,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import ts from 'typescript';
 import { cli } from './lib/help.mjs';
 import { packInto } from './lib/pack-tree.mjs';
+import { packageDirs } from './lib/package-dirs.mjs';
 
 /**
  * Types that must reject an object they have no property for, one per declaration pipeline: ui,
@@ -188,9 +189,9 @@ export function diagnostics(tsc, config, cwd) {
 /** `dirs` and every workspace package their manifests reach, as directory names under `packages/`. */
 export async function closure(repoRoot, dirs) {
   const byName = new Map();
-  for (const dir of readdirSync(join(repoRoot, 'packages'))) {
-    const file = join(repoRoot, 'packages', dir, 'package.json');
-    if (existsSync(file)) byName.set(JSON.parse(await readFile(file, 'utf8')).name, { dir, file });
+  for (const { name: dir, dir: at } of packageDirs(repoRoot)) {
+    const file = join(at, 'package.json');
+    byName.set(JSON.parse(await readFile(file, 'utf8')).name, { dir, file });
   }
   const all = [...byName.values()].map((p) => p.dir);
   if (dirs.length === 0) return all.sort();

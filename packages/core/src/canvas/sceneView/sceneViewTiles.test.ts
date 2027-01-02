@@ -139,7 +139,7 @@ describe('a tiled layer of a detached view', () => {
   it('bakes every tile again under another painter', () => {
     const v = tiledView(sceneOf(), TILES);
     v.settle();
-    v.paint.drawOne = ((node: unknown, pose: RectPose) => drawOne(node, { ...pose, x: pose.x + 1 })) as never;
+    v.paint.drawOne = ((node: unknown, pose: RectPose) => drawOne(node, { ...pose, x: pose.x + 1 }));
     expect(new Set(xsIn(v.settle(), v.baker))).toEqual(new Set([2, 21, 201, 4]));
     v.frame();
     expect(v.host.stats().baked).toBe(0);
@@ -148,7 +148,7 @@ describe('a tiled layer of a detached view', () => {
   it('leaves no old ink where a painter that gives no bounds draws away from its nodes', () => {
     const scene = sceneOf();
     const v = tiledView(scene, TILES);
-    v.paint.drawOne = ((node: unknown, pose: RectPose) => drawOne(node, { ...pose, x: pose.x + 200 })) as never;
+    v.paint.drawOne = ((node: unknown, pose: RectPose) => drawOne(node, { ...pose, x: pose.x + 200 }));
     v.paint.paintBounds = undefined;
     v.settle();
     scene.setPose(id('a'), at(40));

@@ -267,6 +267,102 @@
    "at": "2026-12-26T18:28:10.278Z",
    "matcher": "claude-opus-5-6",
    "findings": 3
+  },
+  {
+   "n": 23,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/23-codex.md",
+   "costUsd": 0.4600477,
+   "minutes": 2.7257833333333332,
+   "at": "2026-12-31T04:47:19.982Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 24,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/24-codex.md",
+   "costUsd": 0.49756340000000004,
+   "minutes": 2.9542,
+   "at": "2026-12-31T04:50:50.240Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 25,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/25-codex.md",
+   "costUsd": 0.495576,
+   "minutes": 2.361533333333333,
+   "at": "2026-12-31T04:53:21.624Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 26,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/26-codex.md",
+   "costUsd": 0.5835164,
+   "minutes": 3.1837333333333335,
+   "at": "2026-12-31T04:56:45.429Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 27,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/27-codex.md",
+   "costUsd": 0.6070731,
+   "minutes": 3.2769833333333334,
+   "at": "2026-12-31T05:00:27.398Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 28,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/28-codex.md",
+   "costUsd": 0.6461394,
+   "minutes": 4.085016666666666,
+   "at": "2026-12-31T05:04:52.671Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 29,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/29-codex.md",
+   "costUsd": 0.4594039,
+   "minutes": 2.546733333333333,
+   "at": "2026-12-31T05:07:39.456Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 30,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/30-codex.md",
+   "costUsd": 0.6319507,
+   "minutes": 3.5343833333333334,
+   "at": "2026-12-31T05:11:24.820Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -1181,6 +1277,402 @@
      21
     ]
    }
+  },
+  {
+   "id": "D40",
+   "claim": "A preprocessor conditional confined to the vertex shader can make withIdOutput skip the rewrite, disabling picking",
+   "where": "packages/renderer/src/shaders/idOutput.ts:112 (withIdOutput)",
+   "severity": "medium",
+   "scenario": "Register a GLSL program with an ordinary single-output fragment shader and a custom vertex shader that selects between two vertex-position expressions using `#if __LINE__ > 1` inside its only `main`. WebGL can compile both stages, but the vertex scan cannot decide the line-dependent condition and the renderer skips ID injection. The quad draws in color and disappears from renderIds even though the unchanged vertex stage can link with the rewritten fragment.",
+   "size": "line",
+   "cause": "fragment rewrite gated on unrelated vertex preprocessing",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    27
+   ],
+   "sources": {
+    "codex": [
+     23,
+     27
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A fragment color output declared as an array of one is not recognized, so the shader loses group color and picking",
+   "where": "packages/renderer/src/shaders/idOutput.ts:73 (colorOutput)",
+   "severity": "low",
+   "scenario": "Register a GLSL ES 3.00 fragment shader with `layout(location = 0) out vec4 color[1];` and write opaque red to `color[0]`. This uses one attachment. The check for a semicolon immediately after the name rejects the declaration, so neither wrapper runs. In a picked group at half opacity the shader draws opaque and does not claim its pixels. The equivalent scalar declaration draws translucent red and writes the group's ID.",
+   "size": "function",
+   "cause": "single-color declaration matcher excludes one-element arrays",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "getProgramSource exposes frozen registered source objects under a writable type",
+   "where": "packages/renderer/src/shaders/registerProgram.ts:123 (getProgramSource)",
+   "severity": "low",
+   "scenario": "After registering a GLSL program, a TypeScript module reads it with the exported `getProgramSource(id)` and, after checking `source?.glsl`, assigns a new string to `source.glsl.frag`. The assignment typechecks and throws in the module because registration froze the returned stage. The getter's type needs to expose the snapshot as read-only so changes go through replacement registration.",
+   "size": "design",
+   "cause": "mutable public type for frozen registry snapshots",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    28
+   ],
+   "sources": {
+    "codex": [
+     23,
+     28
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A multiline block comment inside a macro directive can truncate the directive when scanned",
+   "where": "packages/renderer/src/shaders/glslSource.ts:230 (scanGlsl)",
+   "severity": "medium",
+   "scenario": "Register a single-output fragment with `#define COLOR /* explain the debug color\\n  here */ vec4(1.0)` and `outColor = COLOR;` in main. With a preprocessor that consumes the block comment as whitespace within the directive, COLOR expands to vec4(1.0). The scanner keeps the newline as a directive boundary, registers an empty macro, and treats vec4(1.0) as ordinary code. The wrapped source then contains a stray top-level expression and an empty assignment, so the shader fails to compile.",
+   "fix": [
+    "packages/renderer/src/shaders/glslRewrite.ts"
+   ],
+   "size": "function",
+   "cause": "directive scanner treats a newline inside a block comment as a directive terminator",
+   "confidence": "likely",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    24
+   ],
+   "sources": {
+    "codex": [
+     23,
+     24
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Shader wrapping removes macros that active #line directives still need",
+   "where": "packages/renderer/src/shaders/glslSource.ts:248 (scanGlsl)",
+   "severity": "medium",
+   "scenario": "Register a GLSL fragment assembled from source chunks with `#define BODY_LINE 100` followed by `#line BODY_LINE` and an ordinary single vec4 output and main. The driver's preprocessor would expand the line number. The kit blanks the definition and leaves the active line directive verbatim, so the driver receives an undefined line number and rejects a shader that would otherwise draw.",
+   "size": "function",
+   "cause": "retained directives bypass macro expansion",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24,
+    25,
+    27,
+    28,
+    30
+   ],
+   "sources": {
+    "codex": [
+     24,
+     25,
+     27,
+     28,
+     30
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/shaders/glslRewrite.ts"
+   ]
+  },
+  {
+   "id": "D45",
+   "claim": "A shader can shadow a GLSL built-in that the injected wrapper calls, breaking the wrapped shader",
+   "where": "packages/renderer/src/shaders/idOutput.ts:125 (withIdOutput)",
+   "severity": "medium",
+   "scenario": "Register a dot shader whose single output is `out vec4 dot;` and whose main assigns to `dot`. The output name can shadow the built-in function in the shader's global scope. The injected ID main then calls `dot(...)` in that scope and fails to compile. A shader with a global `clamp` variable can break the kit-color wrapper the same way.",
+   "fix": [
+    "packages/renderer/src/shaders/kitColor.ts"
+   ],
+   "size": "function",
+   "cause": "injected calls resolve in the shader's global namespace",
+   "confidence": "likely",
+   "firstOccasion": 24,
+   "sightings": [
+    24
+   ],
+   "sources": {
+    "codex": [
+     24
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Expanding a multiline macro call changes the line number seen by its argument",
+   "where": "packages/renderer/src/shaders/glslSource.ts:152 (expandTokens)",
+   "severity": "low",
+   "scenario": "Register a GLSL shader with `#define ID(x) x` and use `float(ID(\\n__LINE__))` to distinguish source locations in a debug color. The scanner leaves the argument's position-dependent token unresolved but assigns it the outer call span. The wrapper emits it on the line containing `ID(` and appends the original newline after it, so the driver evaluates it one line earlier than it would in the authored shader. The wrapped shader should preserve the argument's line or leave that call to the driver.",
+   "fix": [
+    "packages/renderer/src/shaders/glslRewrite.ts"
+   ],
+   "size": "function",
+   "cause": "position-dependent token emitted at the call start",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    26,
+    28,
+    29
+   ],
+   "sources": {
+    "codex": [
+     25,
+     26,
+     28,
+     29
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A program registered without a source for the current backend still draws on an already-warmed renderer instead of failing as the contract says",
+   "where": "packages/renderer/src/shaders/registerProgram.ts:132 (ProgramSource contract)",
+   "severity": "low",
+   "scenario": "Draw a program registered with both GLSL and WGSL on WebGL, then replace its registration with a WGSL-only source. CustomPrograms.refresh treats the resulting MissingSourceError as a failed compile and keeps the existing GLSL program. A second WebGL renderer using the same current registration draws nothing. The documented decline for missing backend source therefore depends on whether the renderer drew the previous registration.",
+   "fix": [
+    "packages/renderer/src/shaders/CustomPrograms.ts"
+   ],
+   "size": "function",
+   "cause": "missing backend source treated as a failed replacement compile",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A macro alias can remain in the rewritten GLSL after its definition has been removed",
+   "where": "packages/renderer/src/shaders/glslSource.ts:151 (expandTokens)",
+   "severity": "low",
+   "scenario": "Register a single-output custom fragment that defines `#define BLEND mix` and then `#define mix(a,b,t) BLEND(a,b,t)`, and calls `BLEND(red, blue, 0.5)` with two vec4s. During rescanning the function-like call starts in the alias expansion and ends at the original closing parenthesis. The closing token does not hide BLEND, so BLEND should expand again and leave the suppressed function macro's name, the built-in `mix`. The scanner inherits the entire opening token's hide set and leaves `BLEND(...)` instead. Rewriting removes its definition and the shader fails to compile.",
+   "size": "function",
+   "cause": "function-like expansion inherits the opening token's hide set instead of intersecting it with the closing token's",
+   "confidence": "likely",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "codex": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A custom shader can miss the inclusive picking threshold at a 20% alpha matrix coefficient",
+   "where": "packages/renderer/src/shaders/kitColor.ts:60 (setKitColor)",
+   "severity": "medium",
+   "scenario": "Draw an opaque single-output custom quad in a non-isolated tagged group with a color matrix whose alpha row is `[0, 0, 0, 0.2, 0]`. Pick with `minAlpha: 0.2`. On a float32 GLSL implementation the delta uniform rounds to approximately -0.800000012, and adding one reconstructs approximately 0.199999988. The id wrapper rejects it against the float32 threshold of approximately 0.200000003. An opaque built-in fill under the same matrix uploads the coefficient directly and claims its pixel at equality.",
+   "size": "function",
+   "cause": "cancellation when decoding the alpha coefficient from a float32 identity delta",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "codex": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Isolating a group can lose a child's pick ID at the inclusive alpha threshold",
+   "where": "packages/renderer/src/shaders/idOutput.ts:130 (withIdOutput)",
+   "severity": "medium",
+   "scenario": "Render an opaque tagged solid rectangle inside an untagged group with a color matrix alpha row of `[0, 0, 0, 0.2, 0]`, using `minAlpha: 0.2`. The rectangle claims its ID when drawn straight through. With `isolate: true`, the owed map uploads the coefficient minus one, which rounds to approximately -0.800000012 in float32. Adding the opaque source alpha yields approximately 0.199999988, below the uploaded threshold. The isolated child never writes an ID for the composite to carry out.",
+   "fix": [
+    "packages/renderer/src/draw/idFrame.ts",
+    "packages/renderer/src/gpu/webgpu/wgsl/idOut.ts"
+   ],
+   "size": "design",
+   "cause": "owed alpha is evaluated using a rounded identity delta",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "codex": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "The WebGPU replacement documentation incorrectly says a compilation frame is required",
+   "where": "packages/renderer/src/shaders/registerProgram.ts:176 (registerProgram)",
+   "severity": "low",
+   "scenario": "After drawing a WGSL program, register a replacement and await `renderer.registerProgramAsync(handle)` while rendering is paused. The registration documentation says WebGPU answers only after the frame that compiled the source. Explicit registration starts compilation itself and the pipeline trial can report success or failure without another frame, as the renderer method documents.",
+   "size": "line",
+   "cause": "replacement documentation predates frame-independent explicit registration",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26,
+    30
+   ],
+   "sources": {
+    "codex": [
+     26,
+     30
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "The ShaderSource type accepts a combination of shader languages that the renderer rejects",
+   "where": "packages/renderer/src/shaders/registerProgram.ts:63 (ShaderSource)",
+   "severity": "low",
+   "scenario": "A caller registers a full WGSL module in `wgsl.frag` and also passes a separate `wgsl.vert` from a shared shader configuration. The object typechecks and is registered, but the documented WGSL compilation path rejects it. Model full-module and separate-stage inputs as distinct variants so the invalid combination is rejected at the call site.",
+   "size": "design",
+   "cause": "shared stage type admits a separate vertex stage with a full WGSL module",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27
+   ],
+   "sources": {
+    "codex": [
+     27
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A text layer can lose subpixel glyph placement far from its span origin",
+   "where": "packages/renderer/src/shaders/glyphLayer.ts:72 (glyphLayerVertSrc corner)",
+   "severity": "medium",
+   "scenario": "Put two atlas-only labels about 64,000 layer units apart in one text layer, then pan to the second and zoom 100× with the atlas tier enabled. Both labels can share a span. The writer already subtracts the span origin, and the draw leaves `u_origin` at zero. The shader adds the pen residual and glyph corner to the still-large relative pen, then multiplies it by the zoom and cancels the large translation. The float32 step after multiplication is about half a device pixel at DPR 1. Corners and advances can snap by visibly different amounts as the camera pans; the ordinary text path computes the screen coordinates in doubles before upload.",
+   "fix": [
+    "packages/renderer/src/draw/textLayer.ts",
+    "packages/renderer/src/gpu/webgpu/wgsl/glyphLayer.ts"
+   ],
+   "size": "function",
+   "cause": "instance positions rebased to the span start instead of near the visible text",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27
+   ],
+   "sources": {
+    "codex": [
+     27
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "The uniform array contract promises a rejection of typed values that array writes skip",
+   "where": "packages/renderer/src/shaders/registerProgram.ts:33 (ShaderUniform)",
+   "severity": "low",
+   "scenario": "A shader declares `uniform ivec2 offsets[2]` and a draw passes `new Float32Array([1.75, 2.25])` under the bare key `offsets`. The docs say incompatible typed values throw in development and are skipped in production. The array writer instead pads into an Int32Array and silently uploads (1, 2) for slot zero, whereas a Float32Array given to a per-slot ivec2 is rejected.",
+   "fix": [
+    "packages/renderer/src/draw/customShader.ts"
+   ],
+   "size": "function",
+   "cause": "bare-name array upload bypasses typed-value compatibility checks",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27,
+    28,
+    30
+   ],
+   "sources": {
+    "codex": [
+     27,
+     28,
+     30
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "GLSL rewriting silently accepts conflicting macro definitions during hot reload",
+   "where": "packages/renderer/src/shaders/glslSource.ts:294 (scanGlsl)",
+   "severity": "low",
+   "scenario": "Hot-replace a working single-output shader with one that accidentally contains both `#define GAIN 1.0` and `#define GAIN 0.5`, then uses `GAIN` in its color expression. A conflicting redefinition is a GLSL preprocessing error, so replacement should fail and keep the existing program. The scanner overwrites the first definition, the rewrite blanks both directives, and WebGL compiles and installs the second value.",
+   "size": "function",
+   "cause": "conflicting definitions are erased before driver validation",
+   "confidence": "sure",
+   "firstOccasion": 28,
+   "sightings": [
+    28,
+    30
+   ],
+   "sources": {
+    "codex": [
+     28,
+     30
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "A null preprocessor directive (a lone #) can make a valid shader unwrappable, losing its group color and picking",
+   "where": "packages/renderer/src/shaders/glslSource.ts:246 (scanGlsl)",
+   "severity": "low",
+   "scenario": "Register a fragment shader with the return type `void`, a line containing only `#`, then `main() { outColor = vec4(1.0); }`. GLSL ignores the null directive. The scanner instead returns a literal hash token between `void` and `main`, so both wrappers fail to find the entry point. The shader draws opaque in a half-opacity group and leaves the underlying pick ID in place even when the group supplies its own ID.",
+   "size": "line",
+   "cause": "directive lexer requires a directive name",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29
+   ],
+   "sources": {
+    "codex": [
+     29
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Wrapping hides conditional directive errors from the shader compiler, so a shader with an invalid preprocessor conditional is accepted silently",
+   "where": "packages/renderer/src/shaders/glslSource.ts:263 (scanGlsl)",
+   "severity": "low",
+   "scenario": "Hot-reload a single-output shader with a stray `#endif` after main, as can happen when deleting an opening debug guard. The scanner blanks the directive and treats the empty stack as a return to active code. The rewritten program compiles and replaces the old program, where the documented compile-error path should retain the old program and report the invalid replacement. A second `#else` in the same conditional is silently erased through the same path.",
+   "size": "function",
+   "cause": "missing conditional structure validation",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30
+   ],
+   "sources": {
+    "codex": [
+     30
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -1204,13 +1696,20 @@
  },
  "lines": 914,
  "firstArea": "renderer.shaders_2",
- "reviewAt": "a3b2bb534d4bfd3c2ac645054d2bfb0b54e718f7",
+ "reviewAt": "a62c85fb86c5a279fb65ef133b3a688acd2fb2d2",
  "fixMoves": [
   {
    "run": 716,
    "after": 7,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "432cf0d9dc8c2c45aacdae253dfd5b6b77833d0d",
+   "changed": true
+  },
+  {
+   "run": 2588,
+   "after": 22,
+   "from": "a3b2bb534d4bfd3c2ac645054d2bfb0b54e718f7",
+   "to": "c66c92c08f92470c09fb24720299843ff307aacd",
    "changed": true
   }
  ],
@@ -1234,6 +1733,12 @@
    "from": "15536d5120d2a5cf4d086abc858224a5321aa96e",
    "to": "a3b2bb534d4bfd3c2ac645054d2bfb0b54e718f7",
    "kept": 1
+  },
+  {
+   "after": 22,
+   "from": "c66c92c08f92470c09fb24720299843ff307aacd",
+   "to": "a62c85fb86c5a279fb65ef133b3a688acd2fb2d2",
+   "kept": 0.995
   }
  ],
  "spotFixes": [

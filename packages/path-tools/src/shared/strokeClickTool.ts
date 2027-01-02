@@ -56,7 +56,7 @@ export function useStrokeClickTool(
       return typeof r === 'function' ? r() : r;
     };
     /** `opts` with `radiusPx` added to its own params. */
-    const withRadius = (opts: BindingOptions | undefined): BindingOptions | undefined => (hasRadius
+    const withRadius = <Opts extends BindingOptions>(opts: Opts | undefined) => (hasRadius
       ? { ...opts, params: () => ({ ...resolveParams(opts?.params), radiusPx: radius() }) }
       : opts);
     return defineTool({
@@ -71,8 +71,8 @@ export function useStrokeClickTool(
       ...(extras.onDeactivate ? { onDeactivate: extras.onDeactivate } : {}),
       bindings: [
         // `actionId` and the extras' are the spec's to name, each reading `radiusPx`.
-        { spec: { kind: 'click' }, actionId: dynamicActionId(actionId), opts: withRadius({ id: `${id}.click` }) },
-        ...(extras.bindings ?? []).map((b) => ({ ...b, actionId: dynamicActionId(b.actionId), opts: withRadius(bindingOptionsOf(b)) })),
+        { spec: { kind: 'click' }, actionId: dynamicActionId(actionId), opts: { id: `${id}.click`, ...(hasRadius ? { params: () => ({ radiusPx: radius() }) } : {}) } },
+        ...(extras.bindings ?? []).map((b) => ({ ...b, actionId: dynamicActionId(b.actionId), opts: withRadius(bindingOptionsOf(b)) }) as GestureBinding),
       ],
     });
   }, [id, label, description, icon, hookName, actionId, keybinding, hasRadius, radiusRef, extras.actions, extras.bindings, extras.overlay, extras.onDeactivate]);

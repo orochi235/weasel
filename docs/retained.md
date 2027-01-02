@@ -608,3 +608,15 @@ merges are in `git log`.
   new id is a real area, makes every skulkr command on its ledgers refuse ("still keep ledgers under ids they no longer have") until
   `skulkr area unname <old computed id>`.
 - **transom:** `transom post` takes its flags before the file, and an HTML page may never arrive, so post PNGs and check `~/.local/state/transom/daemon.log`.
+
+# Retained from package families (2027-01-01)
+
+`CLAUDE.md` says what a family is ("What gets its own package"). What it leaves out:
+
+- **`ui` and `text` are possible later families**, for tidiness only. `paint` and `icons` are too small to be one.
+- **No package build cache.** In 10 of the last 12 batches with timings, the tests finished after the post-build, so a cache would have saved
+  no waiting.
+- **Run the gate on a fleet node as `vitest run --project=gate`**, not `npm run checks:gate` in a bare `onto do`, which read a node's own old
+  blits and failed both typechecks.
+- **Not run since the move:** the benchmarks `ab.mjs` and `bench-move-drop`, whose package paths were changed for it. `measure/stryker` takes
+  `MEASURE_PKG` as a path under `packages/`, so a nested package is `prefs/prefs-kernel`.

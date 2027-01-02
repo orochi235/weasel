@@ -30,7 +30,8 @@ describe('Canvas decorationLayer prop', () => {
         <Canvas
           width={200}
           height={100}
-          layers={{ scene: { layers: [{ key: 'scene', layer: { id: 'scene', label: 'Scene', draw: () => [] } }] } }}
+          layers={{ decorationLayer: null, annotation: { layer: { ...decorationLayer, id: 'annotation' } } }}
+          sceneLayers={{ layers: [{ key: 'scene', layer: { id: 'scene', label: 'Scene', draw: () => [] } }] }}
           decorationLayer={decorationLayer}
           tools={tools}
           debug={{ layers: true }}
@@ -44,7 +45,7 @@ describe('Canvas decorationLayer prop', () => {
     // The recorded stack is a proxy for paint order: the recording context has no pixels to read.
     const ids = sinkRef.current!.snapshot().layers.map((l) => l.id);
     expect(ids).toEqual(expect.arrayContaining(['scene', 'mode-decorations', 'tool-ov']));
-    expect(ids.indexOf('mode-decorations')).toBeGreaterThan(ids.indexOf('scene'));
+    expect(ids.indexOf('mode-decorations')).toBeGreaterThan(ids.indexOf('annotation'));
     expect(ids.indexOf('mode-decorations')).toBeLessThan(ids.indexOf('tool-ov'));
   });
 });

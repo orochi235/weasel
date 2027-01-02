@@ -1,11 +1,10 @@
 /** A detached view of a scene drawn through a tile host on a fake baker, for tests of what its tiles show. */
 import type { DrawCommand, TileTexture } from '@weasel-js/renderer';
-import type { RectPose } from 'core/scene/types';
+import type { RectPose, Scene } from 'core/scene/types';
 import type { View } from '@weasel-js/geom';
 import { createTileHost, type TileBaker } from 'core/layers/tileHost';
 import type { TileOptions } from 'core/layers/tiles';
-import type { PaintOverrides } from '../nodeDraw/paintOverrides';
-import { createSceneViewTiles } from './sceneViewTiles';
+import { createSceneViewTiles, type TiledViewPaint } from './sceneViewTiles';
 import { sceneViewFrame } from './sceneViewRender';
 
 export const SIZE = { width: 400, height: 300, dpr: 1 };
@@ -31,11 +30,10 @@ export function recordingBaker(): TileBaker & { drawn: Map<TileTexture, DrawComm
 }
 
 /** Paints a node as a rect at its pose, so a frame reads back as the x of each. */
-export const drawOne = (_node: unknown, pose: unknown): DrawCommand[] => {
-  const p = pose as RectPose;
+export const drawOne = (_node: unknown, p: RectPose): DrawCommand[] => {
   return [{ kind: 'path', path: { kind: 'rect', x: p.x, y: p.y, width: p.width, height: p.height }, fill: { paint: { color: '#000' } } }];
 };
-export const paintBounds = (_node: unknown, pose: unknown) => pose as RectPose;
+export const paintBounds = (_node: unknown, pose: RectPose) => pose;
 
 /** The x of every rect `cmds` draw, in order, a tile's quad standing for what was baked into it when `baker` is given. */
 export const xsIn = (cmds: readonly DrawCommand[], baker?: ReturnType<typeof recordingBaker>): number[] => cmds.flatMap((c) => {
@@ -49,17 +47,17 @@ export const quadsIn = (cmds: readonly DrawCommand[]): number =>
   cmds.reduce((n, c) => n + (c.kind === 'group' ? quadsIn(c.children) : c.kind === 'tile' ? 1 : 0), 0);
 
 /** A view of `scene` with `tiles`, baking everything it wants in a frame. */
-export function tiledView(scene: unknown, tiles: Record<string, TileOptions>) {
+export function tiledView<TData, TLayer extends string>(scene: Scene<TData, TLayer, RectPose>, tiles: Record<string, TileOptions>) {
   const baker = recordingBaker();
   let now = 0;
   const host = createTileHost(baker, { ms: Infinity, tiles: 1000 }, () => now);
   const kept = createSceneViewTiles();
-  const paint: { alphaFor?: (id: string) => number; overrides?: PaintOverrides; drawOne?: never; paintBounds?: never } = {};
+  const paint: Partial<Pick<TiledViewPaint<TData, TLayer, RectPose>, 'alphaFor' | 'overrides' | 'drawOne' | 'paintBounds'>> = {};
   const frame = (view: View = { x: 0, y: 0, scale: { x: 1, y: 1 } }, camera?: View | null): DrawCommand[] => {
     now += 1000;
-    const tiled = kept.frame(host, tiles, { scene: scene as never, drawOne: drawOne as never, paintBounds: paintBounds as never, ...paint, ...(camera === undefined ? {} : { camera }) });
+    const tiled = kept.frame(host, tiles, { scene: scene, drawOne: drawOne, paintBounds: paintBounds, ...paint, ...(camera === undefined ? {} : { camera }) });
     const cmds = sceneViewFrame({
-      scene: scene as never, view, ...SIZE, drawOne: drawOne as never, paintBounds: paintBounds as never, ...paint, tiled,
+      scene: scene, view, ...SIZE, drawOne: drawOne, paintBounds: paintBounds, ...paint, tiled,
       ...(camera === undefined ? {} : { camera }),
     });
     host.endFrame();

@@ -1,0 +1,491 @@
+{
+ "run": 2658,
+ "areas": [
+  {
+   "area": "geom.paths.transform",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0c59274679b0aef6f87283df75c82302f677ca98",
+     "defects": [
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/booleans/contours.ts",
+        "packages/geom/src/intersect/pathSegments.ts"
+       ]
+      },
+      {
+       "id": "D93",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/corners.ts",
+        "packages/geom/src/booleans/contours.ts"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/symmetryPairing.ts",
+        "packages/geom/src/paths/corners.ts"
+       ]
+      },
+      {
+       "id": "D90",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/symmetryPairing.ts"
+       ]
+      },
+      {
+       "id": "D82",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/spiroPath.ts"
+       ]
+      },
+      {
+       "id": "D94",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/spiroPath.ts"
+       ]
+      },
+      {
+       "id": "D92",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/spiroPath.ts"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/spiroPath.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/snipPath.ts"
+       ]
+      },
+      {
+       "id": "D88",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/snipPath.ts",
+        "packages/geom/src/intersect/writeSubpaths.ts",
+        "packages/geom/src/booleans/cutRegions.ts"
+       ]
+      },
+      {
+       "id": "D89",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/tweenPaths.ts",
+        "packages/geom/src/paths/cubicContours.ts"
+       ]
+      },
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/spiro.ts"
+       ]
+      },
+      {
+       "id": "D86",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/spiro.ts"
+       ]
+      },
+      {
+       "id": "D91",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/tugPathEnd.ts"
+       ]
+      },
+      {
+       "id": "D85",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/tugPathEnd.ts"
+       ]
+      },
+      {
+       "id": "D81",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/spanFit.ts"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/straightCubic.ts"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/crossingsAmong.ts",
+        "packages/geom/src/paths/mergeRegion.ts"
+       ]
+      },
+      {
+       "id": "D83",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/transform.ts"
+       ]
+      },
+      {
+       "id": "D87",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/transformPath.ts",
+        "packages/geom/src/paths/preserveClosingAnchors.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "[D80] Snip selects drawable dots (scour) | fixed 17ff6bd139. A stroke with length wins an exact distance tie.",
+       "sha": "17ff6bd139"
+      },
+      {
+       "id": "D93",
+       "verdict": "fixed",
+       "line": "[D93] Snip preserves quadratic commands through corner expansion (scour) | fixed 433b25096e.",
+       "sha": "433b25096e"
+      },
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "[D76] Symmetry compares drawn corner setbacks (scour) | fixed 2d6cd273ee. The reported square clamps to equal setbacks. A taller rectangle reproduces the mismatch.",
+       "sha": "2d6cd273ee"
+      },
+      {
+       "id": "D90",
+       "verdict": "fixed",
+       "line": "[D90] Half-turn partners must be reciprocal (scour) | fixed 70498ee351.",
+       "sha": "70498ee351"
+      },
+      {
+       "id": "D82",
+       "verdict": "fixed",
+       "line": "[D82] Spiro documents joins between forced straight sides (scour) | fixed 002e51a7eb. The solver keeps the authored angle.",
+       "sha": "002e51a7eb"
+      },
+      {
+       "id": "D94",
+       "verdict": "fixed",
+       "line": "[D94] Spiro documents distinct point anchors (scour) | fixed 284be21fb5.",
+       "sha": "284be21fb5"
+      },
+      {
+       "id": "D92",
+       "verdict": "fixed",
+       "line": "[D92] Spiro retries near the segment losing precision (scour) | fixed 24497af452.",
+       "sha": "24497af452"
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "[D84] Open Spiro metadata must name its terminal anchor (scour) | fixed 40374473cb.",
+       "sha": "40374473cb"
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "[D75] A single closed-contour snip stop leaves no dot (scour) | fixed 3fa7255838.",
+       "sha": "3fa7255838"
+      },
+      {
+       "id": "D88",
+       "verdict": "fixed",
+       "line": "[D88] Snip keeps short surviving runs in the source frame (scour) | fixed 4f874dfb8e.",
+       "sha": "4f874dfb8e"
+      },
+      {
+       "id": "D89",
+       "verdict": "fixed",
+       "line": "[D89] Tweening preserves short strokes in the input frames (scour) | fixed 4f874dfb8e.",
+       "sha": "4f874dfb8e"
+      },
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "[D79] Coincident Spiro points retain G4 constraints (scour) | fixed 4dd1253141.",
+       "sha": "4dd1253141"
+      },
+      {
+       "id": "D86",
+       "verdict": "fixed",
+       "line": "[D86] Coincident Spiro points retain required straight sides (scour) | fixed 4dd1253141.",
+       "sha": "4dd1253141"
+      },
+      {
+       "id": "D91",
+       "verdict": "fixed",
+       "line": "[D91] Backward curvature tugs can resume extending (scour) | fixed c167b1cc6d.",
+       "sha": "c167b1cc6d"
+      },
+      {
+       "id": "D85",
+       "verdict": "fixed",
+       "line": "[D85] Tug trims along the drawn corner (scour) | fixed da25a3fea9. Rounded contours require a drawn-segment pass and may need repeated setback checks.",
+       "sha": "da25a3fea9"
+      },
+      {
+       "id": "D81",
+       "verdict": "fixed",
+       "line": "[D81] Deleting a point segment preserves the adjacent cubic (scour) | fixed 5bdd4bc852.",
+       "sha": "5bdd4bc852"
+      },
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "[D77] Tangent endpoints are excluded from straight-edge crossings (scour) | fixed 0debcc8261.",
+       "sha": "0debcc8261"
+      },
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "[D78] Shared stretches retain crossings with other loop branches (scour) | fixed 75f7f82dd6.",
+       "sha": "75f7f82dd6"
+      },
+      {
+       "id": "D83",
+       "verdict": "fixed",
+       "line": "[D83] Fitting preserves collapsed rectangle axes (scour) | fixed 4da161183c.",
+       "sha": "4da161183c"
+      },
+      {
+       "id": "D87",
+       "verdict": "fixed",
+       "line": "[D87] Collapsing a polygon keeps its closing endpoints on the collapsed axis (scour) | fixed 9c40e7261b.",
+       "sha": "9c40e7261b"
+      }
+     ],
+     "commits": 39,
+     "branch": "scour2658-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 75,
+      "testFiles": {
+       "failed": 0,
+       "passed": 6815,
+       "total": 6815
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 2.0765652413793108,
+     "minutes": 27.8053908045977
+    }
+   ]
+  },
+  {
+   "area": "geom.booleans.curves",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0c59274679b0aef6f87283df75c82302f677ca98",
+     "defects": [
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/booleans/adapter.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/booleans/adapter.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/booleans/curveFaces.ts",
+        "packages/geom/src/booleans/planarArrangement.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/booleans/curveFaces.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/booleans/contours.ts",
+        "packages/geom/src/booleans/splitBySegment.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/booleans/contours.ts",
+        "packages/geom/src/booleans/splitBySegment.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/booleans/arrangement.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/booleans/coverageBoundary.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Collapsed rectangles convert to empty fill (scour) | fixed 19d938fce8.",
+       "sha": "19d938fce8"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Shells without fill contribute no holes (scour) | fixed 19d938fce8.",
+       "sha": "19d938fce8"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Face arrangements weld using per-axis rounding (scour) | fixed 63cfe1e84c. The local 256-circle Divide median was 149.43 ms before and 125.27 ms after this fix and D20.",
+       "sha": "63cfe1e84c"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Divide shares chord stops across inserted anchors (scour) | fixed 5ddb3ec159. Candidate pairs and shared stops add work and storage. The local 256-circle Divide median rose from 132.07 ms to 153.31 ms.",
+       "sha": "5ddb3ec159"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Knife detects small lobes on authored curves (scour) | fixed 57d25c04a1. The breaking change removes `SplitBySegmentOptions`. Candidate storage grows with overlapping segment bounds. The local 256-circle Knife median fell from 37.18 ms to 18.06 ms.",
+       "sha": "57d25c04a1"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Knife orients boundaries away from tangent contacts (scour) | fixed 8b94a0be39.",
+       "sha": "8b94a0be39"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Face arrangements cut resolved shallow crossings (scour) | fixed 484b30b7aa.",
+       "sha": "484b30b7aa"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Coverage welding uses connected outline extent (scour) | fixed b8d240bc6a. Component bookkeeping grows with vertices and crossings. The local crossing-slab proxy rose from 1.69 ms to 1.78 ms. The wide-stroke benchmark was blocked by missing `@msb235/blits` exports.",
+       "sha": "b8d240bc6a"
+      }
+     ],
+     "commits": 39,
+     "branch": "scour2658-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 75,
+      "testFiles": {
+       "failed": 0,
+       "passed": 6815,
+       "total": 6815
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.8306260965517243,
+     "minutes": 11.122156321839078
+    }
+   ]
+  },
+  {
+   "area": "geom.tessellate",
+   "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0c59274679b0aef6f87283df75c82302f677ca98",
+     "defects": [
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/tessellate/boundary.ts",
+        "packages/geom/src/tessellate/crossings.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Tessellation preserves thin authored outlines (scour) | fixed d230160a33. Thin-rectangle and randomized outline probes passed.",
+       "sha": "d230160a33"
+      }
+     ],
+     "commits": 39,
+     "branch": "scour2658-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 75,
+      "testFiles": {
+       "failed": 0,
+       "passed": 6815,
+       "total": 6815
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.10382826206896553,
+     "minutes": 1.3902695402298848
+    }
+   ]
+  }
+ ],
+ "commit": "0c59274679b0aef6f87283df75c82302f677ca98",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-01T13:02:47.199Z"
+}

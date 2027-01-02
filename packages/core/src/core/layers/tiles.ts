@@ -15,12 +15,15 @@ export interface TileDamage {
   reachPx?(box: TileBox): number;
 }
 
+export const SCENE_TILE_DAMAGE = Symbol('scene tile damage');
+
 /**
  * How a layer is kept as a tile pyramid: its pixels baked into square tiles at power-of-two
  * scales in its own world space, so a zoom draws tiles it holds and bakes only what is missing,
  * under a frame budget, a coarser tile standing in meanwhile. See `docs/concepts.md`, "Tiled layers".
  */
 export interface TileOptions {
+  [SCENE_TILE_DAMAGE]?: TileDamage;
   /** A tile's side in texels. Default 512. */
   tilePx?: number;
   /** The finest level. Past it the layer draws live, so a deep zoom stays sharp. */
@@ -36,7 +39,7 @@ export interface TileOptions {
   bounds?: () => TileBox | null;
   /** Where its content changed. Without one, only the layer's `deps` moving stales its tiles, all of
    *  them, and a layer with neither is taken to be still. Another object here than the last frame's
-   *  stales every tile too, as for another scene. */
+   *  stales every tile too, as for another scene. Scene layers also track their own damage. */
   damage?: TileDamage;
   /** Where the layer shows, for now, something no bake of it holds, such as a node a gesture would add:
    *  the boxes, in world units, or `'all'`. The layer is drawn live in place of the tiles there, every
@@ -58,7 +61,7 @@ export interface TileOptions {
 export interface LayerTiles {
   layerFrame(
     layerId: string, opts: TileOptions, view: View, dims: LayerDims,
-    draw: (view: View, dims: LayerDims) => DrawCommand[], deps: readonly unknown[] | undefined,
+    draw: (view: View, dims: LayerDims) => DrawCommand[], deps: readonly unknown[] | undefined, requireCoverage?: boolean,
   ): DrawCommand[];
 }
 

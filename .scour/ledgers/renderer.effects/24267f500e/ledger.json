@@ -180,6 +180,42 @@
    "at": "2026-12-26T17:35:14.282Z",
    "matcher": "claude-opus-5-6",
    "findings": 2
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.4128197,
+   "minutes": 2.3210666666666664,
+   "at": "2026-12-31T01:12:52.356Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.6034083,
+   "minutes": 3.5499666666666667,
+   "at": "2026-12-31T01:16:59.834Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.5348407000000001,
+   "minutes": 3.12065,
+   "at": "2026-12-31T01:20:50.576Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -547,7 +583,8 @@
     "packages/renderer/src/draw/groupEffects.ts",
     "packages/renderer/src/draw/idComposite.ts",
     "packages/renderer/src/gpu/webgpu/wgsl/idComposite.ts",
-    "packages/renderer/src/effects/EffectTargets.ts"
+    "packages/renderer/src/effects/EffectTargets.ts",
+    "packages/renderer/src/gpu/types.ts"
    ],
    "size": "design",
    "cause": "source alpha stands in for geometric coverage",
@@ -556,13 +593,17 @@
    "sightings": [
     7,
     13,
-    14
+    14,
+    16,
+    18
    ],
    "sources": {
     "codex": [
      7,
      13,
-     14
+     14,
+     16,
+     18
     ]
    }
   },
@@ -704,12 +745,14 @@
    "firstOccasion": 12,
    "sightings": [
     12,
-    15
+    15,
+    18
    ],
    "sources": {
     "codex": [
      12,
-     15
+     15,
+     18
     ]
    }
   },
@@ -827,6 +870,86 @@
      15
     ]
    }
+  },
+  {
+   "id": "D27",
+   "claim": "Clearing the public program registry permanently disables built-in effects in the current module instance",
+   "where": "packages/renderer/src/effects/builtins.ts:91 (module-level built-in registrations)",
+   "severity": "medium",
+   "scenario": "Call the exported `programSourceRegistry.clear()` when resetting the registered shaders, then build a fresh group with `blur({ radius: 4 })`, `dilate({ radius: 2 })`, or `vignette({ amount: 0.6 })`. Each factory returns the same old handle, and effect program lookup skips the pass because its source is gone. A fresh call to a built-in factory should leave its source available, as the composite program's lazy registration does after a clear.",
+   "size": "function",
+   "cause": "built-in sources are registered only at module evaluation",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A failed color-target allocation poisons the effect pool",
+   "where": "packages/renderer/src/effects/EffectTargets.ts:55 (EffectTargets.acquire)",
+   "severity": "medium",
+   "scenario": "Render a scene with a stable-size blur while WebGL is temporarily short on GPU memory and returns null from a texture or framebuffer allocation → the failed target is pooled and returned for the same size on subsequent frames, so the group can stay invisible even after GPU memory becomes available. A later frame should be able to allocate a working target.",
+   "size": "function",
+   "cause": "pool accepts and reuses targets with no color attachment",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A translucent glyph stroke paints its overlapping ribbon triangles more than once",
+   "where": "packages/renderer/src/glyphOutlineMesh.ts:114 (mergeGlyphMeshes)",
+   "severity": "medium",
+   "scenario": "Render an outlined “O” with a centered 50%-alpha stroke wide enough that opposite sections of the counter's ribbon overlap → the merged mesh draws each overlapping triangle, so the overlap is darker than the rest of the stroke. The equivalent stroked path detects ribbon overlap and paints the covered area once.",
+   "fix": [
+    "packages/renderer/src/draw/text.ts",
+    "packages/renderer/src/draw/pathPaint.ts"
+   ],
+   "size": "design",
+   "cause": "merged glyph ribbons bypass the path renderer's single-coverage stroke draw",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Turning a glyph changes its nib angle on canvas but keeps it fixed in PDF",
+   "where": "packages/renderer/src/glyphOutlineMesh.ts:72 (outlineGroupStrokeMesh)",
+   "severity": "low",
+   "scenario": "Set a text run's glyph rotation to 90 degrees and give its world-width stroke a horizontal nib with ratio 0.25 → the canvas tessellates with the horizontal nib in the glyph's upright frame and rotates it with the ribbon. PDF applies the same nib to the already turned contour, so the thick and thin edges swap between the two outputs. The authored nib angle should be read in the same frame.",
+   "size": "function",
+   "cause": "glyph rotation crosses the nib measurement boundary",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -850,7 +973,7 @@
  },
  "lines": 750,
  "firstArea": "renderer.part1_4",
- "reviewAt": "d35264f656556b767748e84d4afbf8b9b320436c",
+ "reviewAt": "46c8b657a2b256ce65d1a7f58f4bed39ad4964ca",
  "fixMoves": [
   {
    "run": 378,
@@ -864,6 +987,13 @@
    "after": 11,
    "from": "471d114d10ba3357a4b7af64acfbada5f4828f29",
    "to": "0cf3253e16e32411c5f3b13ab18e429938b67dca",
+   "changed": true
+  },
+  {
+   "run": 2582,
+   "after": 15,
+   "from": "d35264f656556b767748e84d4afbf8b9b320436c",
+   "to": "117610dd1eef5f22fc4e2d7da55df4772a388c63",
    "changed": true
   }
  ],
@@ -894,6 +1024,15 @@
    "from": "0cf3253e16e32411c5f3b13ab18e429938b67dca",
    "to": "0cf3253e16e32411c5f3b13ab18e429938b67dca",
    "changed": false
+  },
+  {
+   "id": "D15",
+   "run": null,
+   "verdict": "filed",
+   "after": 18,
+   "from": "46c8b657a2b256ce65d1a7f58f4bed39ad4964ca",
+   "to": "46c8b657a2b256ce65d1a7f58f4bed39ad4964ca",
+   "changed": false
   }
  ],
  "drifts": [
@@ -909,6 +1048,12 @@
    "to": "d35264f656556b767748e84d4afbf8b9b320436c",
    "kept": 0.921,
    "lost": 2
+  },
+  {
+   "after": 15,
+   "from": "117610dd1eef5f22fc4e2d7da55df4772a388c63",
+   "to": "46c8b657a2b256ce65d1a7f58f4bed39ad4964ca",
+   "kept": 1
   }
  ]
 }

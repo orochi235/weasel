@@ -70,6 +70,7 @@ export function createPaintedCursorLayer(state: PaintedCursorState): RenderLayer
     id: PAINTED_CURSOR_LAYER_ID,
     label: 'Painted cursor',
     space: 'screen',
+    subscribe: state.subscribe,
     draw: (_data, view) => {
       const frame = state.current();
       if (!frame) return [];

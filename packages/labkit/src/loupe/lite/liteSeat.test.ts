@@ -41,6 +41,31 @@ describe('liteSeatOf', () => {
     expect(seat.toLocal(30, 40)).toEqual({ x: 15, y: 20 });
   });
 
+  it('reads effective zoom from ancestors when currentCSSZoom is unavailable', () => {
+    giveTopLayer();
+    const { themed, host } = page();
+    Object.defineProperty(themed, 'currentCSSZoom', { value: undefined });
+    themed.style.setProperty('zoom', '2');
+    expect(liteSeatOf(host).toLocal(30, 40)).toEqual({ x: 15, y: 20 });
+  });
+
+  it.each([
+    ['open', '', false],
+    ['open', '<slot name="named"></slot>', false],
+    ['open', '<slot></slot>', true],
+    ['closed', '', false],
+  ] as const)('checks the default slot of a %s shadow portal host (%s)', (mode, html, stays) => {
+    const { themed, host } = page();
+    host.setAttribute('data-wzl-portal-host', '');
+    host.setAttribute('data-wzl-density', 'roomy');
+    const root = host.attachShadow({ mode });
+    root.innerHTML = html;
+    const canvas = root.appendChild(document.createElement('canvas'));
+    const seat = liteSeatOf(canvas);
+    expect(seat.host).toBe(stays ? host : themed);
+    expect(seat.carried.get('data-wzl-density')).toBe(stays ? undefined : 'roomy');
+  });
+
   it('fixes the lens in the same host with no top layer, or once that refused it', () => {
     const { themed, host } = page();
     expect(liteSeatOf(host)).toMatchObject({ host: themed, topLayer: false });

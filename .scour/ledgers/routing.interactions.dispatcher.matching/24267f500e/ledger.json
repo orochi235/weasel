@@ -9,10 +9,13 @@
   "packages/routing/src/interactions/dispatcher/keymapRoute.ts",
   "packages/routing/src/interactions/dispatcher/longPressState.ts",
   "packages/routing/src/interactions/dispatcher/matcher.ts",
+  "packages/routing/src/interactions/dispatcher/pointerHit.ts",
+  "packages/routing/src/interactions/dispatcher/pointerPresence.ts",
   "packages/routing/src/interactions/dispatcher/predicates.ts",
   "packages/routing/src/interactions/dispatcher/predict.ts",
   "packages/routing/src/interactions/dispatcher/pressOpens.ts",
   "packages/routing/src/interactions/dispatcher/ranking.ts",
+  "packages/routing/src/interactions/dispatcher/routeInput.ts",
   "packages/routing/src/interactions/dispatcher/startGesture.ts",
   "packages/routing/src/interactions/dispatcher/testing/dispatcherStubs.ts",
   "packages/routing/src/interactions/dispatcher/trackDispatchers.ts",
@@ -22,6 +25,8 @@
   "packages/routing/src/interactions/dispatcher/useKeyLease.ts",
   "packages/routing/src/interactions/dispatcher/usePageActions.ts",
   "packages/routing/src/interactions/dispatcher/verdicts.ts",
+  "packages/routing/src/interactions/dispatcher/viewContext.ts",
+  "packages/routing/src/interactions/dispatcher/viewRouting.ts",
   "packages/routing/src/interactions/dispatcher/walk.ts"
  ],
  "occasions": [
@@ -229,6 +234,90 @@
    "at": "2026-12-27T10:46:18.833Z",
    "matcher": "claude-opus-5-6",
    "findings": 7
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.7823648999999999,
+   "minutes": 3.9070500000000004,
+   "at": "2026-12-30T00:08:37.436Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.8153792000000001,
+   "minutes": 4.205566666666667,
+   "at": "2026-12-30T00:12:57.269Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.8238263,
+   "minutes": 3.871566666666667,
+   "at": "2026-12-30T00:16:54.085Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/22-codex.md",
+   "costUsd": 0.9513256999999999,
+   "minutes": 5.170616666666667,
+   "at": "2026-12-30T00:22:10.024Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 23,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/23-codex.md",
+   "costUsd": 0.8760829,
+   "minutes": 4.244149999999999,
+   "at": "2026-12-30T00:26:31.277Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 24,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/24-codex.md",
+   "costUsd": 1.1161448,
+   "minutes": 6.598133333333333,
+   "at": "2026-12-30T00:33:23.201Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 25,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/25-codex.md",
+   "costUsd": 0.9775580000000001,
+   "minutes": 5.0824,
+   "at": "2026-12-30T00:38:45.169Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
   }
  ],
  "defects": [
@@ -258,7 +347,11 @@
    "confidence": "sure",
    "fix": [
     "packages/routing/src/interactions/dispatcher/uiOngoing.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.surface",
+    "id": "D1"
+   }
   },
   {
    "id": "D2",
@@ -291,7 +384,11 @@
     6,
     7,
     8
-   ]
+   ],
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.surface",
+    "id": "D2"
+   }
   },
   {
    "id": "D3",
@@ -312,6 +409,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.surface",
+    "id": "D3"
    }
   },
   {
@@ -341,7 +442,11 @@
    "fix": [
     "packages/routing/src/interactions/dispatcher/keymapRoute.ts",
     "packages/routing/src/interactions/dispatcher/predict.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D103"
+   }
   },
   {
    "id": "D5",
@@ -371,6 +476,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D104"
    }
   },
   {
@@ -402,7 +511,11 @@
    ],
    "late": [
     8
-   ]
+   ],
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D105"
+   }
   },
   {
    "id": "D7",
@@ -433,6 +546,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D106"
    }
   },
   {
@@ -463,6 +580,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D107"
    }
   },
   {
@@ -487,6 +608,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D108"
    }
   },
   {
@@ -539,6 +664,10 @@
      3,
      4
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.surface",
+    "id": "D4"
    }
   },
   {
@@ -562,6 +691,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D109"
    }
   },
   {
@@ -585,6 +718,10 @@
      3,
      4
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D110"
    }
   },
   {
@@ -614,7 +751,11 @@
    "fix": [
     "packages/routing/src/interactions/dispatcher/walk.ts",
     "packages/routing/src/interactions/dispatcher/matcher.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D111"
+   }
   },
   {
    "id": "D15",
@@ -642,7 +783,11 @@
    },
    "fix": [
     "packages/routing/src/interactions/dispatcher/uiOngoing.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.surface",
+    "id": "D5"
+   }
   },
   {
    "id": "D16",
@@ -689,6 +834,10 @@
      3,
      4
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D112"
    }
   },
   {
@@ -708,6 +857,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D113"
    }
   },
   {
@@ -751,6 +904,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D114"
    }
   },
   {
@@ -777,6 +934,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.surface",
+    "id": "D6"
    }
   },
   {
@@ -801,6 +962,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D115"
    }
   },
   {
@@ -824,6 +989,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D116"
    }
   },
   {
@@ -850,7 +1019,11 @@
    },
    "late": [
     8
-   ]
+   ],
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D117"
+   }
   },
   {
    "id": "D25",
@@ -873,6 +1046,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D118"
    }
   },
   {
@@ -897,6 +1074,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D119"
    }
   },
   {
@@ -930,6 +1111,10 @@
      31,
      35
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D120"
    }
   },
   {
@@ -958,6 +1143,10 @@
      24,
      31
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D121"
    }
   },
   {
@@ -987,6 +1176,10 @@
      19,
      25
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D122"
    }
   },
   {
@@ -1013,6 +1206,10 @@
      35,
      36
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D123"
    }
   },
   {
@@ -1038,6 +1235,10 @@
      5,
      33
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D124"
    }
   },
   {
@@ -1061,6 +1262,10 @@
     "sightings": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.surface",
+    "id": "D7"
    }
   },
   {
@@ -1081,6 +1286,10 @@
     "sightings": [
      9
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D125"
    }
   },
   {
@@ -1108,6 +1317,10 @@
      28,
      30
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D126"
    }
   },
   {
@@ -1152,6 +1365,10 @@
     "sightings": [
      21
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D127"
    }
   },
   {
@@ -1175,6 +1392,10 @@
     "sightings": [
      30
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D128"
    }
   },
   {
@@ -1195,6 +1416,10 @@
     "sightings": [
      30
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.surface",
+    "id": "D8"
    }
   },
   {
@@ -1219,6 +1444,10 @@
     "sightings": [
      31
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D129"
    }
   },
   {
@@ -1242,6 +1471,10 @@
     "sightings": [
      34
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D130"
    }
   },
   {
@@ -1263,6 +1496,10 @@
      7,
      8
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D131"
    }
   },
   {
@@ -1287,6 +1524,10 @@
      7,
      8
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D132"
    }
   },
   {
@@ -1312,6 +1553,10 @@
      7,
      8
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D133"
    }
   },
   {
@@ -1334,6 +1579,10 @@
     "codex": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D134"
    }
   },
   {
@@ -1359,6 +1608,10 @@
      7,
      8
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D135"
    }
   },
   {
@@ -1383,6 +1636,10 @@
      7,
      8
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D136"
    }
   },
   {
@@ -1404,6 +1661,10 @@
      7,
      8
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D137"
    }
   },
   {
@@ -1427,6 +1688,10 @@
     "codex": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D138"
    }
   },
   {
@@ -1468,6 +1733,10 @@
     "codex": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D139"
    }
   },
   {
@@ -1492,6 +1761,10 @@
     "codex": [
      8
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D140"
    }
   },
   {
@@ -1511,6 +1784,10 @@
     "codex": [
      8
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D141"
    }
   },
   {
@@ -1560,6 +1837,10 @@
      12,
      13
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D142"
    }
   },
   {
@@ -1589,6 +1870,10 @@
      12,
      13
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D143"
    }
   },
   {
@@ -1620,6 +1905,10 @@
      12,
      13
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.surface",
+    "id": "D9"
    }
   },
   {
@@ -1640,6 +1929,10 @@
     "codex": [
      9
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.surface",
+    "id": "D10"
    }
   },
   {
@@ -1665,6 +1958,10 @@
      9,
      10
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.surface",
+    "id": "D11"
    }
   },
   {
@@ -1688,6 +1985,10 @@
     "codex": [
      9
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D144"
    }
   },
   {
@@ -1714,6 +2015,10 @@
      9,
      13
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D145"
    }
   },
   {
@@ -1737,6 +2042,10 @@
     "codex": [
      9
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D146"
    }
   },
   {
@@ -1761,6 +2070,10 @@
      9,
      12
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D147"
    }
   },
   {
@@ -1783,6 +2096,10 @@
     "codex": [
      10
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D148"
    }
   },
   {
@@ -1807,6 +2124,10 @@
      10,
      12
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D149"
    }
   },
   {
@@ -1830,6 +2151,10 @@
     "codex": [
      10
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D150"
    }
   },
   {
@@ -1853,6 +2178,10 @@
     "codex": [
      11
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D151"
    }
   },
   {
@@ -1876,6 +2205,10 @@
     "codex": [
      11
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D152"
    }
   },
   {
@@ -1895,6 +2228,10 @@
     "codex": [
      13
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D153"
    }
   },
   {
@@ -1925,6 +2262,10 @@
      17,
      18
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D154"
    }
   },
   {
@@ -1973,6 +2314,10 @@
     "codex": [
      14
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D155"
    }
   },
   {
@@ -1997,6 +2342,10 @@
      14,
      18
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.surface",
+    "id": "D12"
    }
   },
   {
@@ -2027,6 +2376,10 @@
      17,
      18
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D156"
    }
   },
   {
@@ -2050,6 +2403,10 @@
     "codex": [
      14
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D157"
    }
   },
   {
@@ -2073,6 +2430,10 @@
      16,
      17
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.surface",
+    "id": "D13"
    }
   },
   {
@@ -2139,6 +2500,10 @@
     "codex": [
      15
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D158"
    }
   },
   {
@@ -2158,6 +2523,10 @@
     "codex": [
      15
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D159"
    }
   },
   {
@@ -2178,6 +2547,10 @@
     "codex": [
      16
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D160"
    }
   },
   {
@@ -2202,7 +2575,11 @@
    },
    "fix": [
     "packages/routing/src/interactions/dispatcher/verdicts.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D161"
+   }
   },
   {
    "id": "D82",
@@ -2252,6 +2629,10 @@
     "codex": [
      16
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D162"
    }
   },
   {
@@ -2277,6 +2658,10 @@
      17,
      18
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D163"
    }
   },
   {
@@ -2316,6 +2701,10 @@
     "codex": [
      17
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D164"
    }
   },
   {
@@ -2339,6 +2728,10 @@
     "codex": [
      17
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D165"
    }
   },
   {
@@ -2358,6 +2751,10 @@
     "codex": [
      17
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.surface",
+    "id": "D14"
    }
   },
   {
@@ -2379,6 +2776,876 @@
    "sources": {
     "codex": [
      18
+    ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.surface",
+    "id": "D15"
+   }
+  },
+  {
+   "id": "D90",
+   "claim": "Reopening a UI action commits its previous handle with dependencies from before admission",
+   "where": "packages/routing/src/interactions/dispatcher/uiOngoing.ts:115 (createUiOngoing)",
+   "severity": "medium",
+   "scenario": "Start a UI adjustment whose admission resolves a view-specific dependency. Start the same adjustment again. The previous handle receives the dependencies originally passed to claim when its onEnd commits, although its start received the admitted dependencies. A commit that reads the dependency through its end context can write to the wrong view or find the dependency missing.",
+   "size": "function",
+   "cause": "claim stores the preliminary dependency bag",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    21,
+    23,
+    24,
+    25
+   ],
+   "sources": {
+    "codex": [
+     19,
+     21,
+     23,
+     24,
+     25
+    ]
+   },
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/uiOngoing.ts"
+   ],
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.surface",
+    "id": "D16"
+   }
+  },
+  {
+   "id": "D91",
+   "claim": "A tap-open keymap closes before its two-finger tap binding can fire",
+   "where": "packages/routing/src/interactions/dispatcher/keymapRoute.ts:42 (routeThroughKeymap)",
+   "severity": "medium",
+   "scenario": "Open a keymap for one stroke with a multiTouchTap binding for two fingers and tap with two fingers. The recognizer first emits the starting multitouch event on the second finger's down. With no matching action for that event, routing still spends the keymap because multitouch is in STROKES. The recognizer emits multitouchtap on lift, after the binding has gone out of scope.",
+   "size": "function",
+   "cause": "a multitouch episode is counted before it resolves to a tap",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D166"
+   }
+  },
+  {
+   "id": "D92",
+   "claim": "A press from a closed view can run the root canvas's click or drag binding",
+   "where": "packages/routing/src/interactions/dispatcher/viewRouting.ts:82 (pointerRouting.routeAt)",
+   "severity": "medium",
+   "scenario": "Press in a panel, close or replace it before moving far enough to start a drag, then release or move past the drag threshold. The saved route can no longer be restored and no action is in flight, so routeAt selects the root. The recognizer still holds the buffered press. Its synthesized click or drag now reaches the root dispatcher with the closed panel's press coordinates and hit classification, potentially acting on the root selection.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/pointer.ts"
+   ],
+   "size": "function",
+   "cause": "fallback reroutes an existing press after its pinned view closes",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.surface",
+    "id": "D17"
+   }
+  },
+  {
+   "id": "D93",
+   "claim": "An exclusive affordance gets no dead-claim diagnostic when mode rules reject its only match",
+   "where": "packages/routing/src/interactions/dispatcher/routeInput.ts:37 (tellUnhandled)",
+   "severity": "low",
+   "scenario": "Add an exclusive affordance with a matching drag action whose eligibility rule excludes the current mode. Press and drag its region. The claim blocks ordinary bindings, and the walk discards the ineligible action. The dead-claim warning documented in the affordance taxonomy never runs, since the raw ranking still contains the rejected candidate.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/walk.ts"
+   ],
+   "size": "function",
+   "cause": "diagnostic checks raw matches before eligibility filtering",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D167"
+   }
+  },
+  {
+   "id": "D94",
+   "claim": "An end listener can start a replacement UI action before the earlier action commits",
+   "where": "packages/routing/src/interactions/dispatcher/uiOngoing.ts:58 (createUiOngoing.claim)",
+   "severity": "medium",
+   "scenario": "Begin a UI adjustment and register an onEnded listener that begins another adjustment of the same action. Now call begin again to replace the original handle. claim detaches the original, which calls the listener before the original onEnd. The listener's begin finds only the outer begin's placeholder and starts immediately. The original then commits after the replacement has already captured its starting state, despite the documented commit-before-start guarantee.",
+   "size": "design",
+   "cause": "superseding begin can bypass a commit in progress",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    22,
+    24
+   ],
+   "sources": {
+    "codex": [
+     19,
+     22,
+     24
+    ]
+   },
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/uiOngoing.ts"
+   ],
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.surface",
+    "id": "D18"
+   }
+  },
+  {
+   "id": "D95",
+   "claim": "Double-click memory survives adoption of a canvas into another document",
+   "where": "packages/routing/src/interactions/dispatcher/useGestureDispatcher.tsx:275 (useClickMemory)",
+   "severity": "low",
+   "scenario": "Click a canvas and move that same element into a popout document. Click again in the new document within the configured time and distance. The listeners rehome, but the new recognizer receives the previous document's click memory because the surface element is unchanged. Matching coordinates can make the first click in the popout fire a double-click binding.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/attachInput.ts"
+   ],
+   "size": "function",
+   "cause": "click state is keyed only by element identity across document rebinds",
+   "confidence": "sure",
+   "recurs": "D53",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D96",
+   "claim": "A keymap's click binding swallows a drag even after the recognizer has ruled out the click",
+   "where": "packages/routing/src/interactions/dispatcher/keymapRoute.ts:162 (routeThroughKeymap)",
+   "severity": "medium",
+   "scenario": "Open a keymap with a click binding over a canvas with an ordinary drag binding. Press, move beyond the drag threshold, and release. The recognizer clears the buffered press as it dispatches it on threshold crossing, so it cannot emit a click from that press. The keymap treats that dispatch as a press that can still click, blocks the drag, and leaves the gesture with no action. The keymap should reserve only the probe or eager press, while it can still become a click.",
+   "fix": [
+    "packages/gestures/src/recognizer/pointerRecognizer.ts",
+    "packages/gestures/src/ui/inputEvent.ts"
+   ],
+   "size": "design",
+   "cause": "the preflight probe and a recognized drag share the same buffered press form",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D168"
+   }
+  },
+  {
+   "id": "D97",
+   "claim": "A tapped keymap stays open after a single click whenever it binds a possible double-click",
+   "where": "packages/routing/src/interactions/dispatcher/keymapRoute.ts:172 (routeThroughKeymap)",
+   "severity": "medium",
+   "scenario": "Tap a keymap leader for a keymap that binds double-click, single-click a matching body, and wait several seconds. The ordinary click runs, but the keymap skips inputSeen because the event could be the first of a double-click. The recognizer checks the double-click deadline only on a subsequent click and never tells the keymap when the chance expires. The next unrelated keystroke still goes to the tapped keymap or is swallowed. The passed click should close it once the double-click window has elapsed.",
+   "fix": [
+    "packages/gestures/src/recognizer/click.ts",
+    "packages/routing/src/interactions/dispatcher/channels/pointer.ts"
+   ],
+   "size": "design",
+   "cause": "deferred click settlement has no expiry",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    25
+   ],
+   "sources": {
+    "codex": [
+     20,
+     25
+    ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D169"
+   }
+  },
+  {
+   "id": "D98",
+   "claim": "Thunked drag params that change between admission and threshold crossing let the action start with params its enabled check never judged",
+   "where": "packages/routing/src/interactions/dispatcher/startGesture.ts:52 (startHandle)",
+   "severity": "medium",
+   "scenario": "Bind an ongoing drag with dragThresholdPx and a params thunk that reads the selected insertion variant. Let enabled allow the current variant, then change that setting while the pointer is held below the action threshold. Cross the threshold. The walk asked enabled with the original variant, but start receives the original thunk and can resolve it to the newly disabled variant. The start needs a first read consistent with admission, or a fresh gate before starting the changed variant. Subsequent live option reads are a separate part of the binding contract.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/walk.ts"
+   ],
+   "size": "design",
+   "cause": "resolved admission params are discarded for ongoing starts",
+   "confidence": "sure",
+   "recurs": "D51",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    25
+   ],
+   "sources": {
+    "codex": [
+     20,
+     25
+    ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D170"
+   }
+  },
+  {
+   "id": "D99",
+   "claim": "A reused dispatcher retains every closed view target it ever routed to",
+   "where": "packages/routing/src/interactions/dispatcher/viewRouting.ts:22 (viewRouting)",
+   "severity": "medium",
+   "scenario": "Keep a dispatcher alive while opening and closing successive document panels with distinct ids, assigning the dispatcher to one panel at a time. Route input to each panel. The WeakMap key remains live and its inner map retains each old target, including its camera, dep, and hit-test closures, even after all gestures on that target have ended. Only live targets and snapshots needed by an outstanding route should remain reachable.",
+   "size": "design",
+   "cause": "a live weak key owns an unpruned map of historical view ids",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21,
+    22,
+    23,
+    25
+   ],
+   "sources": {
+    "codex": [
+     20,
+     21,
+     22,
+     23,
+     25
+    ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.surface",
+    "id": "D19"
+   }
+  },
+  {
+   "id": "D100",
+   "claim": "A view registry's subscribe method is called without its receiver",
+   "where": "packages/routing/src/interactions/dispatcher/useGestureDispatcher.tsx:322 (useDispatchersChanged)",
+   "severity": "low",
+   "scenario": "Supply the supported views object as a store with a subscribe method that adds the passed listener to this.listeners. The hook extracts views.subscribe at line 123 and calls it as a bare function in the effect. Mounting throws instead of subscribing to view changes. Calling the method on its store preserves the receiver.",
+   "size": "function",
+   "cause": "the method is extracted before invocation",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D101",
+   "claim": "Cursor reads evaluate live binding params even when the action has no cursor function",
+   "where": "packages/routing/src/interactions/dispatcher/inFlightGestures.ts:163 (createInFlightGestures.cursor)",
+   "severity": "low",
+   "scenario": "Run an ongoing drag with neither a handle cursor nor an action cursor and with a documented live params thunk. Each cursor read resolves the thunk anyway, including if a settings or selection change mid-drag invalidates the state it reads. A thrown read escapes the cursor query even though this action supplies no cursor. For a missing or fixed cursor, the dispatcher has no use for the params and should leave the thunk unread.",
+   "size": "line",
+   "cause": "eager evaluation of the cursor helper's argument",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D171"
+   }
+  },
+  {
+   "id": "D102",
+   "claim": "A held key can survive its keyup when its view closes but its dispatcher stays live",
+   "where": "packages/routing/src/interactions/dispatcher/viewRouting.ts:52 (restoreRoute)",
+   "severity": "medium",
+   "scenario": "Start an ongoing held-key binding in view A, remove A, and reuse its dispatcher in view B before releasing the key. The keyboard release resolves the saved route for A. restoreRoute calls src.uses() to cancel the closed view, but tracking sees the dispatcher still in the live list under B and leaves its handles alone. The saved-view release then skips dispatch because A is closed. The handle stays engaged after keyup, with no release left to end it.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/trackDispatchers.ts",
+    "packages/routing/src/interactions/dispatcher/channels/overKeys.ts"
+   ],
+   "size": "design",
+   "cause": "view lifetime is checked by route identity while cancellation is keyed only by dispatcher",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     20,
+     21
+    ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.surface",
+    "id": "D20"
+   }
+  },
+  {
+   "id": "D103",
+   "claim": "Carry candidates that cannot run still have their dependencies resolved and enabled asked",
+   "where": "packages/routing/src/interactions/dispatcher/walk.ts:289 (walk)",
+   "severity": "low",
+   "scenario": "Bind an immediate placement action to a carry and drag the payload over the surface without dropping it. Each enter or move walks that candidate, resolves its binding params and required deps, and invokes enabled before discovering that only a drop can run it. If enabled returns false over an occupied position, resolveAll labels the candidate disabled there and wrong-stage over an empty position, although it cannot run at either position. Check the stage before asking action-specific gates.",
+   "size": "function",
+   "cause": "invoker timing is checked after action admission",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D172"
+   }
+  },
+  {
+   "id": "D104",
+   "claim": "An ongoing start can install a drag after its release was already processed, leaving the drag in flight",
+   "where": "packages/routing/src/interactions/dispatcher/startGesture.ts:99 (startGesture)",
+   "severity": "low",
+   "scenario": "A programmatic dispatcher client receives a drag press and its ongoing action's `start` synchronously dispatches a `pointerup` for that pointer before returning an `onEnd` handle. The dispatcher supports nested input from `start`, as exercised by `dispatcher.reentrant.test.ts`. The release finds no slot, and this start then opens one because neither the global ending count nor slot occupancy changed. The action should end with the release once its handle is available, with no handle left in flight.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/dispatcher.ts"
+   ],
+   "size": "design",
+   "cause": "no pending start identity for release to settle",
+   "confidence": "sure",
+   "recurs": "D69",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D173"
+   }
+  },
+  {
+   "id": "D105",
+   "claim": "Keyboard reach can reuse a stale physical hit during pointer capture",
+   "where": "packages/routing/src/interactions/dispatcher/pointerPresence.ts:56 (pointerPresence.key)",
+   "severity": "low",
+   "scenario": "Drag with capture, then press and release a key so the presence sample resolves its real hit. Move a DOM overlay already mounted as a nested surface under the stationary pointer while capture is still active. Capture suppresses boundary events, and moving an existing surface does not register or unregister it. On the next keydown, the sample's `recheck` flag is still false and the old surface can take its `over` binding. The next keydown should check the pointer's current physical hit.",
+   "size": "line",
+   "cause": "first keydown publishes the captured sample without invalidating its cached hit",
+   "confidence": "likely",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.surface",
+    "id": "D21"
+   }
+  },
+  {
+   "id": "D106",
+   "claim": "A keymap can reserve a standalone key for a held twin that never arrives",
+   "where": "packages/routing/src/interactions/dispatcher/keymapRoute.ts:143 (routeThroughKeymap)",
+   "severity": "medium",
+   "scenario": "A host calls the public handleInput with a standalone normalized Ctrl+K event. The open keymap has a live keyHeld Ctrl+K binding and the host has an ambient key Ctrl+K binding. The synthetic held probe succeeds, so the route returns unhandled before the ambient binding, even though this key has no reservation and no held dispatch to take it. Ctrl chords that the keymap does not take should reach the outside pass.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/predict.ts"
+   ],
+   "size": "function",
+   "cause": "held-key probe can withhold without a paired input",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D174"
+   }
+  },
+  {
+   "id": "D107",
+   "claim": "A throwing params thunk escapes the binding walk",
+   "where": "packages/routing/src/interactions/dispatcher/walk.ts:264 (walk)",
+   "severity": "medium",
+   "scenario": "A binding uses the documented params thunk to get its current settings. If reading those settings throws, readParams throws before dependency or invoker error handling begins. The input dispatch aborts and a lower-priority binding never gets its turn. For an offhand binding the same thunk can throw even earlier in gateBar, including when the keymap only probes whether it binds an input.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/predict.ts",
+    "packages/routing/src/interactions/dispatcher/walk.ts"
+   ],
+   "size": "function",
+   "cause": "unguarded user callback during candidate evaluation",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    24,
+    25
+   ],
+   "sources": {
+    "codex": [
+     22,
+     24,
+     25
+    ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D175"
+   }
+  },
+  {
+   "id": "D108",
+   "claim": "Hover leave actions lose the target they just left",
+   "where": "packages/routing/src/interactions/dispatcher/inputFacts.ts:226 (carried)",
+   "severity": "low",
+   "scenario": "An immediate hover-leave binding matches a handle by a kindOf predicate. On crossing to another handle or empty canvas, matching uses event.from, but the action receives only the new affordance and body. An action that clears state keyed by the departed handle cannot identify it, and a binding shared by several affordances cannot recover that identity from its static params.",
+   "size": "design",
+   "cause": "hover transition facts omitted from immediate params",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.surface",
+    "id": "D22"
+   }
+  },
+  {
+   "id": "D109",
+   "claim": "A targeted double-click can lose its keymap between the two clicks",
+   "where": "packages/routing/src/interactions/dispatcher/keymapRoute.ts:172 (routeThroughKeymap)",
+   "severity": "medium",
+   "scenario": "A tapped keymap binds double-click on a body. Click just outside that body's edge, then click on the body within the recognizer's time and distance limits. The recognizer builds a double-click from the second press and matches the body there, but keymap routing closed the level on the first click after probing its different target.",
+   "fix": [
+    "packages/gestures/src/recognizer/click.ts",
+    "packages/routing/src/interactions/dispatcher/channels/pointer.ts"
+   ],
+   "size": "design",
+   "cause": "click reservation uses the first press as the second press target",
+   "confidence": "sure",
+   "recurs": "D7",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D176"
+   }
+  },
+  {
+   "id": "D110",
+   "claim": "Ongoing long-press actions lose the affordance their binding matched",
+   "where": "packages/routing/src/interactions/dispatcher/invocationCtx.ts:177 (buildInvocationCtx)",
+   "severity": "medium",
+   "scenario": "Bind a target-filtered long press to an ongoing action that creates a preview for the pressed handle and commits it immediately. The match sees the press-time affordance, but start receives no drag.affordance. Rematching at start can pick a different hit after the hold. The targeted click and context-menu paths already forward their saved affordance.",
+   "size": "design",
+   "cause": "long press omitted from press-context construction",
+   "confidence": "sure",
+   "recurs": "D33",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    24
+   ],
+   "sources": {
+    "codex": [
+     22,
+     24
+    ]
+   },
+   "fix": [
+    "packages/routing/src/interactions/actions/invoker.ts",
+    "packages/routing/src/interactions/dispatcher/invocationCtx.ts"
+   ],
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D177"
+   }
+  },
+  {
+   "id": "D111",
+   "claim": "An uninstalled keymap can stay visible through subsequent input",
+   "where": "packages/routing/src/interactions/dispatcher/keymapRoute.ts:108 (routeThroughKeymap)",
+   "severity": "low",
+   "scenario": "Uninstall an open keymap while its surface remains mounted, then move the pointer or type a chord into a text field that the surface hears. Its stale hint remains because hover bypasses the keymap router and field keys bypass stillLive. An over-only key on that surface also leaves the stale level in place until a different input takes the stale check.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/useGestureDispatcher.tsx",
+    "packages/routing/src/keymaps/keymapStack.ts",
+    "packages/routing/src/interactions/dispatcher/dispatcher.ts"
+   ],
+   "size": "function",
+   "cause": "installed-entry changes update hint content without invalidating stale levels",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     22,
+     23
+    ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D178"
+   }
+  },
+  {
+   "id": "D112",
+   "claim": "A captured move over an overlapping element still counts as canvas hover",
+   "where": "packages/routing/src/interactions/dispatcher/pointerHit.ts:11 (capturedMoveOf)",
+   "severity": "low",
+   "scenario": "Drag with capture from the canvas onto a floating DOM panel covering part of it. The coordinates are still inside the canvas rectangle, so a held hover binding continues reporting the canvas below the panel. A release at the same point uses a physical hit and reports a leave. The held hover should leave when the move first crosses the panel's edge.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts"
+   ],
+   "size": "function",
+   "cause": "captured hover moves use bounds where releases use hit testing",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.surface",
+    "id": "D23"
+   }
+  },
+  {
+   "id": "D113",
+   "claim": "A live canvas loses its keyboard claim when its ref object changes",
+   "where": "packages/routing/src/interactions/dispatcher/useKeyLease.ts:35 (useKeyLease)",
+   "severity": "medium",
+   "scenario": "A host with claimKeys enabled switches between two canvas refs during a render, with a mounted canvas before and after the switch. The old effect drops the registry from the key order and the new effect installs its lease. The claim effect sees the same registry, keyboard configuration, and surfaced state, so it never restores the claim. Ordinary shortcuts then need another press or scroll to reach that canvas.",
+   "size": "function",
+   "cause": "ref replacement releases the key claim without renewing it",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    25
+   ],
+   "sources": {
+    "codex": [
+     23,
+     25
+    ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.surface",
+    "id": "D24"
+   }
+  },
+  {
+   "id": "D114",
+   "claim": "Splitting routing into keymap passes can suppress a dead-claim warning",
+   "where": "packages/routing/src/interactions/dispatcher/routeInput.ts:37 (tellUnhandled)",
+   "severity": "low",
+   "scenario": "A surface with only keymap bindings opens its keymap, then clicks an exclusive affordance for which none of those bindings match. The only pass detects a dead claim, but the outside pass has zero bindings and cannot set deadClaim. The dispatcher drops the input without the diagnostic that the same populated binding pool produces in a single pass.",
+   "size": "line",
+   "cause": "diagnostic checks only the final pass's dead-claim flag",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    25
+   ],
+   "sources": {
+    "codex": [
+     23,
+     25
+    ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D179"
+   }
+  },
+  {
+   "id": "D115",
+   "claim": "Fall-through between binding options reuses the gate answer with a different dependency bag",
+   "where": "packages/routing/src/interactions/dispatcher/walk.ts:276 (walk)",
+   "severity": "medium",
+   "scenario": "Two drag bindings for one action have the same params and different behaviors. The first start declines with an empty handle. If a dep source changed during that attempt, or computes a fresh snapshot each time it is read, the second start gets a newly read dep bag. Its enabled gate is skipped because the first binding already passed, so the action starts with dependencies the gate did not approve. The shared gate answer and the dependency bag should travel together.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/walk.ts"
+   ],
+   "size": "function",
+   "cause": "the variant memo retains the gate result without retaining its dependencies",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24
+   ],
+   "sources": {
+    "codex": [
+     24
+    ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D180"
+   }
+  },
+  {
+   "id": "D116",
+   "claim": "Ongoing wheel handlers cannot distinguish mouse wheel steps from trackpad pixels",
+   "where": "packages/routing/src/interactions/dispatcher/invocationCtx.ts:170 (buildInvocationCtx)",
+   "severity": "low",
+   "scenario": "A wheel-driven edit uses the kit's wheelSteps helper, as opacity scrubbing and count options do. The immediate route can pass the original deltaMode, so each line-mode detent is a step. An ongoing action's onWheel receives only normalized pixel deltas and cannot give wheelSteps the original mode. Rapid line-mode detents can then be accumulated as pixel travel and yield a different number of steps.",
+   "fix": [
+    "packages/routing/src/interactions/actions/invoker.ts",
+    "packages/routing/src/interactions/dispatcher/invocationCtx.ts"
+   ],
+   "size": "design",
+   "cause": "wheel context drops deltaMode during event conversion",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24
+   ],
+   "sources": {
+    "codex": [
+     24
+    ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D181"
+   }
+  },
+  {
+   "id": "D117",
+   "claim": "An immediate pass can make an ongoing press binding unreachable in resolved mode",
+   "where": "packages/routing/src/interactions/dispatcher/pressOpens.ts:9 (pressOpens)",
+   "severity": "medium",
+   "scenario": "A surface configured with presses: 'resolved' has two matching pointerDown bindings and no drag binding. The first is an immediate command that returns 'pass' in the current state. The second opens an ongoing gesture. The eager press probe stops at the immediate command and reports no ongoing match, so the pointer channel never dispatches the press. In all-press mode the same press reaches and opens the second action.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/pressOpens.ts",
+    "packages/routing/src/interactions/dispatcher/channels/pointer.ts"
+   ],
+   "size": "design",
+   "cause": "the capture decision uses the timing of one predicted winner as proof no later binding can open",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24
+   ],
+   "sources": {
+    "codex": [
+     24
+    ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D182"
+   }
+  },
+  {
+   "id": "D118",
+   "claim": "A UI admission that throws leaves the action claimed",
+   "where": "packages/routing/src/interactions/dispatcher/uiOngoing.ts:110 (createUiOngoing.begin)",
+   "severity": "low",
+   "scenario": "A typed admission callback throws after claim. The call exits with no control and no handle in flight, but byAction retains the claim and its dependency bag until that action is begun again or all UI gestures are cleared. Admission can call dependency or eligibility code supplied by the host.",
+   "size": "function",
+   "cause": "admission throw bypasses claim cleanup",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.surface",
+    "id": "D25"
+   }
+  },
+  {
+   "id": "D119",
+   "claim": "A wheel can be routed to the wrong view when two views share a dispatcher",
+   "where": "packages/routing/src/interactions/dispatcher/viewRouting.ts:95 (pointerRouting.routeToHeld)",
+   "severity": "medium",
+   "scenario": "Views A and B share a dispatcher and have different cameras. Start a drag in A and wheel over B. The wheel channel first resolves B, then asks to route to the held gesture. The early return sees A's drag on the shared dispatcher and keeps B, so A's onWheel receives B's coordinates and view id instead of A's.",
+   "size": "function",
+   "cause": "held route inferred from dispatcher identity alone",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.surface",
+    "id": "D26"
+   }
+  },
+  {
+   "id": "D120",
+   "claim": "Removing one view can leave its drag active on a dispatcher shared with other views",
+   "where": "packages/routing/src/interactions/dispatcher/viewRouting.ts:85 (pointerRouting.routeAt)",
+   "severity": "medium",
+   "scenario": "Open a drag in A and remove A while B remains registered on the same dispatcher. The next pointer move fails to restore A as a live view. Reconciliation keeps the dispatcher because of B, then routeAt sees the old pointer handle and restores A's closed target. The drag keeps processing moves in the removed view instead of being canceled on that next input.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/trackDispatchers.ts"
+   ],
+   "size": "design",
+   "cause": "view teardown reconciles dispatchers rather than routes",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.surface",
+    "id": "D27"
+   }
+  },
+  {
+   "id": "D121",
+   "claim": "A first drag move that cannot be mapped can still pan the camera",
+   "where": "packages/routing/src/interactions/dispatcher/invocationCtx.ts:69 (dragScreenDelta)",
+   "severity": "low",
+   "scenario": "A host supplies clientToLocal and it returns null while its input surface is temporarily unmeasurable. If this happens on the first move after a viewport pan starts, there is no saved screenDelta. The dispatcher passes the world drag to viewport.dragPan, which interprets the missing screen delta as input without client coordinates and reconstructs a nonzero delta. The camera moves even though the mapping contract says it should stay where it was.",
+   "fix": [
+    "packages/core/src/interactions/actions/defaults/viewportDragPan.ts"
+   ],
+   "size": "function",
+   "cause": "missing mapping and missing client coordinates share one signal",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D183"
+   }
+  },
+  {
+   "id": "D122",
+   "claim": "Disabling a mounted dispatcher leaves its document-wide pointer tracking active",
+   "where": "packages/routing/src/interactions/dispatcher/useGestureDispatcher.tsx:174 (useDispatcherIn)",
+   "severity": "low",
+   "scenario": "A demo renders a canvas with enabled=false, or toggles a mounted dispatcher off to opt out of input wiring. attachInput still calls takePresence for the canvas, and usePointerPresence creates or retains document pointer listeners, window key listeners, and a surface-change subscription. The disabled canvas continues recording document events and can do physical hit tests for captured pointers while unrelated surfaces are in use.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/attachInput.ts"
+   ],
+   "size": "function",
+   "cause": "presence attachment is independent of the enabled flag",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
     ]
    }
   }
@@ -2770,7 +4037,7 @@
  },
  "lines": 2067,
  "firstArea": "routing.interactions.dispatcher_3",
- "reviewAt": "9d24fe1ab05240d01dee46220d2631d4ee706862",
+ "reviewAt": "e1bc6d1b0fb6bdbf1626f49fa51300af09cb414b",
  "fixMoves": [
   {
    "run": 341,
@@ -2798,6 +4065,13 @@
    "after": 13,
    "from": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
    "to": "9d24fe1ab05240d01dee46220d2631d4ee706862",
+   "changed": true
+  },
+  {
+   "run": 2396,
+   "after": 18,
+   "from": "9d24fe1ab05240d01dee46220d2631d4ee706862",
+   "to": "111a11a849766ead2dc04bfac00fafa977da64ba",
    "changed": true
   }
  ],
@@ -2837,6 +4111,42 @@
    "from": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
    "to": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
    "changed": false
+  },
+  {
+   "id": "D69",
+   "run": null,
+   "verdict": "fixed",
+   "after": 18,
+   "from": "111a11a849766ead2dc04bfac00fafa977da64ba",
+   "to": "111a11a849766ead2dc04bfac00fafa977da64ba",
+   "changed": false
+  },
+  {
+   "id": "D73",
+   "run": null,
+   "verdict": "fixed",
+   "after": 18,
+   "from": "111a11a849766ead2dc04bfac00fafa977da64ba",
+   "to": "111a11a849766ead2dc04bfac00fafa977da64ba",
+   "changed": false
+  },
+  {
+   "id": "D90",
+   "run": null,
+   "verdict": "moved",
+   "after": 25,
+   "from": "e1bc6d1b0fb6bdbf1626f49fa51300af09cb414b",
+   "to": "e1bc6d1b0fb6bdbf1626f49fa51300af09cb414b",
+   "changed": false
+  },
+  {
+   "id": "D99",
+   "run": null,
+   "verdict": "moved",
+   "after": 25,
+   "from": "e1bc6d1b0fb6bdbf1626f49fa51300af09cb414b",
+   "to": "e1bc6d1b0fb6bdbf1626f49fa51300af09cb414b",
+   "changed": false
   }
  ],
  "drifts": [
@@ -2846,6 +4156,13 @@
    "to": "bcfe2b95e262272d267bc0a1c5a7f533f95c8e1f",
    "kept": 0.958,
    "gained": 3
+  },
+  {
+   "after": 18,
+   "from": "111a11a849766ead2dc04bfac00fafa977da64ba",
+   "to": "e1bc6d1b0fb6bdbf1626f49fa51300af09cb414b",
+   "kept": 0.923,
+   "gained": 2
   }
  ]
 }

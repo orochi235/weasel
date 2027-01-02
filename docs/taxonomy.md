@@ -573,7 +573,7 @@ alone first (`routeThroughKeymap`). Then:
 | One of its bindings | Runs; a tapped keymap closes, a held one stays open |
 | A key it does not bind | `'modal'` (default): swallowed, keymap stays open. `'cascade'`: closes it and routes as usual |
 | A click or other pointer gesture it does not bind | Routes as usual and closes a tapped keymap; a held one stays open |
-| A press it may yet take as a click | Kept from the drag a tool would start on it |
+| An eager press it may yet take as a click or hold | Kept from an outside binding that would start immediately |
 | A bare modifier, a Ctrl or Cmd chord, Tab, a wheel, a drag already in flight | Routes as usual and closes nothing |
 
 A keymap closes when its entry is uninstalled or the mode disallows it, and keys

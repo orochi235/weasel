@@ -15,7 +15,7 @@ export interface WorkspaceTintLayerOptions {
   pages?: () => readonly Rect[];
   /** Opacity for every mode's tint, in place of its `workspace.intensity`. */
   intensity?: number;
-  /** The tint shown in a mode with none of its own, and what announces a change to it. */
+  /** The tint shown when a mode declares no tint. An explicit transparent tint suppresses it. */
   fallback?: { visual: () => WorkspaceVisual | null; subscribe: (fn: () => void) => () => void };
   id?: string;
   label?: string;
@@ -87,7 +87,7 @@ export function createWorkspaceTintLayer(opts: WorkspaceTintLayerOptions): Rende
     },
     draw: (_data, view, dims) => {
       const own = registry.current().workspace;
-      const ws = own?.tint && own.tint !== 'transparent' ? own : opts.fallback?.visual() ?? undefined;
+      const ws = own?.tint !== undefined ? own : opts.fallback?.visual() ?? undefined;
       const tint = ws?.tint;
       if (!ws || !tint || tint === 'transparent') return [];
       const opacity = opts.intensity ?? ws.intensity ?? DEFAULT_INTENSITY;

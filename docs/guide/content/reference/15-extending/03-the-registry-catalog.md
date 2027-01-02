@@ -251,7 +251,7 @@ or children of one.
 `packages/paint-kinds/src/paintKinds.ts`; `packages/stroke/src/strokeMarkers.ts`;
 `packages/font/src/atlasState.ts`, `registerFont.ts`, and `outline/registering/outlineRegistry.ts`;
 `packages/text/src/layout/shaping/shaperRegistry.ts` and `bidiRegistry.ts`; `packages/export/src/exportFormats.ts`;
-`packages/diagram/src/outlines/table.ts`; `packages/quantity/src/catalog.ts` and `present.ts`;
+`packages/diagram/diagram/src/outlines/table.ts`; `packages/quantity/src/catalog.ts` and `present.ts`;
 `packages/modes/src/registry.ts`; `packages/clock/src/registry.ts`; `packages/labkit/src/canvas/cameraRegistry.ts`,
 `lab/panelHost.ts`, `annotations/records/labMarkStores.ts`, and `trial/TrialScope.tsx` (2026-12-13).
 

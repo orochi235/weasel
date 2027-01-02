@@ -11,7 +11,7 @@ import { fetchAtlasFace } from './fetchAtlasFace';
 import { _clearFallbackWarnings } from './fallback';
 import { variantKey } from './variantKey';
 import {
-  declared, failures, loads, registeredFamilies, registry, type Declared,
+  declared, failures, loads, registeredFamilies, registry, type Declared, type FontLoadResult,
 } from './atlasState';
 
 const followReplacement = new WeakMap<Promise<void>, (load: Promise<void>) => void>();
@@ -92,24 +92,26 @@ export function registerFont(
     notifyGlyphReady();
     return load;
   }
-  return declared.get(family)?.get(key)?.promise ?? declareVariant(family, key, metricsUrl, atlasUrl);
+  return declared.get(family)?.get(key)?.result.promise ?? declareVariant(family, key, metricsUrl, atlasUrl);
+}
+
+function newLoadResult(): FontLoadResult {
+  let resolve!: FontLoadResult['resolve'];
+  let reject!: FontLoadResult['reject'];
+  const promise = new Promise<void>((res, rej) => { resolve = res; reject = rej; });
+  return { promise, resolve, reject };
 }
 
 /** Hold a variant's URLs until text first asks for it. */
 function declareVariant(family: string, key: string, metricsUrl: string, atlasUrl: string): Promise<void> {
-  let settle!: (load: Promise<void>) => void;
-  const promise = new Promise<void>((resolve, reject) => {
-    settle = (load) => { load.then(resolve, reject); };
-  });
-  // Its failure reaches warmFonts and layout's warning either way, so a caller who let the promise go is not
-  // told again by an unhandled rejection, as an eager registration's caller is not.
-  promise.catch(() => {});
+  const result = newLoadResult();
+  result.promise.catch(() => {});
   const variants = declared.get(family) ?? new Map<string, Declared>();
-  declared.set(family, variants.set(key, { metricsUrl, atlasUrl, promise, settle }));
+  declared.set(family, variants.set(key, { metricsUrl, atlasUrl, result }));
   // A layout that already missed on this family caches that miss until the
   // generation moves; this is what makes it ask again, and so start the load.
   notifyGlyphReady();
-  return promise;
+  return result.promise;
 }
 
 /** Point a variant at new URLs: a lazy declaration takes them, and loads now unless `lazy`; anything else fetches
@@ -117,7 +119,7 @@ function declareVariant(family: string, key: string, metricsUrl: string, atlasUr
 function replaceVariant(family: string, key: string, metricsUrl: string, atlasUrl: string, lazy: boolean): Promise<void> {
   const declaration = declared.get(family)?.get(key);
   if (declaration) Object.assign(declaration, { metricsUrl, atlasUrl });
-  if (declaration && lazy) return declaration.promise;
+  if (declaration && lazy) return declaration.result.promise;
   return loadVariant(family, key, metricsUrl, atlasUrl, true);
 }
 
@@ -129,13 +131,15 @@ function loadVariant(
   const running = variants.get(key);
   if (running && !replace) return running;
 
-  let resolve!: (replacement?: Promise<void>) => void;
-  let reject!: (err: unknown) => void;
-  const load = new Promise<void>((res, rej) => {
-    resolve = res;
-    reject = rej;
-  });
-  load.catch(() => {});
+  const declarations = declared.get(family);
+  const pendingLazy = declarations?.get(key);
+  const { promise: load, resolve, reject } = pendingLazy?.result ?? newLoadResult();
+  if (pendingLazy && declarations) {
+    declarations.delete(key);
+    if (declarations.size === 0) declared.delete(family);
+  } else {
+    load.catch(() => {});
+  }
   followReplacement.set(load, resolve);
   loads.set(family, variants.set(key, load));
   if (running) followReplacement.get(running)!(load);
@@ -160,13 +164,6 @@ function loadVariant(
     notifyGlyphReady();
   };
 
-  const pendingLazy = declared.get(family)?.get(key);
-  if (pendingLazy) {
-    const variants = declared.get(family)!;
-    variants.delete(key);
-    if (variants.size === 0) declared.delete(family);
-    pendingLazy.settle(load);
-  }
   fetchVariant(family, key, metricsUrl, atlasUrl, isCurrent).then(() => done(), done).catch(() => {});
   return load;
 }

@@ -2,7 +2,7 @@ import { effectivePose, type RectPose, sceneToAdapter } from '@weasel-js/core';
 import { clamp, type View, viewScreenToWorld, viewWorldToScreen } from '@weasel-js/geom';
 import type { Op } from '@weasel-js/history';
 import { getOwn } from '@weasel-js/registry';
-import { canvasToClient, clientToCanvas, type LayoutBox, layoutBoxOf } from '@weasel-js/routing';
+import { clientToCanvasRect, type LayoutBox, layoutBoxOf } from '@weasel-js/routing';
 import { type RefObject, useCallback, useRef } from 'react';
 import {
   type LensSampler,
@@ -25,6 +25,14 @@ import {
 /** Each new lens's body sits this far further along than the last, so lenses added in a row do not stack. */
 const STAGGER = 24;
 
+function layerBoxOf(frame: HTMLElement): LayoutBox {
+  const box = layoutBoxOf(frame);
+  const style = frame.ownerDocument.defaultView?.getComputedStyle(frame);
+  box.left += (Number.parseFloat(style?.borderLeftWidth ?? '') || 0) * box.scale.x;
+  box.top += (Number.parseFloat(style?.borderTopWidth ?? '') || 0) * box.scale.y;
+  return box;
+}
+
 /** A client point in the scene's px: in `frame`'s px, then back through the camera the scene is drawn by. Null while a
  *  transform flattens `frame`. */
 function clientToScene(
@@ -32,7 +40,7 @@ function clientToScene(
   view: View | undefined,
   client: LoupePoint,
 ): LoupePoint | null {
-  const at = clientToCanvas(frame, client.x, client.y);
+  const at = clientToCanvasRect(layerBoxOf(frame), client.x, client.y);
   if (!at) return null;
   const p = { x: at[0], y: at[1] };
   return view ? viewScreenToWorld(view, p) : p;
@@ -45,8 +53,8 @@ export function sceneToClient(
   p: LoupePoint,
 ): LoupePoint {
   const at = view ? viewWorldToScreen(view, p) : p;
-  const [x, y] = canvasToClient(frame, at.x, at.y);
-  return { x, y };
+  const { left, top, scale } = layerBoxOf(frame);
+  return { x: left + at.x * scale.x, y: top + at.y * scale.y };
 }
 
 /** Where the lab body lies in the scene's px: the region a new lens is kept inside. */
@@ -124,7 +132,7 @@ export function useLensFocus() {
 /** What {@link createLensApi} reads as it acts: the lab body, the last pointer, the focused lens and the sources. */
 export interface LensApiRefs<C> {
   body: RefObject<HTMLElement | null>;
-  /** The element whose px the scene holds: the surface container the lens canvas covers, which is the lab body's
+  /** The element whose padding-box origin the scene uses: the surface container the lens canvas covers, which is the lab body's
    *  over layer under a lab's own surface and a host's container under an outer one. Default `body`. */
   frame?: RefObject<HTMLElement | null>;
   /** The camera the host's `<LensOverlay>` draws the scene through, the same one it is passed. Default none. */
@@ -268,6 +276,7 @@ export function createLensApiBinding<C>(scene: LensScene<C>, refsOf: () => LensA
       if (lensId !== null) holds.follow(lensId, client);
     },
     heldPose: holds.heldPose,
+    rememberFollow: holds.rememberFollow,
     unfollow: holds.release,
     sourceAvailable: (kind: LensSourceKind) =>
       sourceStatus(getOwn(refsOf().sources.current, kind), aimOf()),
@@ -275,8 +284,10 @@ export function createLensApiBinding<C>(scene: LensScene<C>, refsOf: () => LensA
       readoutStatus(readout, refsOf().readouts ?? false, refsOf().sources.current, aimOf()),
     // Read on each use: a host's menu ref is null while its menu is unmounted.
     get openCompareMenu() {
-      return refsOf().compare?.current
-        ? (lensId: string) => refsOf().compare?.current?.(lensId)
+      return !disposed && refsOf().compare?.current
+        ? (lensId: string) => {
+            if (!disposed) refsOf().compare?.current?.(lensId);
+          }
         : undefined;
     },
     latched: latch.latched,

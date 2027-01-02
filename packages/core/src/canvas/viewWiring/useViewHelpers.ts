@@ -6,6 +6,7 @@ import { gestureBoundsOf, useInFlightBounds } from '../frame/useInFlightBounds';
 import type { OngoingOverlay, NodeId, DebugSink } from '@weasel-js/routing';
 import { buildChromeState, type ChromeState } from 'core/selection/chromeState';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
+import type { RenderLayer } from 'core/layers/render';
 import type { Scale2, FramedRect as Bounds } from '@weasel-js/geom';
 import { drawnBoundsOf, type DrawnBoundsScene } from '../bounds/drawnBounds';
 
@@ -93,6 +94,11 @@ export interface CanvasViewHelpers<TPose> {
    * Unwired, it is the universal `() => true`.
    */
   getIsVisible(): (id: string) => boolean;
+  /** Whether the chrome in `slot` is painted here: false when a custom layer fills the slot and `stack`, by default
+   *  what this view paints, leaves that layer out. */
+  paintsChrome?: (slot: 'selectionOverlay' | 'pathEditingOverlay', stack?: readonly RenderLayer<unknown>[]) => boolean;
+  /** The scene layer ranks when this view changes their document order. */
+  getSceneLayerRanks?: () => ReadonlyMap<string, number> | null;
 }
 
 /**

@@ -9,9 +9,10 @@
  */
 import type { Node, Scene } from 'core/scene/types';
 import type { NodeId } from '@weasel-js/routing';
-import { transformPoint, boundsOfPaths, growRect, meanScale, linePath, pathContainsPoint, pathCrossings, PATH_M, PATH_L, PATH_Z, type Affine, type Path, type Rect } from '@weasel-js/geom';
+import { transformPoint, boundsOfPath, boundsOfPaths, growRect, meanScale, linePath, pathContainsPoint, pathCrossings, PATH_M, PATH_L, PATH_Z, type Affine, type Path, type Rect } from '@weasel-js/geom';
 import { pathIntersect } from '@weasel-js/geom/booleans';
 import { derivedPartsOf } from 'core/scene/derived/derivedParts';
+import { paintedFillPath } from '../nodeShapes/paintedFillPath';
 import { regionTakesParts, somePartFill } from '../nodeShapes/derivedPainter';
 import type { LassoHitMode } from 'core/adapters/types';
 import {
@@ -193,6 +194,7 @@ export function regionPickQuery(
   const meetsClipped = clippedRegionTest(r);
   // Null for a node that draws nothing, which has no box to test: `boundsOfPath` would put one at the origin.
   const extentOf = (node: PickCandidate<unknown>, pose: unknown, derived: Path | null | undefined, shapes: NodeShapes | undefined, includeOverflow: boolean) => {
+    if (derived === null) return null;
     const g = poseDescriptorForNode(descriptor, node);
     const box = derived ? derivedWorldBounds(derived, pose) : regionBoundsOf(node, pose, g);
     const overflow = includeOverflow
@@ -203,6 +205,8 @@ export function regionPickQuery(
   return {
     includeGroups: query.includeGroups === true,
     intersectClips: true,
+    wholeNode: mode !== 'intersect',
+    ofPaint: () => regionPickQuery(r, mode, AUTO_POSE_DESCRIPTOR, query),
     broad: { box: r.bounds, pxPerWorld: scale ?? 1 },
     ...sized,
     clipAdmits: (clip, node, pose, derived, shapes, inherited) => {
@@ -225,7 +229,11 @@ export function regionPickQuery(
       const shape = shapeRegion(node, pose, derived, inherited, shapes, scale, () =>
         poseOutline(isPolygonPathPose(pose) ? pose : framedBounds(pose, g), b));
       const byOutline = () => decided ?? regionTakes(r, mode, b, shape.outline, shape.filled);
-      if (mode !== 'intersect') return byOutline();
+      if (mode === 'centers') return byOutline();
+      if (mode === 'enclosed') {
+        if (derived == null) return byOutline();
+        return shape.enclosed((paint) => regionTakes(r, mode, boundsOfPath(paint), () => paint), byOutline);
+      }
       const ink = shape.ink();
       if (decided === false && (!ink || regionTakesByBounds(r, mode, growRect(b, inkReachInWorld(ink, pose, scale))) === false)) return false;
       return shape.meets((paint) => regionMeets(r, paint), byOutline);
@@ -257,16 +265,24 @@ export function shapeRegion(
     const value = ink();
     return value === null ? [] : shapeStrokeRegions(target, pose, value, options);
   };
+  const fill = () => ink()?.filled ? paintedFillPath(outline()) : null;
   return {
     ink, filled, outline, stroke,
+    enclosed(takes: (path: Path) => boolean, outlineHit: () => boolean): boolean {
+      const body = fill();
+      const bands = stroke().filter(hasArea);
+      if (!body && bands.length === 0) return outlineHit();
+      return (body === null || takes(body)) && bands.every(takes);
+    },
     meets(hit: (path: Path) => boolean, outlineHit: () => boolean): boolean {
       const value = ink();
       if (value === null) return outlineHit();
       const parts = derivedPartsOf(derived);
-      if (parts ? somePartFill(parts, target, pose, inherited, hit) : value.filled && hit(outline())) return true;
+      const body = parts ? null : fill();
+      if (parts ? somePartFill(parts, target, pose, inherited, hit) : body !== null && hit(body)) return true;
       const bands = stroke();
       if (bands.some(hit)) return true;
-      if (value.filled || value.stroke || bands.length > 0) return false;
+      if ((parts ? value.filled : body !== null) || value.stroke || bands.length > 0) return false;
       return outlineHit();
     },
   };

@@ -8,7 +8,7 @@ import type { AnyScene } from 'core/scene/anyScene';
 import type { ArrivingNode, CanDropIntoDep } from '../depTypes/layoutDeps';
 import { arrivalRefusal } from '../targets/admitsChild';
 import type { ContainerRefusal } from 'core/adapters/types';
-import { worldEditToStorage, type Path } from '@weasel-js/geom';
+import { worldEditToStorage } from '@weasel-js/geom';
 import { foundHiddenNamed } from 'core/scene/pathEffects/derive';
 import { effectivePose } from 'core/scene/posing/effectivePose';
 import { isRectPose } from 'core/geometry/autoPoseDescriptor';
@@ -48,10 +48,10 @@ export function standaloneCopyNode(scene: AnyScene, node: AnyNode, copied: Reado
 /** `plain` holding the path `node` derives and shows, stored as a path leaf stores one: in the box of a pose fit to
  *  it. `plain` as it is where `node` shows no path or has no box pose. */
 function withShownPath(scene: AnyScene, node: AnyNode, plain: AnyNode): AnyNode {
-  const path: Path | null = sceneDerivedPathOf(scene)(node);
+  const path = sceneDerivedPathOf(scene)(node);
   const frame = scenePoseFrame(scene);
   const world = frame.world(node.id);
-  if (path === null || !isRectPose(world)) return plain;
+  if (path == null || !isRectPose(world)) return plain;
   // The derived path is drawn where it is, whatever the node's own turn: it is stored under an unturned box.
   const stored = worldEditToStorage({ x: world.x, y: world.y, width: world.width, height: world.height }, path);
   const pose = frame.local(node.id, stored.pose);

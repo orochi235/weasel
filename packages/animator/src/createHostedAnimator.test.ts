@@ -64,6 +64,27 @@ describe('createHostedAnimator', () => {
     expect(animator.isActive()).toBe(false);
   });
 
+  it('ends disposal cleanup when every cancellation observer starts another tween', async () => {
+    const hosted = createHostedAnimator({ now: () => 0, requestFrame: () => {} });
+    const { animator } = hosted;
+    const tween = { from: 0, to: 1, ms: 100, onTick: () => {} };
+    let starts = 0;
+    let cancels = 0;
+    animator.watch((event) => {
+      if (event.type === 'start') starts++;
+      if (event.type === 'cancel') {
+        cancels++;
+        animator.tween(tween);
+      }
+    });
+    animator.tween(tween);
+    hosted.dispose();
+    await Promise.resolve();
+    expect(animator.isActive()).toBe(false);
+    expect(starts).toBe(2);
+    expect(cancels).toBe(2);
+  });
+
   it('clears what a replacement started by a cancel watcher during dispose paints', async () => {
     const hosted = createHostedAnimator({ now: () => 0, requestFrame: () => {} });
     const { animator } = hosted;
@@ -82,4 +103,23 @@ describe('createHostedAnimator', () => {
     expect(animator.colorOverrides.has('n')).toBe(false);
     expect(animator.trimOverrides.has('n')).toBe(false);
   });
+});
+
+it('cleans up foreign override motion and work started by a trim subscriber before disposal returns', () => {
+  const first = createHostedAnimator({ now: () => 0, requestFrame: () => {} });
+  const second = createHostedAnimator({ now: () => 0, requestFrame: () => {} });
+  const registry = first.animator.trimOverrides;
+  const target = registry.target('foreign', 'end');
+  second.animator.spring({ target, to: 0.5 });
+  registry.set('seed', { end: 0.5 });
+  const unsubscribe = registry.subscribe(() => {
+    if (registry.has('seed')) return;
+    registry.set('seed', { end: 0.75 });
+    first.animator.tween({ from: 0, to: 1, ms: 100, onTick: () => {} });
+  });
+  first.dispose();
+  expect(first.animator.isActive()).toBe(false);
+  expect(second.animator.isActive()).toBe(false);
+  expect(registry.has('seed')).toBe(false);
+  unsubscribe();
 });

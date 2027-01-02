@@ -3,6 +3,7 @@
 import type { Path, PolygonPath } from '../path';
 import type { Seg } from '../booleans/contourSegments';
 import { writePath } from '../booleans/cutRegions';
+import { originOf } from '../paths/pathOrigin';
 
 /** A run of segments, open or closed. */
 export interface SegmentRun {
@@ -20,6 +21,8 @@ export function writeSubpaths(runs: readonly SegmentRun[], like: Path): PolygonP
     if (!r.closed || r.segs.length < 2) return r;
     return r.segs[r.segs.length - 1].syntheticClose ? { segs: r.segs.slice(0, -1), closed: true } : r;
   });
-  const out = writePath(trimmed, like.kind === 'polygon' ? like.fillRule : 'nonzero');
+  const out = like.kind === 'polygon'
+    ? writePath(trimmed, like.fillRule, originOf(like))
+    : writePath(trimmed, 'nonzero');
   return like.kind === 'polygon' && like.openFill !== undefined ? { ...out, openFill: like.openFill } : out;
 }

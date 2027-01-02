@@ -135,7 +135,7 @@ extent. Both actions run it with the `view` dep as the camera.
   page, even when another caller started that glide. `pageShown` is `null` before the viewport can be measured
   or when no page shows. A page `options.fit` cannot fit, one with no extent, is never a step's target, so the
   actions stay disabled for it and the key falls through.
-- **What it writes** is `fitViewToPage(page, dims, camera.get(), options.fit)`, handed to `camera.show`. `animate`
+- **What it writes** is `fitViewToPage(page, dims, camera.target?.() ?? camera.get(), options.fit)`, handed to `camera.show`. `animate`
   `true` passes `{}` (the kit's timing), an object passes itself, and `false` passes `null`, a cut.
 
 | `PresentationCamera` member | Meaning |

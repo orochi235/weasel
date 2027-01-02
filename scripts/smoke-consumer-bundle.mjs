@@ -37,6 +37,7 @@ import { smokeInstalledConsumers } from './smoke-consumer-install.mjs';
 import { packInto } from './lib/pack-tree.mjs';
 import { exitUnlessOwnInstall } from './lib/own-install.mjs';
 import { cli } from './lib/help.mjs';
+import { packageDir, packageDirs } from './lib/package-dirs.mjs';
 
 const { values } = cli(import.meta.url, {
   summary:
@@ -52,10 +53,7 @@ exitUnlessOwnInstall(repoRoot);
  * here: a package missing from a hand-kept list is not packed, so an importer
  * of it fails to resolve and the audit reports a defect in the *importer*.
  */
-const PACKAGES = (await readdir(join(repoRoot, 'packages'), { withFileTypes: true }))
-  .filter((e) => e.isDirectory() && existsSync(join(repoRoot, 'packages', e.name, 'package.json')))
-  .map((e) => e.name)
-  .sort();
+const PACKAGES = packageDirs(repoRoot).map((p) => p.name);
 
 let workDir = null;
 /** Where the installed consumers go: not under `workDir`, whose node_modules would answer for what they never declared. */
@@ -194,7 +192,7 @@ console.log(
 {
   const problems = [];
   for (const name of PACKAGES) {
-    const pkgDir = join(repoRoot, 'packages', name);
+    const pkgDir = packageDir(name, repoRoot);
     let manifest;
     try {
       manifest = JSON.parse(await readFile(join(pkgDir, 'package.json'), 'utf8'));
@@ -218,7 +216,7 @@ console.log(
       for (const e of entries) {
         const child = join(dir, e.name);
         if (e.isDirectory()) await walkSrc(child);
-        else if (SOURCE.test(e.name) && isShipped(relative(repoRoot, child), `packages/${name}`, manifest)) {
+        else if (SOURCE.test(e.name) && isShipped(relative(repoRoot, child), relative(repoRoot, pkgDir), manifest)) {
           for (const spec of importSpecifiers(await readFile(child, 'utf8'), child)) {
             if (spec.startsWith('@weasel-js/')) runtime.add(packageOf(spec));
           }
@@ -337,6 +335,7 @@ await writeFile(
     `import * as roving from '@weasel-js/ui/roving-tab-index';\n` +
     `import * as scrollSpy from '@weasel-js/ui/scroll-spy';\n` +
     `import * as revealInBox from '@weasel-js/ui/reveal-in-box';\n` +
+    `import * as fieldLocale from '@weasel-js/ui/field-locale';\n` +
     `import * as labkit from '@weasel-js/labkit';\n` +
     `import * as labkitPrimitives from '@weasel-js/labkit/primitives';\n` +
     `import * as toastSub from '@weasel-js/ui/components/Toast';\n` +
@@ -356,7 +355,7 @@ await writeFile(
     `void directFont;\n` +
     `const mods = { weasel, geom, booleans, curves, tessellate, warp, warpPins, history, menu, select, svg, theme, ui, hud,\n` +
     `  guides, devtools, measure, prefsEditor, prefsEdit, rig, editor,\n` +
-    `  toolPalette, prefs, callout, icon, appearance, portalHost, paintGradientTrack, kitSettings, floating, roving, scrollSpy, revealInBox,\n` +
+    `  toolPalette, prefs, callout, icon, appearance, portalHost, paintGradientTrack, kitSettings, floating, roving, scrollSpy, revealInBox, fieldLocale,\n` +
     `  toastSub, selectionPanel, uiCanvas };\n` +
     `for (const [n, m] of Object.entries(mods)) {\n` +
     `  if (!m || typeof m !== 'object') throw new Error('empty namespace: ' + n);\n` +
@@ -404,7 +403,7 @@ await smokeIcons({ repoRoot, workDir, nodeModules, external: [...thirdPartyDeps,
 // consumer's own code, makes a missing one TS2305. A stylesheet or other asset has no names to check.
 const siblingImports = new Map();
 for (const pkg of PACKAGES) {
-  const dist = join(repoRoot, 'packages', pkg, 'dist');
+  const dist = join(packageDir(pkg, repoRoot), 'dist');
   if (!existsSync(dist)) continue;
   for (const f of await readdir(dist, { recursive: true })) {
     if (!f.endsWith('.js')) continue;

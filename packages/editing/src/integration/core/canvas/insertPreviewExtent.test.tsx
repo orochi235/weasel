@@ -8,7 +8,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { renderHook } from '@testing-library/react';
-import type { View } from '@weasel-js/geom';
+import { boundsOfPath, type View } from '@weasel-js/geom';
 import type { DrawCommand, PathDrawCommand } from '@weasel-js/renderer';
 import type { Dispatcher } from '@weasel-js/routing';
 import type { OngoingHandle, OngoingOverlay } from '@weasel-js/routing';
@@ -40,9 +40,8 @@ function makeDispatcher(handles: OngoingHandle[]): Dispatcher {
 
 const handleFor = (ov: InsertPreview): OngoingHandle => ({ overlay: () => ov });
 
-/** World-space vertices the painter actually strokes. VIEW is identity, so
- *  the screen coords the layer emits are world coords. */
-function paintedPoints(ov: InsertPreview): { x: number; y: number }[] {
+/** The outline the painter strokes, in world coordinates under the identity view. */
+function paintedPath(ov: InsertPreview) {
   const dispatcher = makeDispatcher([handleFor(ov)]);
   const { result } = renderHook(() => useDispatcherOverlayLayer({ dispatcher }));
   const source = createGestureSource(() => dispatcher);
@@ -51,31 +50,7 @@ function paintedPoints(ov: InsertPreview): { x: number; y: number }[] {
   );
   const paths = cmds.filter((c): c is PathDrawCommand => c.kind === 'path');
   // The last path is the anchor dot when present; the shape is the first.
-  const p = paths[0]?.path;
-  if (!p) return [];
-  if (p.kind === 'polygon') {
-    const out: { x: number; y: number }[] = [];
-    for (let i = 0; i + 1 < p.coords.length; i += 2) out.push({ x: p.coords[i], y: p.coords[i + 1] });
-    return out;
-  }
-  if (p.kind === 'rect') {
-    return [
-      { x: p.x, y: p.y },
-      { x: p.x + p.width, y: p.y + p.height },
-    ];
-  }
-  return [];
-}
-
-function containsAll(
-  b: { x: number; y: number; width: number; height: number },
-  pts: { x: number; y: number }[],
-): boolean {
-  const E = 1e-6;
-  return pts.every(
-    (p) =>
-      p.x >= b.x - E && p.x <= b.x + b.width + E && p.y >= b.y - E && p.y <= b.y + b.height + E,
-  );
+  return paths[0]?.path;
 }
 
 // --- The three verified repros ------------------------------------------
@@ -149,13 +124,12 @@ describe('insertPreviewExtent', () => {
     expectBox(insertPreviewExtent(HORIZONTAL_STAR).bounds, { x: left, y: 100 - tip, width: 250 - left, height: tip * 2 });
   });
 
-  it('resolves a pencil to the AABB of its sample trail', () => {
-    expect(insertPreviewExtent(LOOPING_PENCIL).bounds).toEqual({
-      x: 100,
-      y: 100,
-      width: 60,
-      height: 60,
+  it('measures the fitted pencil path beyond the sample envelope', () => {
+    const extent = insertPreviewExtent({
+      ...LOOPING_PENCIL,
+      extras: { samples: [{ x: 0, y: 0 }, { x: 1, y: 1 }, { x: 2, y: 1 }, { x: 3, y: 0 }] },
     });
+    expect(extent.bounds.height).toBeGreaterThan(1);
   });
 });
 
@@ -167,12 +141,12 @@ describe('reported gesture bounds match the painted preview', () => {
   ];
 
   for (const [name, ov] of cases) {
-    it(`contains every painted vertex — ${name}`, () => {
+    it(`bounds the painted path — ${name}`, () => {
       const reported = dispatcherInsertBounds(makeDispatcher([handleFor(ov)]));
       expect(reported).toHaveLength(1);
-      const pts = paintedPoints(ov);
-      expect(pts.length).toBeGreaterThan(1);
-      expect(containsAll(reported[0], pts)).toBe(true);
+      const path = paintedPath(ov);
+      expect(path).toBeDefined();
+      expectBox(reported[0]!, boundsOfPath(path!));
     });
 
     it(`equals the extent the insert commits — ${name}`, () => {

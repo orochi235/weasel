@@ -8,6 +8,7 @@ import type { ControlSizeProps } from '../ControlSize';
 import { useFieldSizeClass } from '../Field/fieldSize';
 import { useRacField } from '../Field/racField';
 import { shows } from '../Field/fieldSemantics';
+import { passHistoryKeys } from '../Field/passHistoryKeys';
 import f from '../Field/Field.module.css';
 import s from './TextArea.module.css';
 
@@ -37,7 +38,7 @@ export const TextArea = forwardRef(function TextArea(props: TextAreaProps, ref: 
   const sized = useFieldSizeClass(size, className);
   const field = useRacField({ id: textFieldProps.id, 'aria-label': textFieldProps['aria-label'], 'aria-labelledby': textFieldProps['aria-labelledby'], 'aria-describedby': hold.rac['aria-describedby'], invalid, required, labeled: shows(label) });
   return hold.wrap(
-    <TextField {...textFieldProps} {...hold.rac} {...field} className={fieldRootClass({ orientation, className: sized })}>
+    <TextField {...textFieldProps} onKeyDown={passHistoryKeys(textFieldProps.onKeyDown)} {...hold.rac} {...field} className={fieldRootClass({ orientation, className: sized })}>
       {shows(label) && <Label className={f.label}>{label}</Label>}
       <div className={`${f.frame} ${s.frame}`}>
         <RACTextArea ref={ref} {...hold.focus} placeholder={mixed ? MIXED_HINT : placeholder} rows={rows} />

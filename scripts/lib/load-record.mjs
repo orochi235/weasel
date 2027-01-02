@@ -9,6 +9,7 @@ import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { workspaceNameOf } from './package-dirs.mjs';
 
 const LINE = 'weasel: load-failure ';
 const TODO = 'docs/TODO.md';
@@ -69,10 +70,7 @@ export const repeatOffenders = (entries, { runs = 3 } = {}) => {
 /** A test name as a TODO entry holds it, on one line. */
 const named = (test) => `\`${test.replace(/\s*[\r\n]+\s*/g, ' ')}\``;
 
-const packageOf = (file) => {
-  const [first, second] = file.split('/');
-  return first === 'packages' || first === 'apps' ? second : first;
-};
+const packageOf = (file) => workspaceNameOf(file) ?? file.split('/')[0];
 
 export const todoEntry = ({ test, file, runs, commits }) =>
   `- **(P1) [agent]** Load failure: ${named(test)} failed in ${runs} runs and passed alone each time (${commits.map((c) => c.slice(0, 9)).join(', ')}). ` +

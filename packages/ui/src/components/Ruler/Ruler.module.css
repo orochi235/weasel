@@ -64,6 +64,7 @@
 
 .tick[data-look='line'] {
   top: 0;
+  width: max-content;
   border-left: 1px solid var(--wzl-border);
 }
 
@@ -76,14 +77,14 @@
 
 /* A line-look label sits in flow after its line, so an end mark draws its line after the label and moves back by its
    own width: the label hangs inward, and the mark keeps the label's height. */
-.mark[data-look='line'][data-side='end'] {
+.tick[data-look='line'][data-side='end']:not(.cursor) {
   margin-left: 0;
   border-left: 0;
   border-right: 1px solid var(--wzl-border);
   translate: -100% 0;
 }
 
-.mark[data-look='line'][data-side='end'] > .label {
+.tick[data-look='line'][data-side='end']:not(.cursor) > .label {
   padding-inline: 0 1px;
 }
 

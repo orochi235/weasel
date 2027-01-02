@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
+import { packageDir, packagePathsAt } from './package-dirs.mjs';
 
 /**
  * Bundle modules of core as they stand at git `ref` into `outfile`, with the packages `beside` names from `ref` too and
@@ -14,12 +15,13 @@ export async function bundleCore({ root, ref, name, entry, outfile, beside = [] 
   rmSync(source, { recursive: true, force: true });
   mkdirSync(source, { recursive: true });
   const atRef = ['core', ...beside];
+  const paths = packagePathsAt(ref, root);
   const packages = {
     name: 'packages-from-source',
     setup(b) {
       b.onResolve({ filter: /^@weasel-js\// }, ({ path }) => {
         const [, pkg, ...sub] = path.split('/');
-        const src = join(atRef.includes(pkg) ? source : root, 'packages', pkg, 'src');
+        const src = atRef.includes(pkg) ? join(source, paths.get(pkg), 'src') : join(packageDir(pkg, root), 'src');
         const at = join(src, ...sub);
         const found = [join(at, 'index.ts'), join(at, 'index.tsx'), `${at}.ts`, `${at}.tsx`].find(existsSync);
         return found ? { path: found } : undefined;
@@ -27,7 +29,7 @@ export async function bundleCore({ root, ref, name, entry, outfile, beside = [] 
     },
   };
   try {
-    const archive = execFileSync('git', ['archive', ref, ...atRef.map((pkg) => `packages/${pkg}/src`)], { cwd: root, maxBuffer: 1 << 30 });
+    const archive = execFileSync('git', ['archive', ref, ...atRef.map((pkg) => `${paths.get(pkg)}/src`)], { cwd: root, maxBuffer: 1 << 30 });
     execFileSync('tar', ['-x', '-C', source], { input: archive });
     await build({
       stdin: { contents: entry(join(source, 'packages/core/src/core')), resolveDir: root, loader: 'ts' },

@@ -211,3 +211,11 @@ const intersected: Action & { id: string; label: string } = defineAction({
   enabled: (_deps, _at, _carried, params) => { const read: Equal<typeof params, Readonly<Partial<Stamp>> | undefined> = true; void read; void params; return true; },
 });
 void annotated; void stampFactory; void intersected;
+
+function useParameterlessControl(): void {
+  const parameterless = useOngoingAction('typetest.unnamed');
+  parameterless.input();
+  // @ts-expect-error the action declares no params
+  parameterless.input({});
+}
+void useParameterlessControl;

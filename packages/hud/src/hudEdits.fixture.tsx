@@ -8,6 +8,7 @@ import { expect, it, describe, beforeEach } from 'vitest';
 import { act, fireEvent, render } from '@testing-library/react';
 import React from 'react';
 import { SceneCanvas, useScene, type SceneCanvasApi } from '@weasel-js/core';
+import { canvasToClient } from '@weasel-js/routing';
 import { useHud, useHudContribution } from './react';
 import { stubHudFonts } from './hudCanvas.fixture';
 import type { Hud } from './hud';
@@ -59,7 +60,8 @@ export const settled = () => act(() => new Promise<void>((r) => { setTimeout(r, 
 export function mouseOn(canvas: HTMLCanvasElement, pointerId = 1) {
   const send = (type: string, at: Point, buttons: number, target: EventTarget = canvas) => {
     const ev = new Event(type, { bubbles: true, cancelable: true });
-    Object.assign(ev, { pointerId, pointerType: 'mouse', button: 0, buttons, clientX: at.x, clientY: at.y });
+    const [clientX, clientY] = canvasToClient(canvas, at.x, at.y);
+    Object.assign(ev, { pointerId, pointerType: 'mouse', button: 0, buttons, clientX, clientY });
     act(() => { target.dispatchEvent(ev); });
   };
   const on = (): EventTarget => (canvas.isConnected ? canvas : document.body);

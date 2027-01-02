@@ -90,9 +90,11 @@ export function createArrangeOp(
         const replaced = live?.pose;
         const { held, prior } = priorFor(adapter, p.id, p.from, p.to, (node) => node.pose, sameValue);
         if (!held) changed = true;
-        setPose.call(a, p.id, p.to);
-        const restore = live ? replaced : prior;
-        onRollback(() => setPose.call(a, p.id, restore));
+        if (!live || !held) {
+          setPose.call(a, p.id, p.to);
+          const restore = live ? replaced : prior;
+          onRollback(() => setPose.call(a, p.id, restore));
+        }
         return prior === p.from ? p : { ...p, from: prior };
       }));
       self.placed = placed;

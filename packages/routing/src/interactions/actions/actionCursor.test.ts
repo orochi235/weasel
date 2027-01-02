@@ -25,6 +25,12 @@ describe('actionCursor', () => {
     expect(actionCursor(undefined)).toBeUndefined();
   });
 
+  it('calls cursor methods on their descriptor, including after tuning', () => {
+    const action: Action = { ...ring(), cursor() { return this.id === 'brush' ? 'move' : undefined; } };
+    expect(actionCursor(action)).toBe('move');
+    expect(actionCursor(tuneAction(action, [{ params: { size: 7 } }]))).toBe('move');
+  });
+
   it("hands the cursor a tuning's params beneath the call's", () => {
     let size = 24;
     const tuned = tuneAction(ring(), [{ params: () => ({ size }) }]);

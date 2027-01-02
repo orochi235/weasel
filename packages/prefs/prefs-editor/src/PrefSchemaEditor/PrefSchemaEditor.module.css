@@ -1,0 +1,275 @@
+.options { display: grid; gap: var(--wzl-space-2); }
+.pairRow { display: grid; grid-template-columns: 1fr auto; gap: var(--wzl-space-2); align-items: center; }
+.unitRow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--wzl-space-2); align-items: center; }
+.acceptRow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: var(--wzl-space-2); align-items: center; }
+.optionHeads { color: var(--wzl-fg-muted); font-size: var(--wzl-font-size-xs); }
+/* Holds the remove button's column open, so the heads sit over the fields. */
+.optionHeadSpacer { inline-size: var(--wzl-icon-button-size); }
+/* The stored value is code and the label is prose; the faces say which is which on every row. */
+/* A field holding what the code will spell: a key, an option's stored value, a tag, a glyph's name. */
+.symbol input { font-family: var(--wzl-font-mono); }
+/* Derived from the keys above it, so it is text to read and copy, not a field. */
+.pathText { overflow-wrap: anywhere; font-size: var(--wzl-font-size-sm); color: var(--wzl-fg-muted); user-select: text; -webkit-user-select: text; }
+.number { composes: numeric from '@weasel-js/theme/numeric.module.css'; }
+.number input { text-align: right; }
+/* A whole surface a host may mount anywhere, so it brings its face rather than inheriting the page's. */
+.editor {
+  color: var(--wzl-fg);
+  display: grid;
+  grid-template-columns: var(--structure-w) auto var(--attributes-w) auto minmax(var(--rest-min), 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  gap: var(--wzl-space-3) var(--wzl-space-2);
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  height: 100%;
+}
+/* Across the top of every pane: what acts on the schema as a whole. */
+.bar {
+  grid-column: 1 / -1;
+  display: grid;
+  /* Equal sides, so the tools sit at the bar's middle whatever either side holds. */
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--wzl-space-2);
+  padding-block-end: var(--wzl-space-2);
+  border-block-end: 1px solid var(--wzl-border);
+}
+.barLead,
+.barTools,
+.barEnd { display: flex; flex-wrap: wrap; align-items: center; gap: var(--wzl-space-2); }
+.barEnd { justify-content: flex-end; }
+.treeFilter { margin-block-end: var(--wzl-space-2); }
+.middle { display: grid; align-content: start; min-height: 0; overflow: auto; }
+.pane { min-height: 0; overflow: auto; }
+/* The structure runs the editor's whole height under the bar, and everything else sits in what is left beside it. */
+.structurePane { grid-column: 1; grid-row: 2 / -1; display: flex; flex-direction: column; overflow: hidden; }
+/* One edge for the structure's text: a pane's title, the filter's text, and a top-level leaf's name start where a
+   group's name does, past the 16px glyph that folds it and the gap after. A leaf's label takes one more step. */
+.structurePane { --structure-text-inset: calc(16px + var(--wzl-space-3)); --wzl-tree-root-leaf-indent: calc(var(--structure-text-inset) - var(--wzl-space-1)); }
+.structurePane .paneTitle { padding-inline-start: var(--structure-text-inset); }
+/* Less the inset the tree gives what it draws when it has no rows. */
+.structurePane .storedEmpty { padding-inline-start: calc(var(--structure-text-inset) - var(--wzl-space-4)); }
+/* Less the field's own 1px border. */
+.structurePane .treeFilter { --wzl-field-pad-x: calc(var(--structure-text-inset) - 1px); }
+.structureHandle { grid-column: 2; grid-row: 2 / -1; }
+.listed {
+  grid-template-columns: var(--structure-w) auto var(--attributes-w) auto
+    minmax(var(--rest-min), 1fr) auto var(--aside-w);
+}
+/* What stands in the panes' place while there is no asset to show in them. */
+.noAsset { grid-column: 1 / 6; grid-row: 2 / -1; }
+/* The sidebar mirrors the structure: the editor's whole height under the bar, at its other edge. */
+.aside { grid-column: 7; grid-row: 2 / -1; }
+.asideHandle { grid-column: 6; grid-row: 2 / -1; }
+/* The tree reads at the size of the fields in the pane beside it. */
+.treeArea, .storedArea, .shelfPane { min-height: 0; --wzl-tree-font-size: var(--wzl-font-size); --wzl-tree-leading-size: 16px; }
+.treeArea, .listBody { overflow: auto; }
+/* A titled list: the header keeps its place and the rows scroll under it, as the structure's do. */
+.listPane { display: flex; flex-direction: column; overflow: hidden; }
+.listBody { flex: 1; min-height: 0; }
+.treeArea { flex: 1; }
+/* A setting starts its name where its group's name starts, past the group's glyph. */
+.treeArea, .settingsTree { --wzl-tree-leaf-indent: var(--wzl-space-2); }
+/* A group's glyph folds it, and says it is open. */
+:is(.treeArea, .storedArea, .shelfPane) [data-tree-twisty][data-open] { color: var(--wzl-secondary-fg); }
+/* Padded all the time, so the outline a drop draws inside its edge has room and nothing moves when it appears. */
+.storedArea { flex: 0 0 var(--stored-h); box-sizing: border-box; padding-block: var(--wzl-space-2); }
+.storedArea[data-drop] { outline: 2px solid var(--wzl-accent); outline-offset: -2px; }
+.storedEmpty { margin: 0; color: var(--wzl-fg-muted); font-size: var(--wzl-font-size-sm); }
+.previewPane { display: flex; flex-direction: column; overflow: hidden; }
+/* What the asset draws, centered in the workspace around it. `safe` keeps an overflowing preview's start in view. */
+.previewStage {
+  background: var(--wzl-workspace);
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: safe center;
+  padding: 24px;
+  overflow: auto;
+}
+/* Through a drop: where centering last put it (`useHeldPlace`), measured inside the stage's padding, which stays so
+   the room for it does. A bar's own zoom would magnify its margins. */
+.previewStage[data-held] { justify-content: flex-start; }
+.previewStage[data-held] > :first-child {
+  margin-inline-start: calc(var(--held-inline) / var(--preview-zoom, 1));
+  margin-block-start: calc(var(--held-block) / var(--preview-zoom, 1));
+}
+/* The dialog at a width the reader drags, to see the form at the sizes an app might give it. */
+.previewDialog { flex: 0 1 var(--preview-w); min-width: 0; min-height: 0; }
+/* At its own height, not an inline dialog's cap of the stage's: the rail body holds a settled height the cap would
+   cut through, and the stage scrolls. */
+.previewStage > .previewDialog { max-height: none; }
+/* A host's own drawing of the asset, at whatever size it takes. */
+.previewHosted { flex: 1; min-height: 0; overflow: auto; padding: var(--wzl-space-3); }
+/* A node's properties as a sidebar would hold them, raised off the workspace as the dialog is. */
+.previewPanel {
+  flex: none;
+  box-sizing: border-box;
+  inline-size: min(360px, 100%);
+  max-block-size: 100%;
+  overflow: auto;
+  padding-inline: var(--wzl-space-4);
+  border-radius: var(--wzl-radius-md);
+  box-shadow: var(--wzl-bevel-raised, 0 8px 24px var(--wzl-shadow));
+}
+/* A bar is as wide or as tall as what it holds, magnified as the reader sets it. */
+.previewBar { flex: none; zoom: var(--preview-zoom, 1); }
+.zoom { display: flex; align-items: center; gap: var(--wzl-space-2); inline-size: 160px; }
+/* Sized for its widest figure, 200%, whose % is wider than a digit, so the range beside it holds still. */
+.zoomReadout {
+  composes: numeric from '@weasel-js/theme/numeric.module.css';
+  flex: none;
+  min-inline-size: 5ch;
+  text-align: end;
+  font-size: var(--wzl-font-size-sm);
+}
+.paneHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wzl-space-2);
+  padding-block: var(--wzl-space-1);
+  margin-block-end: var(--wzl-space-2);
+  border-block-end: 1px solid var(--wzl-border);
+}
+.paneTitle {
+  margin: 0;
+  font-size: var(--wzl-font-size-sm);
+  font-weight: var(--wzl-font-weight-bold);
+  letter-spacing: var(--wzl-params-label-tracking, var(--wzl-tracking-wider));
+  text-transform: var(--wzl-params-label-case, uppercase);
+}
+.paneTools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--wzl-space-2); }
+.treeKey { font-size: var(--wzl-font-size-sm); font-weight: var(--wzl-font-weight-light); color: var(--wzl-fg-muted); }
+/* A leaf's row: no glyph before its label, which is set in the plain weight under a group's bolder one. */
+.treeLeaf { font-weight: var(--wzl-font-weight-normal); }
+/* A setting the layout shown already points at. */
+.pointed { color: var(--wzl-fg-muted); }
+.addForm { display: grid; gap: var(--wzl-space-3); min-width: min(360px, 80vw); }
+.addActions { display: flex; justify-content: flex-end; gap: var(--wzl-space-2); }
+.notice:not(:empty) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wzl-space-2);
+  padding: var(--wzl-space-1) var(--wzl-space-2);
+  border-inline-start: 3px solid var(--wzl-warning);
+  border-radius: var(--wzl-radius-sm);
+  font-size: var(--wzl-font-size-sm);
+  /* Its own, not a gap of the column's: the row stays mounted while empty, and a gap would hold the pane off the top. */
+  margin-block-end: var(--wzl-space-2);
+}
+/* Under the attributes and the preview: the lists dragged from into the tree, and beside them the export. */
+.shelfHandle { grid-column: 3 / 6; grid-row: 3; }
+.shelf {
+  grid-column: 3 / 6;
+  grid-row: 4;
+  block-size: var(--shelf-h);
+  display: flex;
+  gap: var(--wzl-space-3);
+  min-height: 0;
+}
+/* The structure pane draws its lists into the slot, and they sit in the shelf's row as the export does. */
+.shelfSlot { display: contents; }
+/* Each list stands at the width its handle was dragged to and gives way in a narrow shelf; the export takes the rest. */
+.shelfPane { flex: 0 1 var(--shelf-pane-w); min-width: 96px; }
+.export { flex: 1 1 0; display: flex; flex-direction: column; min-width: 200px; min-height: 0; }
+.export .exportBody { flex: 1; min-height: 0; }
+.exportHead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--wzl-space-2);
+  margin-block-end: var(--wzl-space-2);
+  border-block-end: 1px solid var(--wzl-border);
+}
+.exportHead .paneTools { align-self: center; }
+/* The head draws the rule under the tabs, so it runs under the tools too. */
+.export .exportTabs { border-bottom: none; }
+.export .exportTab { padding: var(--wzl-space-1) var(--wzl-space-3); }
+/* Each pane fills what the head leaves of the shelf, so its text scrolls inside all of it. */
+.export .exportPane { flex: 1; display: flex; flex-direction: column; min-height: 0; padding: 0; }
+.export .exportPane[inert] { display: none; }
+.code {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  font-size: var(--wzl-font-size-xs);
+}
+.changeList { overflow: auto; font-family: var(--wzl-font-mono); white-space: pre; }
+.changed { color: var(--wzl-accent-fg); }
+/* Tool buttons dragged into the tree or the preview to add a node there. */
+.palette {
+  display: flex;
+  gap: var(--wzl-space-2);
+  inline-size: fit-content;
+  padding: var(--wzl-space-1) var(--wzl-space-2);
+  border: 1px solid var(--wzl-border);
+  border-radius: var(--wzl-radius-sm);
+  background: var(--wzl-surface);
+  user-select: none;
+}
+.paletteRule { align-self: stretch; border-inline-start: 1px solid var(--wzl-border); }
+.paletteTool { display: flex; touch-action: none; }
+.palette .paletteTool > button { cursor: grab; }
+/* A dragged node drawn as the form would draw it. The form brings its own padding; a page is a rail entry. */
+.ghostNode { padding: var(--wzl-space-2) var(--wzl-space-3); }
+.ghostPage {
+  padding: var(--wzl-space-2) var(--wzl-space-3);
+  border-radius: var(--wzl-radius-sm);
+  background: var(--wzl-accent);
+  color: var(--wzl-fg-on-accent);
+  --wzl-fg-muted: var(--wzl-fg-muted-on-accent);
+  --wzl-fg-subtle: var(--wzl-fg-subtle-on-accent);
+  font-size: var(--wzl-font-size-sm);
+}
+/* How many leaves a branch holds, before its kind. A count badge stands alone, so its digits keep their own widths. */
+.treeCount { margin-inline-end: var(--wzl-space-1); }
+/* One step under the row's size, set above. Two classes, to outrank the size Badge sets on itself. */
+:is(.treeArea, .storedArea, .shelfPane) .treeCount { font-size: var(--wzl-font-size-sm); font-weight: var(--wzl-font-weight-bold); }
+.draftNote { composes: numeric from '@weasel-js/theme/numeric.module.css'; color: var(--wzl-fg-muted); font-size: var(--wzl-font-size-xs); }
+
+/* How many nodes a drag carries, on the corner of the one it draws. */
+.ghostCount {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+}
+
+.autoValue {
+  display: flex;
+  align-items: center;
+  gap: var(--wzl-space-2);
+  min-inline-size: 0;
+}
+
+.autoValueControl {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* A renderer may draw a control that ignores being disabled, and it takes no press either. */
+.lockedForm { pointer-events: none; }
+/* A node's name and description beside its glyph, which stands as tall as the two rows. */
+.identity { position: relative; --identity-icon: 48px; }
+.identity :is([data-pref-path='name'], [data-pref-path='description']) > * { margin-inline-end: calc(var(--identity-icon) + var(--wzl-space-3)); }
+.identityIcon {
+  position: absolute; inset-block-start: 0; inset-inline-end: var(--identity-end, 0);
+  display: grid; place-items: center; inline-size: var(--identity-icon); block-size: var(--identity-tall, var(--identity-icon));
+  color: var(--wzl-fg);
+}
+.identityIcon > svg { inline-size: calc(var(--identity-icon) * 2 / 3); block-size: calc(var(--identity-icon) * 2 / 3); }
+
+.autoValueControl:disabled {
+  opacity: 0.5;
+  filter: var(--wzl-disabled-filter);
+  pointer-events: none;
+}

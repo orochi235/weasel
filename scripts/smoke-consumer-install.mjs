@@ -22,6 +22,7 @@ import { cli } from './lib/help.mjs';
 import { packTarballs } from './lib/pack-tree.mjs';
 import { REACT_FREE_ENTRIES } from './react-free-entries.mjs';
 import { closure, diagnostics, exportSubpaths, importTarget } from './smoke-consumer-types.mjs';
+import { packageDir } from './lib/package-dirs.mjs';
 
 /**
  * Each consumer: its directory, the commands that build and run it once installed, and which entries of
@@ -147,7 +148,7 @@ export async function smokeInstalledConsumers({ repoRoot, workDir, tarballDir, f
     const reached = await weaselClosure(repoRoot, manifest);
     const manifests = new Map();
     for (const d of reached) {
-      const m = JSON.parse(await readFile(join(repoRoot, 'packages', d, 'package.json'), 'utf8'));
+      const m = JSON.parse(await readFile(join(packageDir(d, repoRoot), 'package.json'), 'utf8'));
       if (!existsSync(join(tarballDir, tarballName(m)))) fail(`${tag}: no tarball for ${m.name} in ${tarballDir}`);
       manifests.set(m.name, m);
     }

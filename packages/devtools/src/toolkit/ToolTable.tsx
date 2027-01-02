@@ -1,6 +1,6 @@
 /** A canvas's mounted tools: each one's id, the hook that made it, the slot it sits in and the keys that switch to it. */
-import type { Tool } from '@weasel-js/core';
-import type { ToolShortcuts, ActionShortcut, ToolDef } from '@weasel-js/routing';
+import type { Tool, ToolDef } from '@weasel-js/core';
+import type { ToolShortcuts, ActionShortcut } from '@weasel-js/routing';
 import { DataGrid, type DataGridColumn } from '@weasel-js/ui/components/DataGrid';
 import { KeySequence } from '@weasel-js/ui/components/Keycaps';
 import { keyLegendsFromShortcut } from '@weasel-js/gestures';

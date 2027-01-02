@@ -837,7 +837,7 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   synchronously right before `toDataURL`), and have `@weasel-js/loupe`'s `CanvasSource` redraw path register it.
   Closes when exporting an annotated capture of `LensOverlay.stories.tsx`'s on-demand WebGL story shows its drawn
   frame.
-- **(P3) [agent] prefs `afterTaken` (`packages/prefs/src/edit/sent.ts`) maps a submitted code origin to the first
+- **(P3) [agent] prefs `afterTaken` (`packages/prefs/prefs/src/edit/sent.ts`) maps a submitted code origin to the first
   source slot it finds, so when a copy and its original share one origin at submission and the host gives them
   separate slots, reopening the moved original restores the copy's callback.** Give each submitted node its own
   identity in the packed draft, beside the origin it points into, and pair `originsTaken` per node rather than per
@@ -982,13 +982,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   one. Closes when U+221A in a Hebrew run draws flipped on the atlas and outline tiers, shaped and unshaped, and in
   `textToPath`, and text with a substitute code point is unchanged.
 
-- **(P2) [agent] Hit a container by what it paints over its children, tested by its commands and boxed in the pick index
-  (scour core.canvas.viewHooks D61, D62).** Ruled 2026-12-25 (what is drawn is what is hit): `pickWalk` asks about
-  over-children paint only for a container already hit (D61), and `overPathOf` tests it as one union box (D62). Test
-  each over-children command by its own geometry, let that paint make the container a hit by itself, and bound it in the
-  pick index so the broad phase keeps the container. Closes when a press on a label outside its group's box picks the
-  group and a press between two corner badges ranks the child on top.
-
 - **(P2) [agent] Rasterize mesh paints on the GPU at device resolution (scour renderer.paints D67, D68, D70).** Ruled
   2026-12-25: stop baking a mesh into a bitmap of at most `MESH_BAKE_MAX` texels with one color per texel; rasterize the
   subdivided patches on the GPU at the device resolution of the visible region, composited in patch order, on both
@@ -1108,15 +1101,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   buffer. Closes when a geometry with `maxVertexBuffers` buffers, all read, and one missing input draws on a device with
   default limits.
 
-- **(P2) [agent] [scour] A canvas whose CSS size × dpr passes the device's render-target limit draws nothing on WebGPU
-  (scour renderer.gpu.webgpu.resources D32).** Draw the whole picture at a reduced density: one effective dpr, the
-  least of dpr and the limit over each side, set in `WeaselRenderer`'s constructor and `resize`, and read by
-  `sizeCanvas`, `deviceRectFor`, id frames, and flattening. Core's `canvasRenderer.ts` compares the canvas with the
-  size the renderer chose, or it resizes on every paint; check the callers that turn CSS points into device pixels,
-  and WebGL, which can give a smaller drawing buffer than asked. A shared canvas its host sized too large throws a
-  `RangeError`. Closes when a canvas past a lowered fake limit draws its whole scene, picks the right node, and reads
-  back on both backends, and repainting it at an unchanged size does not resize it.
-
 - **(P3) [agent] CSS transform animations resolve percentages at import and do not reach `<use>` copies (scour
   svg.cssAnimation D93, D95).** `transformMoved` turns percentages into user units once, against the source element's
   unanimated box, and `underTransform` records nothing under a `<use>`. Keep a transform track's percentage parts, and
@@ -1130,13 +1114,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   descendant's tracks in a nested timeline that starts at every such time; an element's own animated display does not
   restart its own. Closes when a child under a parent shown at 1 s, and one under a parent that blinks forever, both
   match Chromium.
-
-- **(P2) [agent] Radial and conic gradients cannot hold an ellipse (scour svg.geometry D23, D24, D27).** A radial
-  gradient is a center and one `radius`, so a map that makes its circle an ellipse flattens it. Give both the linear
-  `transform` a pattern paint has, and carry it through `placedPaintThrough`, `paintToLocalUnits` and its inverse,
-  `lerpPaint`, the gradient UVs on both backends, PDF, and SVG `gradientTransform` both ways, which import now warns
-  is not modeled. Closes when a radial gradient under a skew draws the same ellipse on the canvas and in SVG and PDF,
-  on a path, on text, and after a group transform is baked.
 
 - **(P2) [agent] A marker holds several parts, each with its own fill and full outline style (scour svg.references
   D47, D53, D69).** `MarkerDrawing` and `MarkerEntry` hold one path, fill, and outline, so an imported marker's parts
@@ -1187,6 +1164,10 @@ Defects a triage pass found too big for one fix run, each with the scour defects
 
 ## Load failures
 
-- **(P1) [agent]** Load failure: `packages/forge/src/shell/cssVars/CssVarsPanel.test.tsx > CssVarsPanel > keeps saved edits in a trial whose theme changed mid-save, with trial A focused as it lands` failed in 3 runs and passed alone each time (5a7bd97de, a2617db6c, 3dda31687). Its test ran 1.47 s before the panel and test were made to draw less on 2026-12-30, and 0.94 s after, on one node with four copies at once; not yet seen on a loaded one. Owner: forge. Close when it passes in five full runs in a row on a loaded node.
+- **(P1) [agent]** Load failure: `apps/site/demos/__tests__/StrokeWidthLabDemo.test.tsx > StrokeWidthLabDemo > drags a stroke's edge with the Girth tool, both sides or with Alt one, as one undo entry each` failed in 3 runs and passed alone each time (c6f51efa4, c970a1381, 3dd099ee7). Owner: site. Close when it passes in five full runs in a row on a loaded node.
 
-- **(P1) [agent]** Load failure: `packages/forge/src/shell/cssVars/CssVarsPanel.test.tsx` failed in 3 runs and passed alone each time (0a9e3f0fd, 711b9aca1, e16431592). Its tests took 32.6 s in all before the panel and test were made to draw less on 2026-12-30, and 25.1 s after; those with two trials, which time out, went from 1.31–1.83 s to 0.69–1.11 s, on one node with four copies at once. Owner: forge. Close when it passes in five full runs in a row on a loaded node.
+- **(P1) [agent]** Load failure: `packages/animator/src/loop.passes.test.ts > a loop whose passes skip themselves at once > runs a long run of them without nesting a call per pass`, and its file, `packages/animator/src/loop.passes.test.ts`, fail in most full runs since blits 3.3.0 landed (batch 2026-12-31j) and pass alone. The cause is a quadratic cost, not load: an animation that ends calls blits' `mix.drop`, and 3.3.0's `dropFromPlayed` asks every motion in the mix about the dropped subject, so N animations ending in one frame took 221, 469, 1,361, and 5,237 ms for N = 625, 1,250, 2,500, and 5,000 (2027-01-01, one fleet node). The fix is blits' (branch `drop-index` in `~/src/blits`), and reaches weasel with the blits release that carries it. Owner: animator. Close when weasel is on that release and the test passes in five full runs in a row on a loaded node.
+
+- **(P1) [agent]** Load failure: `apps/site/demos/__tests__/ResampleLabDemo.test.tsx > ResampleLabDemo > runs Resample from its button, then reruns it in place from the last-operation panel` failed in 3 runs and passed alone each time (e16431592, c970a1381, 7664f3529). Owner: site. Close when it passes in five full runs in a row on a loaded node.
+
+- **(P1) [agent]** Load failure: `packages/icons-plugin/src/plugin.build.test.ts` failed in 3 runs and passed alone each time (6c3fa4e38, e52fe7b8f, 1dbc4211c). Owner: icons-plugin. Close when it passes in five full runs in a row on a loaded node.

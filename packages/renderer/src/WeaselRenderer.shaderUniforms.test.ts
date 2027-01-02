@@ -65,7 +65,7 @@ beforeEach(() => {
     { name: 'u_mask', type: 36296, size: 1 },
     { name: 'u_a', type: 5126, size: 1 },
     { name: 'u_b', type: 5126, size: 1 },
-    { name: 'weasel_colorDelta', type: 35676, size: 1 },
+    { name: 'weasel_colorMatrix', type: 35676, size: 1 },
   ] });
   since = 0;
   r = new WeaselRenderer({ gl: rec.gl, width: 10, height: 10, dpr: 1 });
@@ -86,18 +86,14 @@ describe('array uniforms', () => {
     expect(Array.from(calls[0].args[1] as Float32Array)).toEqual(Array.from(data));
   });
 
-  it('uploads an integer typed array to a float array as float32, and a float one to an int array as int32', () => {
+  it.each([1, 2])('rejects incompatible typed uniform arrays with %s elements', (size) => {
     const h = registerProgram('arr-cross', { glsl: { frag: frag('uniform float u_floatPair[2];\nuniform int u_intPair[2];') } });
     r.registerProgram(h);
     mark();
-    r.render([shader(h, { u_floatPair: new Uint32Array([1, 2]), u_intPair: new Float32Array([3, 4]) })]);
-
-    const [f] = uploads(rec, 'uniform1fv');
-    expect(f.args[1]).toBeInstanceOf(Float32Array);
-    expect(Array.from(f.args[1] as Float32Array)).toEqual([1, 2]);
-    const [i] = uploads(rec, 'uniform1iv');
-    expect(i.args[1]).toBeInstanceOf(Int32Array);
-    expect(Array.from(i.args[1] as Int32Array)).toEqual([3, 4]);
+    expect(() => r.render([shader(h, { u_floatPair: new Uint32Array(size).fill(1) })])).toThrow(/declared float/);
+    expect(() => r.render([shader(h, { u_intPair: new Float32Array(size).fill(1.75) })])).toThrow(/declared int/);
+    expect(uploads(rec, 'uniform1fv')).toHaveLength(0);
+    expect(uploads(rec, 'uniform1iv')).toHaveLength(0);
   });
 
   it('uploads a Float64Array to an array as float32, a kit matrix array included', () => {
@@ -155,7 +151,7 @@ void main() { gl_Position = vec4(a_position + u_offsets[0], 0.0, 1.0); }
 
     // The kit's color wrap writes its matrix through uniformMatrix4fv too.
     const one = (fn: string) => {
-      const calls = uploads(rec, fn).filter((c) => c.args[0] !== locationOf(rec, 'weasel_colorDelta'));
+      const calls = uploads(rec, fn).filter((c) => c.args[0] !== locationOf(rec, 'weasel_colorMatrix'));
       expect(calls, fn).toHaveLength(1);
       return calls[0].args;
     };
@@ -307,6 +303,24 @@ describe('re-registered program source', () => {
     expect(uploads(rec, 'useProgram').map((c) => c.args[0])).toContain(second);
     const u = uploads(rec, 'uniform1f');
     expect(u.map((c) => c.args[0])).toContain(locationOf(rec, 'u_b'));
+  });
+
+  it('stops drawing a warmed program when the replacement has no GLSL source', () => {
+    const h = registerProgram('hot-missing-language', { glsl: { frag: FRAG_A }, wgsl: { frag: 'old' } });
+    const command = shader(h, { u_a: 1 });
+    r.render([command]);
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      registerProgram(h.id, { wgsl: { frag: 'replacement' } }, { replace: true });
+      mark();
+      r.render([command]);
+      r.render([command]);
+      expect(uploads(rec, 'uniform1f')).toHaveLength(0);
+      expect(error).toHaveBeenCalledTimes(1);
+      expect(error).toHaveBeenCalledWith(expect.stringContaining('has no GLSL source'));
+    } finally {
+      error.mockRestore();
+    }
   });
 
   it('does not recompile when the same source is registered again', () => {

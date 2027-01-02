@@ -11,6 +11,7 @@ import type { SvgLatentStroke } from '../types';
 import { letGoAxes } from './letGoAxes';
 import { painted, unpainted } from './ownPaint';
 import type { SvgClipScene } from './smilGeometry';
+import { zeroPathDash } from '../properties/statedLength';
 import { repeatedTo } from '../smil/smilValues';
 
 type Data = Record<string, unknown>;
@@ -94,7 +95,12 @@ function dashLens(scale: number, length: number, dashScale: number): DataLens<Da
     with(data, v) {
       if (typeof data.stroke !== 'object' || !data.stroke) return data;
       const { dash: _dash, ...stroke } = data.stroke as Stroke;
-      const dash = v.map((d) => d * scaleIn(stroke as Stroke, scale) * dashScale);
+      if (dashScale === 0) {
+        const dash = zeroPathDash(v, stroke.cap);
+        return { ...data, stroke: dash === undefined ? stroke : { ...stroke, dash } };
+      }
+      const factor = scaleIn(stroke as Stroke, scale) * dashScale;
+      const dash = v.map((d) => d * factor);
       return { ...data, stroke: dash.some((d) => d !== 0) ? { ...stroke, dash } : stroke };
     },
   };

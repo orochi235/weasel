@@ -43,6 +43,18 @@ describe('after', () => {
 });
 
 describe('after, past one timer', () => {
+  it('does not extend the delay when the wall clock moves backward', () => {
+    vi.useFakeTimers({ toFake: ['Date', 'performance', 'setTimeout', 'clearTimeout'] });
+    const fn = vi.fn();
+    const first = 2 ** 31 - 1;
+    after(first + 60_000, fn);
+    vi.setSystemTime(Date.now() - 100_000);
+    vi.advanceTimersByTime(first + 59_999);
+    expect(fn).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(fn).toHaveBeenCalledTimes(1);
+  });
+
   it('runs on the first wakeup that finds the whole delay passed, as after a sleep through the deadline', () => {
     vi.useFakeTimers();
     let now = 1_000;

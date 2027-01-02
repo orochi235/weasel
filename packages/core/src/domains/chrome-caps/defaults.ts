@@ -53,7 +53,6 @@ export const defaultVisibilityRules: VisibilityRules = {
   // capability says the user *may* edit anchors, which is not the same as
   // a path *being* edited.
   'path-edit.anchors': { editingAnchors: true } as Rule,
-  'path-edit.overlay': { editingAnchors: true } as Rule,
 
   // Snap system — guides during any action; targets consumer-driven for now.
   'snap.guides': { gesturing: true } as Rule,

@@ -88,7 +88,7 @@ export const unitKind: DisplayKind<UnitDisplay> = {
     if (name) {
       const shown = unitSymbol(name, { compact: d.compact });
       if (d.space && !shown.attaches) parts.push({ type: 'literal', value: ' ' });
-      parts.push({ type: 'unit', value: shown.text });
+      parts.push({ type: 'unit', value: shown.text, unit: catalogUnit(name)?.name ?? name });
     }
     return parts;
   },
@@ -259,7 +259,7 @@ export const bytesKind: DisplayKind<BytesDisplay> = {
     return [
       numberPart(scaled, ctx.locale, { maximumFractionDigits: places }),
       { type: 'literal', value: ' ' },
-      { type: 'unit', value: units[step]! },
+      { type: 'unit', value: units[step]!, unit: (d.base === 1024 ? BINARY_BYTE_NAMES : DECIMAL_BYTE_NAMES)[step]! },
     ];
   },
   speak: (tagged, d, ctx) => {

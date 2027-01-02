@@ -115,10 +115,14 @@ export function createRevision(onChange: (() => void) | undefined): {
   };
 }
 
+export function widgetShowing(w: Widget): boolean {
+  return !w.hidden && w.disposed !== true;
+}
+
 /** True when `w` can take keyboard focus right now: it declares `focusable`,
  *  is showing, and has not been disposed. */
 export function isFocusable(w: Widget): boolean {
-  return w.focusable === true && !w.hidden && w.disposed !== true;
+  return w.focusable === true && widgetShowing(w);
 }
 
 /** What a widget consumes when it declares nothing: chrome is opaque to every

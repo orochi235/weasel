@@ -6,6 +6,10 @@
 import { icons } from '../scripts/audit/icons.mjs';
 import { rerunStep } from '../scripts/audit/steps.mjs';
 import { sweep } from '../scripts/audit/sweep.mjs';
+import { packageDirs, packagePath } from '../scripts/lib/package-dirs.mjs';
+
+/** A regex source matching `packages/` and the family directory after it, if the path goes through one. */
+const PACKAGES = String.raw`^packages\/(?:(?:${[...new Set(packageDirs().map((p) => p.path.split('/')).filter((p) => p.length === 3).map((p) => p[1]))].join('|')})\/)?`;
 
 /** The root vitest config's projects that run in Chromium: `browser`, `browser (webgpu)`, and `forge-stories`. */
 const BROWSER_PROJECTS = ['browser*', 'forge-stories'];
@@ -18,7 +22,7 @@ const BROWSER_PROJECTS = ['browser*', 'forge-stories'];
 const blameLint = (lines, step) => {
   const name = /\bnpm run lint -w @weasel-js\/([\w.-]+)$/.exec(step)?.[1];
   if (!name) return null;
-  const dir = `packages/${name}`;
+  const dir = packagePath(name);
   const plain = lines.map((l) => l.replace(/\x1b\[[0-9;]*m/g, ''));
   const at = plain.findIndex((l) => /^\s*FAIL\b/.test(l) && l.trimEnd().endsWith(step));
   const files = [];
@@ -35,7 +39,7 @@ const blameLint = (lines, step) => {
  * The packages a failed post-build step blames: its output, after its `fleet-fail:` line and up to the next step,
  * names each as `@weasel-js/<name>: …` (`check:unnameable`'s report), as the package declaring a dependency it never
  * imports (`check:idle-deps`'s), or on a line saying it failed (the build's
- * `[build] 31/65 FAIL … @weasel-js/<name>`), and a package's directory is its name.
+ * `[build] 31/65 FAIL … @weasel-js/<name>`).
  */
 export const blameStep = (text, step) => {
   const lines = text.split('\n');
@@ -48,7 +52,7 @@ export const blameStep = (text, step) => {
   // `check:idle-deps` lists `@weasel-js/<package>   @weasel-js/<dependency it never imports>`: the package declaring it.
   const idle = (l) => (step.endsWith('check:idle-deps') ? [...l.matchAll(/@weasel-js\/([\w.-]+)\s+@weasel-js\//g)] : []);
   const named = (l) => [...l.matchAll(/@weasel-js\/([\w.-]+):\s/g), ...idle(l), ...(/\bFAIL\b|\bfailed\b/.test(l) ? l.matchAll(/@weasel-js\/([\w.-]+)/g) : [])];
-  return [...new Set(section.flatMap((l) => named(l).map((m) => `packages/${m[1]}`)))];
+  return [...new Set(section.flatMap((l) => named(l).map((m) => packagePath(m[1]))))];
 };
 
 /** vitest run through `onto adapt` where onto is on PATH, so onto's bar counts tests rather than time (2026-11-27). */
@@ -81,7 +85,7 @@ const config = {
   keepNights: 30,
 
   partition: {
-    roots: ['packages/*/src', 'apps/*'],
+    roots: ['packages/*/src', 'packages/*/*/src', 'apps/*'],
     extensions: ['ts', 'tsx', 'mts', 'mjs', 'js', 'jsx', 'css', 'less'],
     // `generated/` is build output (theme's token emitter): a reviewer finds nothing to fix at its source.
     exclude: [/\.test\.[^/]+$/, /\.pbt\.fixture\.ts$/, /\.d\.ts$/, /(^|\/)(fixtures|vendor|__tests__|generated)\//],
@@ -92,12 +96,12 @@ const config = {
       'packages/core/src/canvas', 'packages/core/src/canvas/renderWorker', 'packages/core/src/core/scene',
       'packages/core/src/interactions/actions', 'packages/editing/src/actions', 'packages/font/src/outline',
       'packages/kernel3d/src', 'packages/labkit/src/annotations', 'packages/path-tools/src',
-      'packages/prefs-editor/src/PrefSchemaEditor', 'packages/registry/src', 'packages/routing/src/interactions/dispatcher',
+      'packages/prefs/prefs-editor/src/PrefSchemaEditor', 'packages/registry/src', 'packages/routing/src/interactions/dispatcher',
       'packages/text/src/layout', 'packages/text-dom/src', 'packages/theme/src/engine', 'packages/ui/src/components/Bar',
       'packages/ui/src/components/Prefs', 'packages/ui/src/components/Properties',
     ],
-    // `packages/core/src/canvas` → `core.canvas`; `apps/draw/src` → `apps.draw.src`.
-    areaId: (dir) => dir.replace(/^packages\/([^/]+)\/src/, '$1').replace(/\//g, '.'),
+    // `packages/core/src/canvas` → `core.canvas`; `packages/prefs/prefs-kernel/src` → `prefs-kernel`; `apps/draw/src` → `apps.draw.src`.
+    areaId: (dir) => dir.replace(new RegExp(String.raw`${PACKAGES}([^/]+)\/src`), '$1').replace(/\//g, '.'),
   },
 
   // A landing is tested only narrowly, so it is not pushed: `onto promote` pushes what passed whole (`.onto/promote`; Mike, 2026-12-29).
@@ -135,9 +139,9 @@ const config = {
     trailer: 'Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>',
   },
 
-  // weasel's briefs name its own rules (CLAUDE.md, docs/unruled.md, changesets, checks:gate) outright.
+  // weasel's matcher and fixer briefs name its own rules (docs/unruled.md, changesets, checks:gate) outright; what its
+  // reviewers are told is in SCOUR.md.
   briefs: {
-    reviewer: 'scripts/audit/briefs/reviewer.md',
     matcher: 'scripts/audit/briefs/matcher.md',
     fixer: 'scripts/audit/briefs/fixer.md',
   },
@@ -148,7 +152,7 @@ const config = {
       test: String.raw`\bvitest run\b.*?\s([\w./@-]+\.test\.[cm]?[jt]sx?)\b`,
       testPath: String.raw`^(?!.*\.browser\.test\.).*\.test\.[cm]?[jt]sx?$`,
       lint: String.raw`\bnpm run(?: -s)? lint -w (?:@weasel-js\/)?([\w.-]+)`,
-      lintOf: String.raw`^packages\/([^/]+)\/`,
+      lintOf: String.raw`${PACKAGES}([^/]+)\/`,
       final: String.raw`\bnpm run(?: -s)? checks:gate\b`,
     },
     // Every test file whose imports reach what the fixer changed, under the root config's projects: all but the checks
@@ -247,8 +251,7 @@ const config = {
 
   // Scour cuts each area past its arm's target into parts; the arms measure which size finds the most per dollar
   // (docs/scour.md "Subareas", Mike 2026-11-28). Rounds read the partition alone.
-  // A defect a delve keeps finding holds its area for a fix by hand in batches, not a spot fix run (Mike 2026-11-30).
-  saturate: { landRepair: 'capstone', subareas: { arms: [1000, 1600, 2600, null] }, verifyPool: { hold: 600, lanes: 2 }, spotFix: 'hand', handFixes: { branch: 'inline-spot-fixes', merges: 'inline[ -]spot[ -]fix', per: 12 } },
+  saturate: { landRepair: 'capstone', subareas: { arms: [1000, 1600, 2600, null] }, verifyPool: { hold: 600, lanes: 2 } },
 
   sweep,
   icons,

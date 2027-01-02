@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { routesForSpec, type ToolDef } from '@weasel-js/routing';
+import type { ToolDef } from '@weasel-js/core';
+import { routesForSpec } from '@weasel-js/routing';
 import { collectDeclaredRoutes } from './registryProbe';
 
 function toolDef(bindings: unknown[]): ToolDef {

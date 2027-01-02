@@ -31,6 +31,11 @@ export function retargetedPointer(event: PointerEvent): boolean {
     (capturedBy(target, event) || (event.type === 'pointerup' && releasedFromCapture(target, event)));
 }
 
+/** Whether a captured move inside the canvas box still hovers this surface. */
+export function capturedHoverOver(canvas: HTMLElement, e: PointerEvent, through = false): boolean {
+  return !canHitTest(canvas.ownerDocument) || hitOver(canvas, pointerHit(e), through);
+}
+
 export function releasedOver(canvas: HTMLElement, e: PointerEvent, through = false): boolean {
   if (e.pointerType === 'touch') return false;
   if (retargetedPointer(e) && !canHitTest(canvas.ownerDocument) && !inBox(canvas, e)) return false;

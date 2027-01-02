@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { held, key } from '@weasel-js/gestures';
+import { reserveHeldTwin } from '../surface/heldKeyReservation';
 import { pressKeystroke } from '../channels/keystroke';
 import { createDispatcher } from '../dispatcher';
 import type { DispatcherContext } from '../dispatcher';
@@ -55,7 +56,12 @@ describe('the dispatcher with a keymap open', () => {
 
   /** One raw input, as the keyboard channel sends it. */
   const keystroke = (d: ReturnType<typeof createDispatcher>, ctx: DispatcherContext, k: string) =>
-    stack.batch(() => [d.handleInput(down(k), ctx), d.handleInput(heldDown(k), ctx)]);
+    stack.batch(() => {
+      const event = down(k);
+      const twin = heldDown(k);
+      reserveHeldTwin(event, twin);
+      return [d.handleInput(event, ctx), d.handleInput(twin, ctx)];
+    });
 
   beforeEach(() => {
     stack = createKeymapStack();
@@ -137,6 +143,21 @@ describe('the dispatcher with a keymap open', () => {
     keystroke(d, makeCtx({ ...ctx, actions: makeRegistry([disabledHeld, outside]) }), 'H');
     expect(insideHeld.run).not.toHaveBeenCalled();
     expect(outside.run).toHaveBeenCalledOnce();
+  });
+
+  it('routes a standalone chord past a held binding with no paired input', () => {
+    stack.push('loupe', 'Loupe');
+    const chord = 'Ctrl+h';
+    const ctx = ctxFor();
+    outside.defaultBinding = key(chord);
+    const entry = { ...keymap(), bindings: [{ spec: held(chord), actionId: insideHeld.id }] };
+    const d = createDispatcher();
+    const event: InputEvent = { kind: 'key', key: 'h', ...mods, ctrlKey: true };
+    const inputCtx = { ...ctx, entriesById: new Map([[entry.id, entry]]) };
+    expect(d.resolveOnly(event, inputCtx)?.actionId).toBe(outside.id);
+    expect(d.handleInput(event, inputCtx)).toBe('handled');
+    expect(outside.run).toHaveBeenCalledOnce();
+    expect(stack.open()).toHaveLength(1);
   });
 
   it.each([
@@ -268,16 +289,29 @@ describe('the dispatcher with a keymap open', () => {
     expect(stack.open().map((k) => k.id)).toEqual(['loupe']);
   });
 
-  it('keeps a press from the drag outside it when it binds a click, and takes the click', () => {
+  it('lets a recognized drag start outside a keymap that binds click', () => {
+    stack.push('loupe', 'Loupe');
+    const start = vi.fn(() => ({ onEnd: vi.fn() }));
+    const drag: Action = { id: 'drag', label: 'Drag', defaultBinding: { kind: 'drag' }, invoker: { timing: 'ongoing', start } };
+    const entry: Contribution = { id: 'loupe', eligibility: { keymap: true }, bindings: [{ spec: { kind: 'click' }, actionId: 'pin' }] };
+    const ctx = makeCtx({ actions: makeRegistry([drag, act('pin')]), entriesById: new Map([['loupe', entry]]), keymaps: stack });
+    const event: InputEvent = { kind: 'pointerdown', pointerId: 1, pointerType: 'mouse', x: 0, y: 0, clientX: 0, clientY: 0, ...mods };
+    const d = createDispatcher();
+    expect(d.resolveOnly(event, ctx)?.actionId).toBe('drag');
+    expect(d.handleInput(event, ctx)).toBe('handled');
+    expect(start).toHaveBeenCalledOnce();
+  });
+
+  it('keeps a press from the eager action outside it when it binds a click, and takes the click', () => {
     stack.push('loupe', 'Loupe');
     const dragStart = vi.fn().mockReturnValue({ onEnd: vi.fn() });
-    const drag: Action = { id: 'drag', label: 'drag', defaultBinding: { kind: 'drag' }, invoker: { timing: 'ongoing', start: dragStart } };
+    const drag: Action = { id: 'drag', label: 'drag', defaultBinding: { kind: 'pointerDown' }, invoker: { timing: 'ongoing', start: dragStart } };
     const pin = act('pin');
     const entry: Contribution<never> = { id: 'loupe', eligibility: { keymap: true }, bindings: [{ spec: { kind: 'click' }, actionId: 'pin' }] };
     const ctx = makeCtx({ actions: makeRegistry([drag, pin]), entriesById: new Map([['loupe', entry]]), keymaps: stack });
     const d = createDispatcher();
     const p = { pointerId: 1, pointerType: 'mouse' as const, button: 0, buttons: 1, x: 0, y: 0, clientX: 0, clientY: 0, ...mods };
-    stack.batch(() => d.handleInput({ kind: 'pointerdown', ...p } as InputEvent, ctx));
+    stack.batch(() => d.handleInput({ kind: 'pointerdown', stage: 'press', ...p } as InputEvent, ctx));
     expect(dragStart).not.toHaveBeenCalled();
     stack.batch(() => d.handleInput(click, ctx));
     expect(pin.run).toHaveBeenCalledOnce();
@@ -286,7 +320,7 @@ describe('the dispatcher with a keymap open', () => {
   it.each([
     ['middle', ['click'], true],
     ['secondary', ['click', 'doubleClick', 'longPress'], true],
-    ['secondary', ['contextMenu'], false],
+    ['secondary', ['contextMenu'], true],
   ] as const)('lets a %s press binding %j start the drag outside it, as it is kept only for what it can become', (button, kinds, starts) => {
     stack.push('loupe', 'Loupe');
     const dragStart = vi.fn().mockReturnValue({ onEnd: vi.fn() });
@@ -306,7 +340,7 @@ describe('the dispatcher with a keymap open', () => {
     stack.push('loupe', 'Loupe');
     const enter = act('enter');
     const dragStart = vi.fn().mockReturnValue({ onEnd: vi.fn() });
-    const drag: Action = { id: 'drag', label: 'drag', defaultBinding: { kind: 'drag' }, invoker: { timing: 'ongoing', start: dragStart } };
+    const drag: Action = { id: 'drag', label: 'drag', defaultBinding: { kind: 'pointerDown' }, invoker: { timing: 'ongoing', start: dragStart } };
     const entry: Contribution<never> = {
       id: 'loupe', eligibility: { keymap: true }, bindings: [{ spec: { kind: 'doubleClick', target: 'kind:child' }, actionId: 'enter' }],
     };
@@ -314,7 +348,7 @@ describe('the dispatcher with a keymap open', () => {
     const body = { bodyTarget: 'unselected-body', bodyKind: 'group', doubleClickBody: { bodyTarget: 'unselected-body', bodyKind: 'child' } } as const;
     const d = createDispatcher();
     const p = { pointerId: 1, pointerType: 'mouse' as const, x: 0, y: 0, clientX: 0, clientY: 0, ...mods, ...body };
-    stack.batch(() => d.handleInput({ kind: 'pointerdown', ...p } as InputEvent, ctx));
+    stack.batch(() => d.handleInput({ kind: 'pointerdown', stage: 'press', ...p } as InputEvent, ctx));
     expect(dragStart).not.toHaveBeenCalled();
     stack.batch(() => d.handleInput({ ...click, ...body }, ctx));
     expect(stack.open().map((k) => k.id)).toEqual(['loupe']);
@@ -400,13 +434,13 @@ describe('the dispatcher with a keymap open', () => {
     expect(inside.run).not.toHaveBeenCalled();
   });
 
-  it('predicts no drag from a press it keeps for the click it binds', () => {
+  it('predicts no eager action from a press it keeps for the click it binds', () => {
     stack.push('loupe', 'Loupe');
-    const drag: Action = { id: 'drag', label: 'drag', defaultBinding: { kind: 'drag' }, invoker: { timing: 'ongoing', start: vi.fn() } };
+    const drag: Action = { id: 'drag', label: 'drag', defaultBinding: { kind: 'pointerDown' }, invoker: { timing: 'ongoing', start: vi.fn() } };
     const entry: Contribution<never> = { id: 'loupe', eligibility: { keymap: true }, bindings: [{ spec: { kind: 'click' }, actionId: 'pin' }] };
     const ctx = makeCtx({ actions: makeRegistry([drag, act('pin')]), entriesById: new Map([['loupe', entry]]), keymaps: stack });
     const p = { pointerId: 1, pointerType: 'mouse' as const, button: 0, buttons: 1, x: 0, y: 0, clientX: 0, clientY: 0, ...mods };
-    expect(createDispatcher().resolveOnly({ kind: 'pointerdown', ...p } as InputEvent, ctx)).toBeNull();
+    expect(createDispatcher().resolveOnly({ kind: 'pointerdown', stage: 'press', ...p } as InputEvent, ctx)).toBeNull();
   });
 });
 

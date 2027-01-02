@@ -11,6 +11,7 @@
   "packages/quantity/src/index.ts",
   "packages/quantity/src/infinity.ts",
   "packages/quantity/src/kind.ts",
+  "packages/quantity/src/kinds/calendarDays.ts",
   "packages/quantity/src/kinds/duration.ts",
   "packages/quantity/src/kinds/instantCalendar.ts",
   "packages/quantity/src/kinds/instantChange.ts",
@@ -202,6 +203,66 @@
    "at": "2026-12-27T14:17:48.091Z",
    "matcher": "claude-opus-5-6",
    "findings": 8
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.6387456,
+   "minutes": 5.211783333333334,
+   "at": "2026-12-30T00:12:18.836Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.565104,
+   "minutes": 4.3761833333333335,
+   "at": "2026-12-30T00:16:46.631Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.6446781,
+   "minutes": 5.232516666666666,
+   "at": "2026-12-30T00:22:04.227Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.5766283,
+   "minutes": 4.043083333333334,
+   "at": "2026-12-30T00:26:13.476Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.695575,
+   "minutes": 5.622633333333334,
+   "at": "2026-12-30T00:32:06.948Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -1769,6 +1830,429 @@
      16
     ]
    }
+  },
+  {
+   "id": "D70",
+   "claim": "A catalog alias can change how the duration display reads its own hours",
+   "where": "packages/quantity/src/kinds/duration.ts:137 (durationTerms)",
+   "severity": "medium",
+   "scenario": "Register a replacement for `second` with symbol `s` and alias `h`. A two-hour duration in units style still shows `2h`, and a quantity tagged `h` still counts in hours through `msPer`. The duration parser visits seconds before hours and lets the new alias take `h`, so the displayed `2h` commits as two seconds instead of 7,200.",
+   "fix": [
+    "packages/quantity/src/kinds/duration.ts"
+   ],
+   "size": "function",
+   "cause": "catalog aliases take precedence over later built-in time spellings",
+   "confidence": "sure",
+   "recurs": "D50",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "ISO detection overrides the Swedish display's midnight hour",
+   "where": "packages/quantity/src/kinds/instantParse.ts:22 (instantMsOf)",
+   "severity": "medium",
+   "scenario": "With locale sv-SE, UTC and fields { dateStyle: 'short', timeStyle: 'short', hourCycle: 'h24' }, the instant on 26 November 2026 at 00:30 displays as `2026-11-26 24:30`. The ISO branch rejects it before the locale parser can read it. At exactly 00:00 the same display produces `2026-11-26 24:00`, which the ISO branch silently commits as midnight on the 27th. Both displayed times should read as times on the 26th.",
+   "fix": [
+    "packages/quantity/src/kinds/instantParse.ts"
+   ],
+   "size": "design",
+   "cause": "unconditional ISO precedence over a matching locale format",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "A two-digit Japanese era year is resolved against the current era",
+   "where": "packages/quantity/src/kinds/instantCalendar.ts:72 (spanOf)",
+   "severity": "medium",
+   "scenario": "With ja-JP-u-ca-japanese, UTC and fields { year: '2-digit', month: 'numeric', day: 'numeric' }, 7 January 1989 displays as `S64/1/7`. The sample's `R08` marks the shape as two-digit, and the reader resolves 64 near today's Reiwa year 8, getting −36, then looks for Showa −36 and returns NaN. The era in the text identifies Showa 64.",
+   "fix": [
+    "packages/quantity/src/kinds/instantCalendar.ts",
+    "packages/quantity/src/kinds/calendarDays.ts"
+   ],
+   "size": "function",
+   "cause": "century pivot uses the current era's year count",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "Dates in Japanese eras between sample years cannot be read back",
+   "where": "packages/quantity/src/kinds/calendarDays.ts:183 (eraNamed)",
+   "severity": "low",
+   "scenario": "An archive uses ja-JP-u-ca-japanese with dateStyle long and UTC. The display formats 1 July 1795 as `寛政7年7月1日`. Kansei-era dates lie between the 1500 and 1850 sample years, so the reader never associates `寛政` with its era and rejects the displayed date.",
+   "fix": [
+    "packages/quantity/src/kinds/calendarDays.ts"
+   ],
+   "size": "design",
+   "cause": "the sparse historic sample doubles as an exhaustive era lookup",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "The last date supported by Date disappears from non-Gregorian parsing",
+   "where": "packages/quantity/src/kinds/calendarDays.ts:100 (dateOf)",
+   "severity": "low",
+   "scenario": "Extend the near-limit Buddhist date round trip in instantLocalized.test.ts to `Date.UTC(275760, 8, 13)`, the last representable instant. The UTC formatter can write that date at midnight. The calendar reader samples each day at noon, which puts this day outside Date's range. Its month walk therefore ends at the start of September 13, and parsing the formatter's date returns NaN instead of the last instant.",
+   "fix": [
+    "packages/quantity/src/kinds/calendarDays.ts",
+    "packages/quantity/src/kinds/instantCalendar.ts"
+   ],
+   "size": "function",
+   "cause": "noon sampling excludes a partially representable day",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "Shrinking decimal band edges can put two seams out of order",
+   "where": "packages/quantity/src/bands.ts:182 (scaleEdges)",
+   "severity": "medium",
+   "scenario": "Resize the max edge of [0.1, 0.2, 0.3, 2.1] inward to 2, with the first and last bands locked and the middle band unlocked. Its middle band should reach zero width. The locked lengths sum to 1.9000000000000001, but the clamped edge minus 0.1 is 1.9. The negative free remainder moves the seam after the middle band to 0.1999999999999998, behind the preceding seam at 0.2, breaking the ordered partition contract.",
+   "fix": [
+    "packages/quantity/src/bands.ts"
+   ],
+   "size": "line",
+   "cause": "negative free span from rounding at the locked stop",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    20
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "Range formatting repeats the same unit when its endpoints use different display kinds",
+   "where": "packages/quantity/src/composite.ts:58 (sameMeasure)",
+   "severity": "low",
+   "scenario": "Format a range from `tag(2000, bytes())` to `tag(5, unit('kB', {space: true}))` in `en-US`. Both ends measure kilobytes and produce the same ` kB` suffix. The kind check yields `2 kB–5 kB`. `rangeParts` documents the shared-unit form `2–5 kB`.",
+   "size": "design",
+   "cause": "display kind used as a prerequisite for unit identity",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "A unit form advertises aliases that now read as another unit",
+   "where": "packages/quantity/src/catalog.ts:204 (unitSymbol)",
+   "severity": "low",
+   "scenario": "Register `{ name: 'survey-foot', symbol: 'sft', compact: \"'\"}`. The regular foot still writes its compact prime, so `unitSymbol('foot', { compact: true }).aliases` includes the straight apostrophe. A caller using those advertised aliases to read this form treats the apostrophe as feet while `catalogUnit(\"'\")` and `unitSpellings('foot')` treat it as belonging to the new unit. The returned form should list the aliases that still read as that form.",
+   "size": "function",
+   "cause": "form fallback checks the symbol but returns unfiltered aliases",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "A localized time with an omitted minute fails to parse in a shortened hour",
+   "where": "packages/quantity/src/kinds/instantLocalized.ts:118 (shownTimes)",
+   "severity": "medium",
+   "scenario": "Format `2026-10-03T15:45:10Z` in `Australia/Lord_Howe` with `en-US` fields `{ year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', hourCycle: 'h23', second: 'numeric' }`. The display shows Oct 4 at hour 02, second 10. The parser fixes the omitted minute at zero and tests 02:00:10, which the spring clock change skipped. It returns NaN even though 02:30:10 matches every shown field.",
+   "size": "design",
+   "cause": "omitted minutes are fixed at zero before resolving skipped wall times",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "The instant change wait can land while the old text is still showing when the origin is recent",
+   "where": "packages/quantity/src/kinds/instantChange.ts:87 (pastChange)",
+   "severity": "low",
+   "scenario": "Use `instant({ iso: 'second', timeZone: 'UTC', origin: Date.UTC(2026, 0, 1) })` and an ms-tagged value of `-origin - 1000` moving at rate 1. The readout is initially `1969-12-31 23:59:59`. The scan finds the change just above epoch ms −1 and adds about a nanosecond to its answer. Adding that wait to the tagged value rounds to `-origin - 1`, so formatting still gives the old second. The returned wait should reach the changed text when applied in the quantity's value space.",
+   "fix": [
+    "packages/quantity/src/kinds/time.ts"
+   ],
+   "size": "function",
+   "cause": "the rounding margin depends only on epoch milliseconds",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "A duration tag can recognize a catalog alias that typed durations reject",
+   "where": "packages/quantity/src/kinds/duration.ts:139 (durationTerms)",
+   "severity": "low",
+   "scenario": "Register `{ name: 'minute', symbol: 'mins' }` and then `{ name: 'angle-minute', symbol: 'amin', compact: 'minute' }`. The alias `mins` still resolves to the time unit, and `tag(2, duration(), 'mins')` displays `2:00`. Typing `2mins` in a duration field returns NaN. The parser visits the built-in entry at `min` and the angle entry at `minute` and never collects the live alias on the custom time entry.",
+   "size": "function",
+   "cause": "alias discovery only visits the entries reached through fixed spellings",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "An era shown without a year restricts Gregorian date parsing to one arbitrary year",
+   "where": "packages/quantity/src/kinds/instantLocalized.ts:80 (yearOf)",
+   "severity": "low",
+   "scenario": "With `en-US`, UTC, origin `-000001-01-01T00:00Z`, and fields `{ era: 'short', month: 'long', day: 'numeric' }`, format Gregorian 4 AD on February 29. Parsing the displayed February 29 AD forces year 1 because the era differs from the origin's. The search returns NaN although year 4 is the first AD year with that date.",
+   "size": "function",
+   "cause": "a requested era is converted to a fixed year",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "A spacing option prevents a range from sharing an identical unit",
+   "where": "packages/quantity/src/composite.ts:64 (rangeEnds)",
+   "severity": "low",
+   "scenario": "Present a range from `tag(2, unit('ft', { space: true }))` to `tag(5, unit('ft'))`. It writes `2 ft–5ft` because the tails include different padding. Both ends have the same measure, so the documented shared-unit form should use the second end's `ft` once, as `2–5ft`.",
+   "fix": [
+    "packages/quantity/src/composite.ts"
+   ],
+   "size": "function",
+   "cause": "compares measure padding as part of the unit identity",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "An hour displayed with a flexible day period can fail to read back",
+   "where": "packages/quantity/src/kinds/instantLocalized.ts:118 (shownTimes)",
+   "severity": "medium",
+   "scenario": "Use `instant({ timeZone: 'UTC', fields: { hour: 'numeric', hour12: true, dayPeriod: 'long' } })` in en-US. At 12:30 PM it can show `12 in the afternoon`. Parsing tries 00:00 and 12:00 only. Their period labels differ from the displayed one because 12:00 is noon. The parser returns NaN even though 12:30 on the origin date satisfies every shown field.",
+   "fix": [
+    "packages/quantity/src/kinds/instantLocalized.ts"
+   ],
+   "size": "function",
+   "cause": "fixes an omitted minute at zero when it can determine the day period",
+   "confidence": "likely",
+   "recurs": "D29",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "ISO input drops sub-millisecond precision that instant values can represent",
+   "where": "packages/quantity/src/kinds/instantZone.ts:21 (utcMs)",
+   "severity": "medium",
+   "scenario": "Parse `1970-01-01T00:00:00.0005Z` with an instant display. The ISO grammar accepts the fraction and computes 0.5 milliseconds, then `Date.setUTCHours` discards the half millisecond. The result is 0 seconds instead of 0.0005 seconds. The same loss occurs on the offsetless path through `instantsInZone`.",
+   "fix": [
+    "packages/quantity/src/kinds/instantParse.ts",
+    "packages/quantity/src/kinds/instantZone.ts"
+   ],
+   "size": "function",
+   "cause": "routes the fractional millisecond through integer Date setters",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D85",
+   "claim": "Localized instant parsing silently discards excess fractional digits",
+   "where": "packages/quantity/src/kinds/instantShape.ts:82 (shapeOf)",
+   "severity": "low",
+   "scenario": "In en-US, use UTC and fields `{ second: 'numeric', fractionalSecondDigits: 3 }`. Enter the display's seconds text with `.1239` instead of `.123`. The parser accepts both as the same instant because it slices the fraction to three digits before revalidating. The extra nonzero digit should either affect the value or cause rejection.",
+   "fix": [
+    "packages/quantity/src/kinds/instantShape.ts"
+   ],
+   "size": "line",
+   "cause": "truncates the captured fraction before checking it",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D86",
+   "claim": "Scientific exponents split into separate number parts in Arabic",
+   "where": "packages/quantity/src/kind.ts:92 (intlParts)",
+   "severity": "low",
+   "scenario": "Call intlParts(0.01, 'ar-EG', { notation: 'scientific' }). Intl inserts a U+061C bidi mark between the exponent separator and its minus sign. The literal interrupts the merge, so the exponent separator and signed exponent land in different number spans. The helper promises one number part including the exponent, with the direction mark preserved.",
+   "size": "function",
+   "cause": "merging only adjacent numeric parts",
+   "confidence": "likely",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D87",
+   "claim": "Locale negotiation can reject a readable locale because speech fails",
+   "where": "packages/quantity/src/fieldLocale.ts:70 (roundTrips)",
+   "severity": "low",
+   "scenario": "Register a decimal kind that preserves decimalKind.format and decimalKind.parse and supplies a speech callback backed by an English-only dictionary that throws for German. fieldLocale('de-DE') settles on en-US even for formatNumber and other text-only callers. German formatting and parsing already agree, so a speech failure should have no effect on their locale.",
+   "size": "function",
+   "cause": "probing full presentations instead of their format parts",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D88",
+   "claim": "Range formatting can call a formatter with its required tag removed",
+   "where": "packages/quantity/src/composite.ts:47 (shownUnit)",
+   "severity": "medium",
+   "scenario": "A registered measurement display formats a tagged quantity using a unit-specific calibration and rejects missing units because the calibration cannot be inferred. Both endpoints carry the same valid tag and each formats successfully. When their unit tails agree, presentRange and rangeParts reformat the first endpoint without its unit to infer the tail's origin. The extra call throws even though both original endpoint presentations are valid.",
+   "size": "design",
+   "cause": "inferring measure identity by formatting a different input",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -1792,7 +2276,7 @@
  },
  "lines": 912,
  "firstArea": "quantity_1",
- "reviewAt": "833fc5cb905b45a92bd1ed0cd784f4447f359cbf",
+ "reviewAt": "e1bc6d1b0fb6bdbf1626f49fa51300af09cb414b",
  "fixMoves": [
   {
    "run": 356,
@@ -1814,6 +2298,13 @@
    "from": "827fe365d14afb65ea7c22a3528b773abd403ace",
    "to": "833fc5cb905b45a92bd1ed0cd784f4447f359cbf",
    "changed": true
+  },
+  {
+   "run": 2264,
+   "after": 16,
+   "from": "833fc5cb905b45a92bd1ed0cd784f4447f359cbf",
+   "to": "d84ddd8fdc570b3eb528813c8f1c3fd4e6fd55c6",
+   "changed": true
   }
  ],
  "drifts": [
@@ -1823,6 +2314,12 @@
    "to": "8d433233b5ebd425e3d6543d1b9a53fa9266be0d",
    "kept": 0.982,
    "gained": 4
+  },
+  {
+   "after": 16,
+   "from": "d84ddd8fdc570b3eb528813c8f1c3fd4e6fd55c6",
+   "to": "e1bc6d1b0fb6bdbf1626f49fa51300af09cb414b",
+   "kept": 1
   }
  ],
  "spotFixes": [
@@ -1869,6 +2366,15 @@
    "after": 10,
    "from": "827fe365d14afb65ea7c22a3528b773abd403ace",
    "to": "827fe365d14afb65ea7c22a3528b773abd403ace",
+   "changed": false
+  },
+  {
+   "id": "D48",
+   "run": null,
+   "verdict": "fixed",
+   "after": 16,
+   "from": "d84ddd8fdc570b3eb528813c8f1c3fd4e6fd55c6",
+   "to": "d84ddd8fdc570b3eb528813c8f1c3fd4e6fd55c6",
    "changed": false
   }
  ]

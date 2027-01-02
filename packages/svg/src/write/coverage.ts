@@ -135,7 +135,7 @@ const RAMP = { stops: 'kept', units: 'kept', interpolate: 'kept', hue: 'kept', o
 /** The paint servers whose fields are written one by one: a built-in tile is written whole, as its own record. */
 export const PAINT_SERVER_COVERAGE: CoverageByKind<GradientPaint | ImagePatternPaint> = {
   'linear-gradient': { ...RAMP, from: 'kept', to: 'kept' },
-  'radial-gradient': { ...RAMP, center: 'kept', radius: 'kept' },
-  'conic-gradient': { ...RAMP, center: 'kept', angle: 'kept' },
+  'radial-gradient': { ...RAMP, center: 'kept', radius: 'kept', transform: 'kept' },
+  'conic-gradient': { ...RAMP, center: 'kept', angle: 'kept', transform: 'kept' },
   'image': { src: 'kept', width: 'kept', height: 'kept', units: 'warned', origin: 'kept', transform: 'kept', opacity: 'kept' },
 };

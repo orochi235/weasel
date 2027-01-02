@@ -256,6 +256,66 @@
    "at": "2026-12-27T10:41:41.309Z",
    "matcher": "claude-opus-5-6",
    "findings": 7
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/22-codex.md",
+   "costUsd": 0.7570478,
+   "minutes": 5.007066666666666,
+   "at": "2026-12-30T01:51:43.213Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 23,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/23-codex.md",
+   "costUsd": 0.8447684,
+   "minutes": 5.621083333333333,
+   "at": "2026-12-30T01:58:19.714Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 24,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/24-codex.md",
+   "costUsd": 0.793175,
+   "minutes": 5.034533333333334,
+   "at": "2026-12-30T02:03:53.612Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 25,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/25-codex.md",
+   "costUsd": 0.7962789,
+   "minutes": 4.92655,
+   "at": "2026-12-30T02:08:55.780Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 26,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/26-codex.md",
+   "costUsd": 0.6811753,
+   "minutes": 3.981883333333333,
+   "at": "2026-12-30T02:13:05.701Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -1094,11 +1154,15 @@
    "confidence": "sure",
    "firstOccasion": 5,
    "sightings": [
-    5
+    5,
+    23,
+    25
    ],
    "sources": {
     "codex": [
-     5
+     5,
+     23,
+     25
     ]
    }
   },
@@ -2084,6 +2148,452 @@
      21
     ]
    }
+  },
+  {
+   "id": "D75",
+   "claim": "Snipping a closed contour at its only crossing can leave a dot behind",
+   "where": "packages/geom/src/paths/snipPath.ts:100 (snipPathAt)",
+   "severity": "medium",
+   "scenario": "Snip the top edge of a 100-by-100 square near (5, 0) with a short vertical cutter crossing only at (10, 0). The one stop is at run position 0.1. The wrapped lower bound is -3.9, and adding the four segments back gives 0.10000000000000009. The remainder test accepts that difference as a kept stretch. Its endpoints both store as (10, 0), leaving a drawable zero-length line where the entire contour should have been removed.",
+   "size": "function",
+   "cause": "reconstructing a wrapped stop before testing for an empty remainder",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    25,
+    26
+   ],
+   "sources": {
+    "codex": [
+     22,
+     25,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "Corner symmetry accepts unequal rounded corners as mirror images",
+   "where": "packages/geom/src/paths/symmetryPairing.ts:59 (cornerLands)",
+   "severity": "medium",
+   "scenario": "Reflect a 100-by-100 square across its vertical center with round corner radii of 120 on the left and 240 on the right. Each raw setback saturates at the end of its adjacent edge in the pairing check, so the corners match. Corner expansion scales the requested radii together on the horizontal edges, yielding setbacks of about 33 and 67. The drawn shape is asymmetric even though the symmetry API returns partners.",
+   "size": "design",
+   "cause": "comparing independently saturated requests instead of the contour's clamped setbacks",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    23,
+    24,
+    25,
+    26
+   ],
+   "sources": {
+    "codex": [
+     22,
+     23,
+     24,
+     25,
+     26
+    ]
+   },
+   "fix": [
+    "packages/geom/src/paths/symmetryPairing.ts",
+    "packages/geom/src/paths/corners.ts"
+   ]
+  },
+  {
+   "id": "D77",
+   "claim": "A curve endpoint that is only tangent to a straight edge is reported as crossing it",
+   "where": "packages/geom/src/paths/straightCubic.ts:99 (lineCurveCrossings)",
+   "severity": "medium",
+   "scenario": "Test a horizontal line from (-20, 0) to (20, 0) against the cubic from (-10, 10) with controls (-8, 10) and (-5, 0), ending at (0, 0). The cubic stays above the line and arrives horizontally. The endpoint has zero signed distance and its preceding interval has positive signed distance, so the endpoint is emitted. Since it is inside the line, the caller's shared-end filter leaves it in, even though crossingsAmong excludes tangencies. A merge can thus split and join edges that only touch.",
+   "size": "function",
+   "cause": "a nonzero sign inside the curve substitutes for an endpoint angle check",
+   "confidence": "sure",
+   "recurs": "D70",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    23,
+    24
+   ],
+   "sources": {
+    "codex": [
+     22,
+     23,
+     24
+    ]
+   },
+   "fix": [
+    "packages/geom/src/paths/straightCubic.ts"
+   ]
+  },
+  {
+   "id": "D78",
+   "claim": "A shared stretch hides crossings with another branch of the same cubic",
+   "where": "packages/geom/src/paths/straightOverlaps.ts:53 (curvedOverlapCuts)",
+   "severity": "medium",
+   "scenario": "Use the cubic with controls (18, -9), (-14, 13), (-14, -13), (18, 9) and a second edge made from its first half using de Casteljau splitting. The whole cubic visits (0, 0) at parameters 1/4 and 3/4 on crossing branches. The half-edge visits it at parameter 1/2. Overlap detection adds the shared interval's two ends and has crossingsAmong skip the pair entirely. The whole cubic can still be cut at its self-crossing, but the half-edge misses the matching interior cut, so mergeRegion cannot deduplicate the shared pieces by their ends.",
+   "fix": [
+    "packages/geom/src/paths/crossingsAmong.ts",
+    "packages/geom/src/paths/mergeRegion.ts"
+   ],
+   "size": "design",
+   "cause": "suppressing a whole segment pair after finding a partial overlap",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    25
+   ],
+   "sources": {
+    "codex": [
+     22,
+     25
+    ]
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "Snapping a smooth spiro point onto a G4 point drops the G4 constraints",
+   "where": "packages/geom/src/paths/spiro.ts:99 (joinsOf)",
+   "severity": "medium",
+   "scenario": "Solve an open contour through (0, 0) smooth, (100, 100) G4, (100, 100) smooth, and (200, 0) smooth. The coincident points form one smooth join, so both adjacent spans become Euler spirals. Their end curvatures are zero at the free ends and nonzero at the joined bend, so their curvature derivatives on opposite sides of the join cannot agree. A smooth point snapped onto a G4 point has silently removed the G4 continuity at that location.",
+   "size": "line",
+   "cause": "a coincident join retains G4 only if every point is G4",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "Snip can target another stroke when the probe is directly on a dot",
+   "where": "packages/geom/src/paths/snipPath.ts:68 (snipPathAt)",
+   "severity": "medium",
+   "scenario": "With round caps, use the compound stroke `M5 5 L5 5 M0 8 L10 8`, a cutter `M5 0 L5 10`, a probe at (5, 5), and radius 5. The dot is drawn directly under the probe and touched by the cutter. The subpath parser drops the dot's sole line, so the only candidate is the horizontal stroke three units away. Snip removes half of that stroke and keeps the dot instead of trimming the touched dot.",
+   "fix": [
+    "packages/geom/src/booleans/contours.ts",
+    "packages/geom/src/intersect/pathSegments.ts"
+   ],
+   "size": "design",
+   "cause": "nearest-stroke selection and crossing detection discard drawable point contours",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "Deleting a duplicate anchor can distort the entire adjacent cubic",
+   "where": "packages/geom/src/paths/spanFit.ts:25 (fitCubicThroughDeletion)",
+   "severity": "medium",
+   "scenario": "Delete the second anchor of `M0 0 C0 0 0 0 0 0 C0 100 100 100 100 0` through the path editor. The first cubic is a point, so the surviving cubic can keep its exact controls. The fit instead pins its first control to (0, 0). With the other control constrained to x=100, the result leaves horizontally or along a diagonal instead of vertically.",
+   "size": "function",
+   "cause": "zero-length neighbor supplies the endpoint tangent",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    24
+   ],
+   "sources": {
+    "codex": [
+     23,
+     24
+    ]
+   },
+   "fix": [
+    "packages/geom/src/paths/spanFit.ts"
+   ]
+  },
+  {
+   "id": "D82",
+   "claim": "Incompatible Spiro point kinds silently make a smooth point a corner",
+   "where": "packages/geom/src/paths/spiro.ts:193 (residuals)",
+   "severity": "medium",
+   "scenario": "In an open contour use a right point at (0, 0), a smooth point at (100, 0), and a left point at (100, 100). The endpoint kinds force both segments straight. The solver silently returns a right angle at the smooth point, whose kind promises tangent continuity. These are picker kinds and ordinary point placements. The caller needs an explicit outcome for the incompatible constraints.",
+   "fix": [
+    "packages/geom/src/paths/spiroPath.ts"
+   ],
+   "size": "design",
+   "cause": "line-to-line joins bypass constraint validation",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "A zero-width rectangle gains width when fitted, while the equivalent polygon stays collapsed",
+   "where": "packages/geom/src/paths/transform.ts:61 (fitPathToRect)",
+   "severity": "medium",
+   "scenario": "Resize a rectangle collapsed to width 0 and height 100 into a 50 by 100 target. The rect fast path copies the target and creates a 50-wide filled region. A closed polygon with the same original outline stays width 0 via `rectToRect`. The guide says a source axis with zero extent is translated without scaling, and applies that rule to paths generally.",
+   "size": "line",
+   "cause": "rectangle fast path bypasses degenerate-axis handling",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "An open Spiro contour accepts metadata that omits its terminal point",
+   "where": "packages/geom/src/paths/spiroPath.ts:214 (spiroContoursOf)",
+   "severity": "low",
+   "scenario": "Read an open path produced by `spiroToPath` through (0, 0), (50, 50), and (100, 0), with the last entry removed from both metadata arrays. The counts match and the remaining indexes increase from 0, so `spiroContoursOf` returns a valid-looking two-point contour. The unclaimed tail cannot be an intermediate subdivision because there is no subsequent Spiro point. The editor opens a control path that stops at (50, 50), and its next solve drops the visible tail.",
+   "size": "line",
+   "cause": "checks the start of each open contour but skips its end",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D85",
+   "claim": "Tug trims along an uncut corner and changes the retained stroke",
+   "where": "packages/geom/src/paths/tugPathEnd.ts:288 (trimTail)",
+   "severity": "medium",
+   "scenario": "Tug the end of `M0 0 L100 0 L100 100` backward by 90 units with a bevel setback of 30 at (100, 0). The visible path runs from (70, 0) to (100, 30) along the bevel, then 70 units straight to the end. Trimming 90 units along it should leave the end about (85.86, 15.86), partway along the original bevel. Tug cuts the underlying vertical segment at (100, 10), and rendering clamps the old bevel to 10, also changing the retained horizontal run.",
+   "size": "design",
+   "cause": "arc length and splitting use the editable edges before corner expansion",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D86",
+   "claim": "A duplicated spiro point can make a required straight edge curved",
+   "where": "packages/geom/src/paths/spiro.ts:125 (buildSystem)",
+   "severity": "medium",
+   "scenario": "In an open contour with points at (0,0), (10,0), (10,0), (20,10), (30,10), give the first (10,0) point kind `right` and the remaining points kind `smooth`. The straight-side constraint applies only to the zero-length edge between the duplicates. The joined point is then treated as smooth, so the visible edge from (10,0) to (20,10) is solved as a spiral. With the points coincident, the straight-side constraint should apply to the outgoing edge of their join.",
+   "fix": [
+    "packages/geom/src/paths/spiro.ts"
+   ],
+   "size": "function",
+   "cause": "zero-length edge consumes the one-sided constraint",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24,
+    26
+   ],
+   "sources": {
+    "codex": [
+     24,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D87",
+   "claim": "Collapsing a polygon axis can move a closing endpoint off that axis",
+   "where": "packages/geom/src/paths/transformPath.ts:111 (transformPolygon)",
+   "severity": "low",
+   "scenario": "Map `M0 0 L0 20 Q5 10 10 0 Z` with `[0,0,0,1,10000,0]`, as when fitting to a zero-width target. All points should have x=10000. The transformed quadratic endpoint coincides with the opening move, so closing-anchor preservation nudges the endpoint to the next float32 x, 10000.0009765625. The output acquires nonzero width and a sliver of signed area.",
+   "fix": [
+    "packages/geom/src/paths/transformPath.ts",
+    "packages/geom/src/paths/preserveClosingAnchors.ts"
+   ],
+   "size": "function",
+   "cause": "closing-anchor preservation perturbs coordinates along a collapsed axis",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24
+   ],
+   "sources": {
+    "codex": [
+     24
+    ]
+   }
+  },
+  {
+   "id": "D88",
+   "claim": "Snipping a long stroke can erase a short surviving run",
+   "where": "packages/geom/src/paths/snipPath.ts:112 (snipPathAt)",
+   "severity": "medium",
+   "scenario": "Trim a horizontal stroke from x=0 to x=1,000,000 stored with origin (0,0). Use vertical cutters at x=0.01 and x=10 and probe x=5. The kept runs should be [0,0.01] and [10,1,000,000]. Writing both in one temporary path picks an origin of x=500,000, where the first run's endpoints round to the same float32 offset. Rejoining in the input frame cannot recover the lost stub, even though that frame can store it.",
+   "fix": [
+    "packages/geom/src/paths/snipPath.ts",
+    "packages/geom/src/intersect/writeSubpaths.ts",
+    "packages/geom/src/booleans/cutRegions.ts"
+   ],
+   "size": "function",
+   "cause": "float32 rounding in a temporary frame before rejoining",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24
+   ],
+   "sources": {
+    "codex": [
+     24
+    ]
+   }
+  },
+  {
+   "id": "D89",
+   "claim": "A tween can lose a visible stroke even when both inputs are the same path",
+   "where": "packages/geom/src/paths/tweenPaths.ts:78 (prepareTween)",
+   "severity": "medium",
+   "scenario": "Build a compound path in the (0,0) frame with one open line from (0,0) to (0.01,0) and another from (999900,10) to (1000000,10). Tween it to itself. Even at t=0, rewriting the contours picks a shared origin at x=500000. The two ends of the short line become the same float32 coordinate, turning the stroke into a dot or making it disappear depending on the cap. The input frame represents both contours, so a self-tween should retain the short stroke.",
+   "fix": [
+    "packages/geom/src/paths/tweenPaths.ts",
+    "packages/geom/src/paths/cubicContours.ts"
+   ],
+   "size": "function",
+   "cause": "tween writer discards source storage frame",
+   "confidence": "sure",
+   "recurs": "D63",
+   "firstOccasion": 24,
+   "sightings": [
+    24
+   ],
+   "sources": {
+    "codex": [
+     24
+    ]
+   }
+  },
+  {
+   "id": "D90",
+   "claim": "A half-turn can return a three-cycle of anchor partners instead of a reciprocal pairing",
+   "where": "packages/geom/src/paths/symmetryPairing.ts:229 (pairAnchors)",
+   "severity": "low",
+   "scenario": "Ask for a half-turn about the origin with tolerance 1 on a compound path with three identical horizontal segments of length 0.1, centered at (0.7,0), (0,0.7), and (-0.7,-0.7). Each segment lands within tolerance of either other segment in reverse order, and none lands within tolerance of itself. There is no reciprocal assignment, but the fallback returns a three-cycle. Applying the pairing twice should return each anchor to itself, or the half-turn should be rejected.",
+   "size": "line",
+   "cause": "directed assignment fallback after reciprocal matching fails",
+   "confidence": "sure",
+   "recurs": "D61",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D91",
+   "claim": "A backward curvature drag can stay stuck trimming when the pointer returns ahead of the end",
+   "where": "packages/geom/src/paths/tugPathEnd.ts:108 (lengthToward)",
+   "severity": "medium",
+   "scenario": "Tug the end of a quarter-circle path in curvature mode. Drag backward around its curvature center through 270 degrees. The pointer is now at the point where a 90-degree extension would end, but `lengthToward` keeps returning approximately minus 270 degrees of arc length because the drag passes its last distance as `near`. `trimTail` can only remove the original quarter circle and clamps even that, so the preview stays almost fully trimmed while the same pointer is exactly reachable by growing the end. This is the backward branch, independent of the tested wrap after a full forward turn.",
+   "size": "function",
+   "cause": "unwrapping backward around a circle although negative lengths trim the original path",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D92",
+   "claim": "A second contour can defeat Spiro's precision rebase even when a valid shared origin exists",
+   "where": "packages/geom/src/paths/spiroPath.ts:143 (spiroToPath)",
+   "severity": "low",
+   "scenario": "Add a straight contour from x = -10000 to x = 0 to the short straight contour from x = 10000.0002 to x = 10000.1002 in the existing precision test, with all y coordinates zero. The origin-free fit misses the short contour’s default 0.00001 error limit. The only retry centers the complete bounds near x = 0.0501 and still rounds the short endpoints too coarsely. A shared origin at x = 10000 would keep the long contour exact and put both short endpoints within tolerance, but the call warns and returns a path outside tolerance.",
+   "size": "function",
+   "cause": "bounds midpoint is the only retry when endpoint storage exceeds tolerance",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D93",
+   "claim": "A corner on another contour changes a quadratic snip into a cubic",
+   "where": "packages/geom/src/paths/snipPath.ts:68 (snipPathAt)",
+   "severity": "low",
+   "scenario": "Snip the quadratic in `M0 0 Q10 10 20 0 M40 0 H60 V20 H40 Z` at a vertical cutter through x = 10. If the rectangle has an active round corner, `parseSubpaths` expands corners for the whole compound path and rewrites the separate quadratic as a cubic before the cut. Both snip outputs then use cubic commands for the pieces of the quadratic. The same cut without the rectangle’s corner returns quadratic commands, as promised by the snip API.",
+   "fix": [
+    "packages/geom/src/paths/corners.ts",
+    "packages/geom/src/booleans/contours.ts"
+   ],
+   "size": "function",
+   "cause": "wholesale corner expansion raises untouched quadratics to cubics before trimming",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D94",
+   "claim": "SpiroPath's documentation of `at` describes an anchor fold that the writer deliberately prevents",
+   "where": "packages/geom/src/paths/spiroPath.ts:29 (SpiroPath.at)",
+   "severity": "low",
+   "scenario": "Write a closed contour of corner points at (0,0), (100,0), and (0,0), as in the Spiro round-trip test. The last point arrives by a cubic and closes to its coincident first point by a zero-length edge. The anchor writer spells out that closing edge to keep the two point anchors distinct, so the last entry of `at` is greater than the first. A caller following the documented rule would treat the last point as sharing the first point's anchor.",
+   "size": "line",
+   "cause": "mapping documentation assumes the arriving curve is folded even when the close is spelled out",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "codex": [
+     26
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -2316,7 +2826,7 @@
  },
  "lines": 1651,
  "firstArea": "geom.paths.part2_3",
- "reviewAt": "608e82cdf72964546b2109c0e42cdd9440d99bd3",
+ "reviewAt": "364a654527fa08eedf7aea3e652ce5db96173ccd",
  "spotFixes": [
   {
    "id": "D8",
@@ -2425,6 +2935,24 @@
    "from": "54bd1a6af0f10342954b71ff1a4037242f426e4c",
    "to": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
    "changed": true
+  },
+  {
+   "id": "D57",
+   "run": null,
+   "verdict": "fixed",
+   "after": 21,
+   "from": "ede9c5cada8a0cca48137945763742af27a34199",
+   "to": "ede9c5cada8a0cca48137945763742af27a34199",
+   "changed": false
+  },
+  {
+   "id": "D63",
+   "run": null,
+   "verdict": "fixed",
+   "after": 21,
+   "from": "ede9c5cada8a0cca48137945763742af27a34199",
+   "to": "ede9c5cada8a0cca48137945763742af27a34199",
+   "changed": false
   }
  ],
  "fixMoves": [
@@ -2440,6 +2968,13 @@
    "after": 10,
    "from": "064feec1dc156ebbb23d207963d837243752ed03",
    "to": "32eef14ba55b456e6c01e34c4450ce9be77d7b5b",
+   "changed": true
+  },
+  {
+   "run": 2397,
+   "after": 21,
+   "from": "608e82cdf72964546b2109c0e42cdd9440d99bd3",
+   "to": "ede9c5cada8a0cca48137945763742af27a34199",
    "changed": true
   }
  ],
@@ -2457,6 +2992,12 @@
    "to": "608e82cdf72964546b2109c0e42cdd9440d99bd3",
    "kept": 0.975,
    "gained": 1
+  },
+  {
+   "after": 21,
+   "from": "ede9c5cada8a0cca48137945763742af27a34199",
+   "to": "364a654527fa08eedf7aea3e652ce5db96173ccd",
+   "kept": 1
   }
  ]
 }

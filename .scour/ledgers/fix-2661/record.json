@@ -1,0 +1,433 @@
+{
+ "run": 2661,
+ "areas": [
+  {
+   "area": "routing.interactions.actions.invoke",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "96c2be1334540e3d3b56c10f4a5c2325d96aabc1",
+     "defects": [
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/lastOperation.ts"
+       ]
+      },
+      {
+       "id": "D85",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/invoker.ts"
+       ]
+      },
+      {
+       "id": "D83",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/lastOperation.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/lastOperation.ts"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/lastOperation.ts",
+        "packages/routing/src/interactions/actions/lastOperationStack.ts",
+        "packages/history/src/history.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/lastOperation.ts"
+       ]
+      },
+      {
+       "id": "D88",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/lastOperation.ts",
+        "packages/routing/src/interactions/actions/pressScope.ts",
+        "packages/routing/src/interactions/dispatcher/startGesture.ts"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/tuning.ts",
+        "packages/routing/src/interactions/actions/lastOperation.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/tuning.ts"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/tunedForm.ts"
+       ]
+      },
+      {
+       "id": "D87",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/tunedForm.ts"
+       ]
+      },
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/runGates.ts",
+        "packages/routing/src/interactions/actions/actionsNode.ts",
+        "packages/routing/src/interactions/actions/showPreview.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/toolOffhand.ts"
+       ]
+      },
+      {
+       "id": "D82",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/lastOperation.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/useCommand.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/useOngoingAction.ts"
+       ]
+      },
+      {
+       "id": "D89",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/invoker.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/lastOperation.ts",
+        "packages/routing/src/interactions/dispatcher/useGestureDispatcher.tsx"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/pressScope.ts",
+        "packages/routing/src/interactions/dispatcher/startGesture.ts",
+        "packages/routing/src/interactions/actions/lastOperation.ts"
+       ]
+      },
+      {
+       "id": "D86",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/lastOperation.ts"
+       ]
+      },
+      {
+       "id": "D81",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/lastOperation.ts"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/lastOperation.ts"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/lastOperationStack.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/lastOperation.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "[D76] Rejected UI update becomes the recorded value (scour) | fixed f7a2821000",
+       "sha": "f7a2821000"
+      },
+      {
+       "id": "D85",
+       "verdict": "fixed",
+       "line": "[D85] Release defaults replace the values the gesture used (scour) | fixed a1148e1fbd",
+       "sha": "a1148e1fbd"
+      },
+      {
+       "id": "D83",
+       "verdict": "fixed",
+       "line": "[D83] A covering journal leaves an operation adjustable (scour) | fixed 31bdb4e610. Capture copies and compares undo entries at the start and end of an eligible run.",
+       "sha": "31bdb4e610"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] An edit run from a history observer disappears from Last Operation (scour) | fixed 1ce15af786. Capture copies and compares undo entries at the start and end of an eligible run.",
+       "sha": "1ce15af786"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] Failed replay leaves suspended journal edits applied (scour) | fixed 7a3abd1c1d",
+       "sha": "7a3abd1c1d"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] Last Operation restores the default of a cleared option (scour) | fixed d04d512998",
+       "sha": "d04d512998"
+      },
+      {
+       "id": "D88",
+       "verdict": "not a defect",
+       "line": "[D88] The original immediate gate and replay gate receive different event metadata (scour) | not a defect (no longer applies). The current dispatcher already passes the synthesized invocation params to the original immediate gate, including for drops.",
+       "sha": null
+      },
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "[D78] Invoker wrappers drop prototype methods and getters (scour) | fixed 0ef4eba7ba",
+       "sha": "0ef4eba7ba"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] Merging cyclic params overflows the stack (scour) | fixed 8cfc22f80d. A merge allocates temporary weak maps for overlapping plain-object branches.",
+       "sha": "8cfc22f80d"
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "[D84] A tuning’s condition hides independent action fields (scour) | fixed c0d39d1d0b",
+       "sha": "c0d39d1d0b"
+      },
+      {
+       "id": "D87",
+       "verdict": "fixed",
+       "line": "[D87] An earlier tuning’s field survives a later field override (scour) | fixed ba335b0802",
+       "sha": "ba335b0802"
+      },
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "[D79] A registry gate and invoker read different tuning values (scour) | fixed e84aeb872d",
+       "sha": "e84aeb872d"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] AltGraph blocks its own held binding (scour) | fixed 1c060a406a",
+       "sha": "1c060a406a"
+      },
+      {
+       "id": "D82",
+       "verdict": "fixed",
+       "line": "[D82] One failing settings writer blocks the other writers (scour) | fixed 3554fda395",
+       "sha": "3554fda395"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] Rerender keeps an obsolete cyclic parameter graph (scour) | fixed 6d76b58923",
+       "sha": "6d76b58923"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] A UI control cannot open a parameterless action (scour) | fixed b5ca3636c8",
+       "sha": "b5ca3636c8"
+      },
+      {
+       "id": "D89",
+       "verdict": "fixed",
+       "line": "[D89] The invoker contract omits palette variant params (scour) | fixed cdf5793107",
+       "sha": "cdf5793107"
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "[D75] A tool switch dismisses another canvas’s operation (scour) | fixed 83b8b0e27c",
+       "sha": "83b8b0e27c"
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] Snip stays adjustable after leaving its tool (scour) | fixed 83b8b0e27c",
+       "sha": "83b8b0e27c"
+      },
+      {
+       "id": "D86",
+       "verdict": "fixed",
+       "line": "[D86] Selection restoration failure leaves the edit undone (scour) | fixed 3554fda395",
+       "sha": "3554fda395"
+      },
+      {
+       "id": "D81",
+       "verdict": "fixed",
+       "line": "[D81] A settings notification can reenter adjustment (scour) | fixed 3554fda395",
+       "sha": "3554fda395"
+      },
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "[D77] Binding a settings writer can prevent a command from running (scour) | fixed 3554fda395",
+       "sha": "3554fda395"
+      },
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "[D80] A form breaks coalescing for an invoker without replay (scour) | fixed 0d3a55ff30",
+       "sha": "0d3a55ff30"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] Throwing UI tuning leaves a history observer installed (scour) | fixed 3554fda395",
+       "sha": "3554fda395"
+      }
+     ],
+     "commits": 50,
+     "branch": "scour2661-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 61,
+      "testFiles": {
+       "failed": 0,
+       "passed": 847,
+       "total": 847
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 2.218663466666667,
+     "minutes": 27.673792592592594
+    }
+   ]
+  },
+  {
+   "area": "routing.interactions.dispatcher.records",
+   "ledgerCommit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "96c2be1334540e3d3b56c10f4a5c2325d96aabc1",
+     "defects": [
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/dispatcherApi.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/dispatchTrace.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/pressOpens.ts",
+        "packages/routing/src/interactions/dispatcher/channels/pointer.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] Trace docs omit invocation options from duplicate detection (scour) | fixed 8d1ce20fe9",
+       "sha": "8d1ce20fe9"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Fractional trace capacity records entries it cannot retain (scour) | fixed 51fd31dafd",
+       "sha": "51fd31dafd"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] An immediate pass blocks an ongoing press in resolved mode (scour) | fixed 25c6e5989f. Resolved capture evaluates additional press candidates when an immediate winner could pass.",
+       "sha": "25c6e5989f"
+      }
+     ],
+     "commits": 50,
+     "branch": "scour2661-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 61,
+      "testFiles": {
+       "failed": 0,
+       "passed": 847,
+       "total": 847
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.27733293333333336,
+     "minutes": 3.4592240740740743
+    }
+   ]
+  }
+ ],
+ "commit": "96c2be1334540e3d3b56c10f4a5c2325d96aabc1",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-01T15:15:45.795Z"
+}

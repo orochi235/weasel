@@ -12,6 +12,11 @@ import { describedBy } from '../../Disabled/HoldReason';
 import { useFieldControl } from '../../Field/fieldSemantics';
 import { inertWhen } from '../../../inertWhen';
 
+interface DialogSession {
+  close: () => void;
+  exit: () => void;
+}
+
 /** Props for `<DialogRow>`. Its auto, changed, reset, and error state come from the `<RowScope>` around it. */
 export interface DialogRowProps extends PropertyMetricProps, DisableableProps {
   label: ReactNode;
@@ -19,7 +24,8 @@ export interface DialogRowProps extends PropertyMetricProps, DisableableProps {
    *  line; a longer one is cut off with an ellipsis. */
   summary: ReactNode;
   /** The dialog's body. A function runs only while the dialog is open, as a
-   *  component — it may use hooks — and is handed `close`. */
+   *  component — it may use hooks — and is handed `close`. A disabled row makes the body
+   *  inert. Native editors must read the read-only scope themselves. */
   children: ReactNode | ((close: () => void) => ReactNode);
   /** The dialog's heading. Defaults to `label`. */
   title?: ReactNode;
@@ -65,32 +71,32 @@ export function DialogRow({
   disabled: own,
   disabledReason,
 }: DialogRowProps) {
-  const [open, setOpen] = useState(false);
   // Held by its own props or any scope around it. A row held while its dialog is open keeps it open, takes no
   // edit in it and commits nothing: every way out closes it as a cancel.
   const { disabled: held, reason } = useDisabled({ disabled: own, disabledReason });
   const { readOnly, reason: readOnlyReason } = useReadOnly();
-  const exit = (): void => {
-    setOpen(false);
-    onCancel?.();
+  const [session, setSession] = useState<DialogSession | null>(null);
+  const [open, setOpen] = useState(false);
+  const active = useRef<DialogSession | null>(null);
+  const settlement = useLatest({ held, onDone, onCancel });
+  useLayoutEffect(() => () => { active.current = null; }, []);
+
+  const openDialog = (): void => {
+    if (active.current) return;
+    const settle = (dismiss: boolean): void => {
+      if (active.current !== opening) return;
+      active.current = null;
+      setOpen(false);
+      const { held, onDone, onCancel } = settlement.current;
+      const callback = held || (dismiss && onCancel) ? onCancel : onDone;
+      callback?.();
+    };
+    const opening: DialogSession = { close: () => settle(false), exit: () => settle(true) };
+    active.current = opening;
+    setSession(opening);
+    setOpen(true);
+    onOpen?.();
   };
-  // A body may call `close` from a handler it kept from before the hold: it reads the row as it is then.
-  const heldNow = useLatest(held);
-  const close = (): void => {
-    if (heldNow.current) {
-      exit();
-      return;
-    }
-    setOpen(false);
-    onDone?.();
-  };
-  const body = useRef<HTMLDivElement | null>(null);
-  // Focus in the body would be dropped to the page as the body goes inert; it goes to the dialog instead.
-  useLayoutEffect(() => {
-    const el = body.current;
-    if (!held || !el?.contains(el.ownerDocument.activeElement)) return;
-    el.closest<HTMLElement>('[role="dialog"]')?.focus();
-  }, [held]);
   return (
     <PropertyRow
       label={label}
@@ -106,60 +112,57 @@ export function DialogRow({
       // the dialog from the label — and the label is the auto toggle.
       group
     >
-      <DialogTrigger
-        summary={summary}
-        onPress={() => {
-          setOpen(true);
-          onOpen?.();
-        }}
-      />
+      <DialogTrigger summary={summary} onPress={openDialog} />
       {/* The row's hold reaches through the portal; Cancel and the close button stay live under it. */}
       <Unheld>
         <Dialog
           open={open}
           dismissable
-          onOpenChange={(next) => {
-            if (next) return;
-            if (onCancel) exit();
-            else close();
-          }}
+          onOpenChange={(next) => { if (!next) session?.exit(); }}
           title={title ?? label}
           footer={
             footer === undefined ? (
               <>
                 {onCancel && (
-                  <Button variant="ghost" onClick={exit}>
+                  <Button variant="ghost" onClick={session?.exit}>
                     Cancel
                   </Button>
                 )}
-                <Button stance="confirm" onClick={close} disabled={held} disabledReason={reason}>
+                <Button stance="confirm" onClick={session?.close} disabled={held} disabledReason={reason}>
                   Done
                 </Button>
               </>
             ) : (
-              footer === null ? undefined : <Disabled when={held} reason={reason}>{footer}</Disabled>
+              footer === null ? undefined : <DialogRegion held={held} reason={reason}>{footer}</DialogRegion>
             )
           }
         >
-          {/* Drawn inert while held, so a native editor takes no input either; the same tree either way, so a
-              flip does not remount the body. */}
-          <div
-            ref={(el) => {
-              body.current = el;
-              inertWhen(held)(el);
-            }}
-            className={s.dialogBody}
-          >
-            <Disabled when={held} reason={reason}>
-              <ReadOnly when={readOnly} reason={readOnlyReason}>
-                {typeof children === 'function' ? <DialogBody render={children} close={close} /> : children}
-              </ReadOnly>
-            </Disabled>
-          </div>
+          <DialogRegion held={held} reason={reason} className={s.dialogBody}>
+            <ReadOnly when={readOnly} reason={readOnlyReason}>
+              {typeof children === 'function' ? session && <DialogBody render={children} close={session.close} /> : children}
+            </ReadOnly>
+          </DialogRegion>
         </Dialog>
       </Unheld>
     </PropertyRow>
   );
+}
+
+function DialogRegion({ held, reason, className = s.dialogFooterRegion, children }: {
+  held: boolean;
+  reason: string | undefined;
+  className?: string;
+  children: ReactNode;
+}) {
+  const region = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = region.current;
+    if (held && el?.contains(el.ownerDocument.activeElement)) {
+      el.closest<HTMLElement>('[role="dialog"]')?.focus();
+    }
+    inertWhen(held)(el);
+  }, [held]);
+  return <div ref={region} className={className}><Disabled when={held} reason={reason}>{children}</Disabled></div>;
 }
 
 /** The button that opens the dialog, drawn inside the row so it reads the row's label and hold: named "Edit" and

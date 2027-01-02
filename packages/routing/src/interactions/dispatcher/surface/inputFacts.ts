@@ -52,6 +52,12 @@ export function worldPointOf(event: InputEvent): { x: number; y: number } | unde
   }
 }
 
+export function pressAffordanceOf(event: InputEvent) {
+  return event.kind === 'pointerdown' || event.kind === 'click' || event.kind === 'doubleclick' || event.kind === 'contextmenu'
+    ? event.affordance
+    : undefined;
+}
+
 /** The point `Action.enabled` is asked at: where the event landed, but for a double-click its press, where its target
  *  was classified, so a release drifting off the body the binding matched does not decline it. */
 export function gatePointOf(event: InputEvent): { x: number; y: number } | undefined {

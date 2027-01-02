@@ -1,6 +1,6 @@
 import type { PrefGroup, PrefLeaf, PrefList, PrefSection } from '@weasel-js/prefs';
 import { ReadOnly } from '@weasel-js/ui/components/Disabled';
-import { PrefControl } from '@weasel-js/ui/components/Prefs';
+import { PrefControl, summarizeLeaf } from '@weasel-js/ui/components/Prefs';
 import { withConfigValueAt } from '../config/path';
 import type { LeafRenderer, ResolvedConfig } from '../config/types';
 import { conditionedLeaf } from '../config/visible';
@@ -66,7 +66,10 @@ export function CompoundRow({
   value,
   setValue,
 }: {
-  dialog: Omit<DraftDialogRowProps, 'value' | 'setValue' | 'children'>;
+  dialog: Omit<
+    DraftDialogRowProps,
+    'value' | 'setValue' | 'children' | 'summary' | 'disabledReason'
+  >;
   control: Omit<CompoundControlProps, 'value' | 'onChange'>;
   value: unknown;
   setValue: (value: unknown) => void;
@@ -74,7 +77,14 @@ export function CompoundRow({
   // A readout's dialog shows its value: every control in it is read-only, and Done writes nothing.
   const readOnly = isReadoutLeaf(control.leaf);
   return (
-    <DraftDialogRow {...dialog} value={value} setValue={setValue} readOnly={readOnly}>
+    <DraftDialogRow
+      {...dialog}
+      summary={summarizeLeaf(control.leaf, value)}
+      disabledReason={control.leaf.disabledReason}
+      value={value}
+      setValue={setValue}
+      readOnly={readOnly}
+    >
       {(draft, setDraft) => (
         <ReadOnly when={readOnly}>
           <CompoundControl

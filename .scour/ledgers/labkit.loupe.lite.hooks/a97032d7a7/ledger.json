@@ -1,0 +1,1309 @@
+{
+ "area": "labkit.loupe.lite.hooks",
+ "commit": "a97032d7a720ea20d3cf402866cf742060b16911",
+ "files": [
+  "packages/labkit/src/loupe/lite/types.ts",
+  "packages/labkit/src/loupe/lite/useFollowHost.ts",
+  "packages/labkit/src/loupe/lite/useFollowed.ts",
+  "packages/labkit/src/loupe/lite/useHostMoves.ts",
+  "packages/labkit/src/loupe/lite/useLensDamage.ts",
+  "packages/labkit/src/loupe/lite/useLensReport.ts",
+  "packages/labkit/src/loupe/lite/useLitePlacement.ts",
+  "packages/labkit/src/loupe/lite/useLiteSlot.ts",
+  "packages/labkit/src/loupe/lite/useLoupe.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.5144031,
+   "minutes": 4.56585,
+   "at": "2026-12-30T04:40:15.153Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4556443,
+   "minutes": 3.0413666666666668,
+   "at": "2026-12-30T04:44:03.619Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4789881,
+   "minutes": 3.21055,
+   "at": "2026-12-30T04:47:58.245Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5823571000000001,
+   "minutes": 4.3620833333333335,
+   "at": "2026-12-30T04:53:20.910Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4421518,
+   "minutes": 3.3655166666666667,
+   "at": "2026-12-30T05:50:20.138Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A visible lite lens can keep sampling stale screen coordinates after its host moves.",
+   "where": "packages/labkit/src/loupe/lite/useLitePlacement.ts:76",
+   "severity": "medium",
+   "scenario": "A scroll or layout shift moves the host without changing the local aim, visibility, host ref identity, or display density. The capture request can sample a different location from the one under the lens until further pointer input.",
+   "cause": "Host movement does not trigger client-coordinate recomputation.",
+   "fix": [
+    "packages/labkit/src/loupe/lite/useLoupe.ts"
+   ],
+   "size": "design",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.lite",
+    "commit": "65119ae9d11b99baee1faf39d92748f8909a799e",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A newly attached or replaced lens-report callback misses the currently visible lens.",
+   "where": "packages/labkit/src/loupe/lite/useLensReport.ts:15",
+   "severity": "medium",
+   "scenario": "A callback is attached or replaced while the visible lens is stationary. It receives no current value until the lens changes or closes, so a host using the callback to paint a hollow lens can stay blank.",
+   "cause": "Report deduplication considers only lens geometry.",
+   "fix": [
+    "packages/labkit/src/loupe/lite/useLensDamage.ts"
+   ],
+   "size": "function",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.lite",
+    "commit": "65119ae9d11b99baee1faf39d92748f8909a799e",
+    "id": "D2",
+    "sightings": [
+     1,
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "The LiteLoupe mode documentation promises a source switch the option cannot make.",
+   "where": "packages/labkit/src/loupe/lite/types.ts:62 (LoupeOptions)",
+   "severity": "medium",
+   "scenario": "Give a lite lens `mode=\"pixel\"` over a CanvasStack that offers both Live and Pixels → it still draws Live as specified by the lite source-routing guide, although the public option promises the presented pixels. The mode reaches the model, while source selection and slot requests never read it.",
+   "size": "design",
+   "cause": "model option documentation describes source selection",
+   "confidence": "sure",
+   "fix": [
+    "packages/labkit/src/loupe/lite/liteSource.ts",
+    "packages/labkit/src/loupe/lite/types.ts",
+    "packages/labkit/src/loupe/lite/LiteLoupe.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.lite",
+    "commit": "65119ae9d11b99baee1faf39d92748f8909a799e",
+    "id": "D3",
+    "sightings": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A border or scroll on the lab body offsets the portal.",
+   "where": "packages/labkit/src/loupe/lite/useLitePlacement.ts:42 (placementOf)",
+   "severity": "low",
+   "scenario": "Give a lab body an 8 px border → its Lite bubble sits 8 px down and right of its intended center. With a scrolling lab body the bubble also shifts by the scroll offset. Absolute positioning starts inside the border in the scrolled box, while placement measures from the border-box corner.",
+   "size": "function",
+   "cause": "wrong origin for absolute positioning",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.lite",
+    "commit": "65119ae9d11b99baee1faf39d92748f8909a799e",
+    "id": "D6",
+    "sightings": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Unmounting a hollow loupe can leave its last drawing on a retained tiled surface.",
+   "where": "packages/labkit/src/loupe/lite/useLensDamage.ts:59 (useLensDamage)",
+   "severity": "medium",
+   "scenario": "A tile painter uses a hollow LiteLoupe with its default wrapper, and the caller removes the loupe while retaining the tile and surface. React has already cleared the wrapper ref when passive cleanup tries to invalidate the old box. The null report clears the painter's lens state but no damage schedules the tile to erase it.",
+   "size": "function",
+   "cause": "cleanup needs geometry from a ref already detached",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.lite",
+    "commit": "65119ae9d11b99baee1faf39d92748f8909a799e",
+    "id": "D7",
+    "sightings": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The Lite eyedropper ignores the click position and requires a prior hover.",
+   "where": "packages/labkit/src/loupe/lite/useLoupe.ts:241 (useLoupe)",
+   "severity": "medium",
+   "scenario": "Tap a raw canvas with dropping enabled on a touchscreen, without a pointer move first. The synthesized click carries client coordinates, but the loupe adapter discards them. With no hover stored, the eyedropper silently takes no sample. A release at a different point from the last hover can sample the old point instead.",
+   "fix": [
+    "packages/loupe/src/actions.ts",
+    "packages/labkit/src/loupe/lite/hostLoupe.ts"
+   ],
+   "size": "function",
+   "cause": "click adapter drops the available release coordinates",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.lite",
+    "commit": "65119ae9d11b99baee1faf39d92748f8909a799e",
+    "id": "D8",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Enabling the lens under a stationary pointer reports the previous aim before reporting the current one.",
+   "where": "packages/labkit/src/loupe/lite/useLoupe.ts:212 (useLoupe)",
+   "severity": "medium",
+   "scenario": "Move over an initially disabled host at (150, 100), then enable it through a toolbar or external control without another move. The first visible render computes the lens from the model's opening aim at (0, 0). The enable effect advances the model, but the report effect from that commit still delivers the origin box to the host painter before the next commit delivers the pointer box.",
+   "size": "function",
+   "cause": "visible state opens in render before the model is re-aimed in an effect",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.lite",
+    "commit": "65119ae9d11b99baee1faf39d92748f8909a799e",
+    "id": "D11",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Removing the active source can leave the last sampled color reported indefinitely.",
+   "where": "packages/labkit/src/loupe/lite/useLoupe.ts:227 (useLoupe)",
+   "severity": "medium",
+   "scenario": "With the pointer still over a visible standalone LiteLoupe, remove its source prop after it reported a color. The slot detaches and displays no source, but the resampling effect exits when the subscription becomes undefined. State and the color callback retain the old color until the next aim instead of reporting null when the source goes away.",
+   "size": "function",
+   "cause": "initial resampling is gated on subscription availability",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.lite",
+    "commit": "65119ae9d11b99baee1faf39d92748f8909a799e",
+    "id": "D12",
+    "sightings": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A themed host with paint containment clips the lens where it extends past the host.",
+   "where": "packages/labkit/src/loupe/lite/useLitePlacement.ts:45 (placementOf)",
+   "severity": "medium",
+   "scenario": "Point hostRef at an element with `data-wzl-theme` and `contain: paint`, and place the lens 30px beyond its edge → fixedSeat chooses the host itself as both the portal and fixed containing block, so its paint containment clips the bubble.",
+   "fix": [
+    "packages/gestures/src/ui/fixedSeat.ts"
+   ],
+   "size": "design",
+   "cause": "the seat may be the same clipping element the portal needs to escape",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.lite",
+    "commit": "65119ae9d11b99baee1faf39d92748f8909a799e",
+    "id": "D14",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A followed camera can remain stuck on a view between frames.",
+   "where": "packages/labkit/src/loupe/lite/useFollowed.ts:19 (useFollowed)",
+   "severity": "low",
+   "scenario": "The RAF loop observes camera A. The camera moves to B and a parent render commits B before the next RAF. If the camera returns to A before that RAF, the comparison to the last RAF value suppresses the render and LensRegion's copied view stays at B until another change.",
+   "size": "function",
+   "cause": "comparison uses the last frame observation instead of the last committed value",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.lite",
+    "commit": "65119ae9d11b99baee1faf39d92748f8909a799e",
+    "id": "D16",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The eyedropper treats clipped square corners as magnified content.",
+   "where": "packages/labkit/src/loupe/lite/useLoupe.ts:72 (insideLens)",
+   "severity": "low",
+   "scenario": "Put a square lens over a host with visibly rounded small-radius corners and click just inside the bounding box's corner where the underlying host shows through → the pick maps through the lens and returns a different source point instead of the visible host color.",
+   "fix": [
+    "packages/labkit/src/loupe/lite/LoupeBubble.tsx",
+    "packages/labkit/src/loupe/Loupe.less"
+   ],
+   "size": "function",
+   "cause": "square hit test ignores the bubble's rounded clipping",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.lite",
+    "commit": "65119ae9d11b99baee1faf39d92748f8909a799e",
+    "id": "D17",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Replacing onLens while the lens is visible leaves the previous drawing owner without a signal to clear its drawing.",
+   "where": "packages/labkit/src/loupe/lite/useLensReport.ts:17 (useLensReport)",
+   "severity": "medium",
+   "scenario": "While a hollow lens is up, switch from one stable host painter to another while keeping the same lens geometry. The new painter receives no current lens because the geometry key is unchanged. When the lens hides, only the new painter gets null, leaving the previous painter's magnified pixels in place if its drawing surface survives.",
+   "fix": [
+    "packages/labkit/src/loupe/lite/useLensDamage.ts"
+   ],
+   "size": "function",
+   "cause": "report deduplication ignores callback ownership",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.lite",
+    "commit": "65119ae9d11b99baee1faf39d92748f8909a799e",
+    "id": "D19",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "After a host change, hollow-lens damage can invalidate the new host and leave the previous drawing on the old host.",
+   "where": "packages/labkit/src/loupe/lite/useLensDamage.ts:50 (useLensDamage)",
+   "severity": "medium",
+   "scenario": "Draw a hollow lens over host A on a shared tiled surface, then redirect hostRef to a different element B while A stays mounted. On the next lens report, both the previous box and the new box are converted using B. If A and B cover different tiles, the magnified image can remain painted on A because its tiles were never dirtied.",
+   "size": "function",
+   "cause": "previous box lacks its originating host",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.lite",
+    "commit": "65119ae9d11b99baee1faf39d92748f8909a799e",
+    "id": "D20",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A shown lens can survive removal of its host.",
+   "where": "packages/labkit/src/loupe/lite/useLitePlacement.ts:101 (useLitePlacement)",
+   "severity": "medium",
+   "scenario": "Hover an enabled LiteLoupe with an external hostRef, then conditionally remove the host while leaving the loupe mounted. Removing the DOM element need not fire pointerleave. The hook still considers the pointer over the host, and the unchanged ref object and lens geometry leave the last portal placement in state. Even if a later measurement removes the bubble, onLens still has the old lens. Both should clear when the host goes away.",
+   "fix": [
+    "packages/labkit/src/loupe/lite/useLoupe.ts",
+    "packages/labkit/src/loupe/lite/useHostMoves.ts"
+   ],
+   "size": "function",
+   "cause": "visibility and placement do not track the committed host element's lifetime",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.lite",
+    "commit": "65119ae9d11b99baee1faf39d92748f8909a799e",
+    "id": "D28",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Changing the theme leaves a still loupe in its previous theme.",
+   "where": "packages/labkit/src/loupe/lite/useLitePlacement.ts:106 (useLitePlacement)",
+   "severity": "low",
+   "scenario": "Keep a lens up over a clipping themed wrapper so it portals outward and carries the wrapper's mode. Toggle the wrapper from light to dark without changing any dimensions or moving the pointer. No placement dependency changes and the bubble keeps its copied light-mode attribute until a later move or resize.",
+   "fix": [
+    "packages/labkit/src/loupe/lite/liteSeat.ts"
+   ],
+   "size": "function",
+   "cause": "placement has no subscription to portal host and theme attributes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.lite",
+    "commit": "65119ae9d11b99baee1faf39d92748f8909a799e",
+    "id": "D29",
+    "sightings": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Color subscribers keep the last color when the loupe closes.",
+   "where": "packages/labkit/src/loupe/lite/useLoupe.ts:148 (useResampleWhileShown)",
+   "severity": "medium",
+   "scenario": "Hover a red pixel, then leave the host or release the peek key. The hook stops the subscription and skips resample, so the last red color remains in LoupeState and no null is reported after the aim is gone. Returning directly to another red pixel also produces no fresh callback. The model already clears its color when resample is called while hidden.",
+   "size": "function",
+   "cause": "hidden transition bypasses the model's color reset",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.lite",
+    "commit": "65119ae9d11b99baee1faf39d92748f8909a799e",
+    "id": "D30",
+    "sightings": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Frame-driven color changes do not update LoupeState.color.",
+   "where": "packages/labkit/src/loupe/lite/useLoupe.ts:149 (useResampleWhileShown)",
+   "severity": "medium",
+   "scenario": "Render a swatch from useLoupe().color over an animating canvas, with subscribeResample set to the canvas source's subscription. Hold the aim still while a pixel changes from red to blue. The subscription resamples and the model saves blue, but its resample path does not call surface.changed, so the swatch keeps rendering red until an unrelated render. The public resample method has the same problem.",
+   "size": "function",
+   "cause": "a changed sample can mutate the model without scheduling a React update",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.lite",
+    "commit": "65119ae9d11b99baee1faf39d92748f8909a799e",
+    "id": "D31",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Programmatic picks accept points clipped out of the lens.",
+   "where": "packages/labkit/src/loupe/lite/useLoupe.ts:282 (useLoupe)",
+   "severity": "low",
+   "scenario": "With a 200 px circular lens centered at (100,100), call the returned pick({ x: 10, y: 10 }). The point is outside the circle but inside its bounding box, so the model samples a magnified color and calls onPick. Public pick is documented to pick inside the lens, and the click path already checks the actual shape.",
+   "size": "function",
+   "cause": "public pick bypasses the shape check used by gesture picks",
+   "confidence": "sure",
+   "recurs": "D17",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.lite",
+    "commit": "65119ae9d11b99baee1faf39d92748f8909a799e",
+    "id": "D32",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A hollow routed loupe can keep reporting the previous region after a layout change.",
+   "where": "packages/labkit/src/loupe/lite/useHostMoves.ts:49 (useRoutedRemeasure)",
+   "severity": "low",
+   "scenario": "Keep the pointer still inside a hollow lab lens and scroll a different colored region beneath the aim while the lab body stays fixed. The scroll handler calls routed.remeasure, but hollow mode has no attached source cell, so the routed source emits nothing. Its region set and the source frames can both remain unchanged. The color should be sampled again when the region under the aim changes.",
+   "fix": [
+    "packages/labkit/src/loupe/lite/LiteLoupe.tsx"
+   ],
+   "size": "function",
+   "cause": "host movement refreshes attached cells only, leaving slotless sampling stale",
+   "confidence": "sure",
+   "recurs": "D1",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.lite",
+    "commit": "65119ae9d11b99baee1faf39d92748f8909a799e",
+    "id": "D33",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Scrolling moves an open hover lens away from its stationary pointer.",
+   "where": "packages/labkit/src/loupe/lite/useLitePlacement.ts:94 (useLitePlacement)",
+   "severity": "medium",
+   "scenario": "Hover over an enabled standalone loupe and scroll a containing panel while the mouse stays still and inside the host. The move watcher recomputes the portal coordinates from the old host-local aim, so the bubble and its sampled reticle move with the host content. The default hover lens should stay centered on the pointer and show the newly exposed content there.",
+   "fix": [
+    "packages/labkit/src/loupe/lite/useLoupe.ts"
+   ],
+   "size": "function",
+   "cause": "layout movement reprojects the previous local aim instead of recomputing it from the saved client point",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.lite",
+    "commit": "65119ae9d11b99baee1faf39d92748f8909a799e",
+    "id": "D34",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Picking from a displaced lens without a point samples the pointer position instead of the lens's aim.",
+   "where": "packages/labkit/src/loupe/lite/useLoupe.ts:282 (useLoupe)",
+   "severity": "medium",
+   "scenario": "Return a placement with shows different from aim and call the returned pick() to sample the image. The exposed model method samples model.aim when the point is omitted, returning and emitting the pointer color instead of the displayed center color.",
+   "size": "line",
+   "cause": "default pick bypasses the resolved lens center",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.lite",
+    "commit": "65119ae9d11b99baee1faf39d92748f8909a799e",
+    "id": "D36",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Changing the sampling callback leaves the old color under a still lens.",
+   "where": "packages/labkit/src/loupe/lite/useLoupe.ts:253 (useLoupe)",
+   "severity": "medium",
+   "scenario": "A useLoupe caller passes sample for a static canvas without subscribeResample, then changes the callback to read a replacement canvas while the lens remains visible. The new callback commits to the ref, but the effect's dependencies stay the same. The readout retains the previous canvas's color until pointer movement or explicit resampling.",
+   "size": "function",
+   "cause": "resampling tracks subscription identity but ignores sampler identity",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.lite",
+    "commit": "65119ae9d11b99baee1faf39d92748f8909a799e",
+    "id": "D37",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Replacing a tracked element preserves hover state from the removed element.",
+   "where": "packages/labkit/src/loupe/lite/useLoupe.ts:247 (useLoupe)",
+   "severity": "medium",
+   "scenario": "Keep a LiteLoupe mounted with an explicit hostRef and replace the element behind that ref while it is hovered, for example when switching between canvas implementations. Removing the hovered DOM node does not dispatch a leave to it. The old pointer.over and model aim survive the switch, so the loupe can remain visible over an element the pointer never entered.",
+   "fix": [
+    "packages/labkit/src/loupe/lite/useLitePlacement.ts"
+   ],
+   "size": "function",
+   "cause": "hover state follows the hook lifetime instead of the tracked element",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.lite",
+    "commit": "65119ae9d11b99baee1faf39d92748f8909a799e",
+    "id": "D38",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A still pointer can open a lens after the host has scrolled away from under it.",
+   "where": "packages/labkit/src/loupe/lite/useFollowHost.ts:37 (useFollowHost)",
+   "severity": "medium",
+   "scenario": "Hover with the loupe off, then scroll the host out from under the cursor using keyboard scrolling or programmatic scrolling that does not deliver a pointer leave. Turn the loupe on without moving the pointer. The host move listener was disabled while the lens was down and the open path trusts the recorded hover, so the lens can appear over another element until another event clears it.",
+   "fix": [
+    "packages/labkit/src/loupe/lite/useLoupe.ts"
+   ],
+   "size": "function",
+   "cause": "hover validation gated on lens visibility",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.lite",
+    "commit": "65119ae9d11b99baee1faf39d92748f8909a799e",
+    "id": "D39",
+    "sightings": [
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Scrolling inside a shadow root is not noticed, leaving the lens at its old host position.",
+   "where": "packages/labkit/src/loupe/lite/useHostMoves.ts:25 (useHostMoves)",
+   "severity": "medium",
+   "scenario": "Mount a LiteLoupe on a canvas inside a scroll container in a shadow root, hover, and scroll that container under a still pointer. An element scroll event does not cross the shadow boundary. The listener on the window misses it and a pure scroll does not resize the host, so neither the aim nor the portal position follows the host.",
+   "size": "function",
+   "cause": "scroll capture installed only on the window",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.lite",
+    "commit": "65119ae9d11b99baee1faf39d92748f8909a799e",
+    "id": "D40",
+    "sightings": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Square-lens picking uses a different corner radius from the drawn bubble.",
+   "where": "packages/labkit/src/loupe/lite/useLoupe.ts:173 (useLensPick)",
+   "severity": "medium",
+   "scenario": "Give a host a 2x CSS scale under an unscaled portal and use a square lens. The portal bubble's corner radius stays in portal pixels, whereas the pick test applies the host's full radius in host pixels. A click at a visible inner corner can therefore sample the unmagnified host. A host-local radius override can also differ from the portal's inherited radius.",
+   "fix": [
+    "packages/labkit/src/loupe/lite/LiteLoupe.tsx",
+    "packages/labkit/src/loupe/lite/LoupeBubble.tsx",
+    "packages/labkit/src/loupe/lite/useLitePlacement.ts"
+   ],
+   "size": "design",
+   "cause": "hit test reads host styling and ignores portal-to-host scale",
+   "confidence": "sure",
+   "recurs": "D17",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.lite",
+    "commit": "65119ae9d11b99baee1faf39d92748f8909a799e",
+    "id": "D41",
+    "sightings": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A layout shift can leave the lens and its host-relative aim stale.",
+   "where": "packages/labkit/src/loupe/lite/useFollowHost.ts:37 (useFollowHost)",
+   "severity": "medium",
+   "scenario": "With a still pointer and an open loupe, collapse a toolbar above a fixed-size host so the host moves vertically without any scroll or resize. The host's ResizeObserver does not report a position-only change. Even if the parent re-renders, the default lens center and reticle values stay equal, so the placement effect also skips measurement. The host-local aim stays at the previous point and a hollow lens or an off-center placement can separate from its outline.",
+   "fix": [
+    "packages/labkit/src/loupe/lite/useHostMoves.ts",
+    "packages/labkit/src/loupe/lite/useLitePlacement.ts",
+    "packages/labkit/src/loupe/lite/useFollowHost.ts"
+   ],
+   "size": "design",
+   "cause": "motion detection omits position-only layout changes",
+   "confidence": "sure",
+   "recurs": "D1",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.lite",
+    "commit": "65119ae9d11b99baee1faf39d92748f8909a799e",
+    "id": "D42",
+    "sightings": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A reflected portal can display the opposite side of the patch from the one the eyedropper picks.",
+   "where": "packages/labkit/src/loupe/lite/useLitePlacement.ts:81 (placementOf)",
+   "severity": "medium",
+   "scenario": "Put the canvas and its lite loupe under a themed portal host with scaleX(-1). Use an offset placement with different colors immediately to either side of the reticle. With both canvas and slot reflected, the corresponding sides agree. If that portal also clips and the bubble moves to the unreflected body, the slot and source now have opposite orientation. The positive-only scale path keeps drawing source pixels in their local order, so clicking to the right of the bubble center samples the client-right side of the reticle while displaying pixels from its client-left side.",
+   "fix": [
+    "packages/labkit/src/loupe/sources/lensAim.ts",
+    "packages/labkit/src/loupe/sources/pixelSource.ts",
+    "packages/labkit/src/loupe/lite/LiteLoupe.tsx",
+    "packages/labkit/src/loupe/sources/renderSource.tsx"
+   ],
+   "size": "design",
+   "cause": "request and renderer discard orientation when mapping slot offsets",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.lite",
+    "commit": "65119ae9d11b99baee1faf39d92748f8909a799e",
+    "id": "D44",
+    "sightings": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Clearing a story's pending flag can leave a still lite lens routed to the old content.",
+   "where": "packages/labkit/src/loupe/lite/useHostMoves.ts:54 (useRoutedRemeasure)",
+   "severity": "medium",
+   "scenario": "A story host containing a mounted region is pending and skipped by hit testing. Open or move the lens over that spot while it is pending, then clear data-pending without moving the pointer or changing the dimensions or trials. The old fallback or empty route persists because neither portal-host observation nor source-status observation responds to the flag. The full loupe explicitly remeasures on this transition.",
+   "size": "function",
+   "cause": "routed remeasurement misses hit-test changes when a story becomes ready",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.lite",
+    "commit": "65119ae9d11b99baee1faf39d92748f8909a799e",
+    "id": "D45",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Hollow-lens damage can miss the previous tiles when the host moves over a fixed surface.",
+   "where": "packages/labkit/src/loupe/lite/useLensDamage.ts:37 (invalidate)",
+   "severity": "medium",
+   "scenario": "On a fixed tiled surface, use a separately positioned host and a hollow lens that the surface paints into its tiles. Move the host to another tile while it remains connected, then hide the lens or move its aim. Invalidation projects the old lens geometry through the host's new origin and never marks the tile where the old pixels were drawn. The stored previous client box is used only after the host disconnects.",
+   "size": "function",
+   "cause": "the previous damage box is projected through a moved host",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.lite",
+    "commit": "65119ae9d11b99baee1faf39d92748f8909a799e",
+    "id": "D46",
+    "sightings": [
+     8,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Changing a portal ancestor's clipping can leave the visible lens in the rejected seat.",
+   "where": "packages/labkit/src/loupe/lite/useLitePlacement.ts:112 (useLitePlacement)",
+   "severity": "medium",
+   "scenario": "Hold a lens open beside its host and turn on paint containment on the surrounding themed portal by changing its class. With the host size, aim and theme attributes unchanged, the layout effect does not rerun, even if the owner rerenders. The bubble is clipped in the old seat until the aim changes. The same placement should move to the outer portal immediately, as it would if opened after containment was enabled.",
+   "fix": [
+    "packages/gestures/src/ui/fixedSeat.ts",
+    "packages/labkit/src/loupe/lite/liteSeat.ts"
+   ],
+   "size": "function",
+   "cause": "the placement cache omits clipping changes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.lite",
+    "commit": "65119ae9d11b99baee1faf39d92748f8909a799e",
+    "id": "D51",
+    "sightings": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A fixed placement on a moving host leaves hollow lens tiles stale.",
+   "where": "packages/labkit/src/loupe/lite/useLensDamage.ts:89 (useLensDamage)",
+   "severity": "medium",
+   "scenario": "Give a hollow LiteLoupe on a tiled surface a place callback that returns a fixed host-local box, then scroll its host relative to the tile container with the pointer still over it. Placement remeasures the bubble in client pixels, but useLensReport suppresses the unchanged host-local lens and this hook never invalidates the old and new client boxes. The tile-drawn interior stays behind while the outline moves. Both footprints should be invalidated even when the reported host-local lens stays equal.",
+   "fix": [
+    "packages/labkit/src/loupe/lite/LiteLoupe.tsx",
+    "packages/labkit/src/loupe/lite/useLitePlacement.ts",
+    "packages/labkit/src/loupe/lite/useLensReport.ts"
+   ],
+   "size": "design",
+   "cause": "tile damage is driven by changes to host-local lens values",
+   "confidence": "sure",
+   "recurs": "D30",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A fractional host shift can leave a tile with stale lens pixels.",
+   "where": "packages/labkit/src/loupe/lite/useLensDamage.ts:48 (invalidate)",
+   "severity": "low",
+   "scenario": "Draw a hollow lens whose client bottom is y=256.125, just inside the tile starting at y=256. A fractional scroll moves the host and its tiled container down by 0.25 CSS px, and the lens is then dismissed. The painted pixels moved with the tile, which now starts at y=256.25. The stored box ends above that boundary and the translated box would reach y=256.375, but the half-pixel check skips the translated box. The tile containing the last strip of the lens should also redraw.",
+   "size": "line",
+   "cause": "approximate rectangle equality used to skip exact tile intersection",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/loupe/lite/useLensDamage.ts"
+   ]
+  },
+  {
+   "id": "D34",
+   "claim": "Reflecting a host in place leaves the lens aimed in the old coordinates.",
+   "where": "packages/labkit/src/loupe/lite/useFollowHost.ts:25 (useFollowHost)",
+   "severity": "medium",
+   "scenario": "With a lens up at client x=40 over a 200 px host starting at x=0, flip the host around its center with an imperative class change to scaleX(-1). The same element is still under the pointer and its bounding rectangle and layout size are unchanged. The move observers do not tell the loupe to recompute its aim, and the placement's attribute observers do not watch class or style. The lens can keep showing the old point until the pointer moves, though client x=40 now maps to host x=160. Placement and sampling should follow a change to the coordinate mapping even when the bounding box is unchanged.",
+   "fix": [
+    "packages/labkit/src/loupe/lite/useHostMoves.ts",
+    "packages/labkit/src/loupe/watchMoves.ts",
+    "packages/labkit/src/loupe/lite/useLitePlacement.ts"
+   ],
+   "size": "design",
+   "cause": "movement detection compares bounds without tracking the coordinate mapping",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A portaled render lens follows the opener's frame visibility instead of that of the window it is shown in.",
+   "where": "packages/labkit/src/loupe/lite/useFollowed.ts:19 (useFollowed)",
+   "severity": "medium",
+   "scenario": "Portal a lab to a popout, with a LensRegion render that follows its camera in the absence of an explicit view or stack view. Hide the opener tab while the popout stays visible and pan the popout camera through its external view store. The follower supplies no frame target, so useVisibleRaf takes its clock and visibility from the opener and stops checking the camera. The magnified DOM remains at the old view until a React render or the opener becoming visible. The follower should use the region's frame target.",
+   "fix": [
+    "packages/labkit/src/loupe/regions/LensRegion.tsx"
+   ],
+   "size": "function",
+   "cause": "missing owner-document frame target",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Resolution and the model disagree when a single bound crosses the other bound's default.",
+   "where": "packages/labkit/src/loupe/lite/types.ts:141 (resolveLoupe)",
+   "severity": "medium",
+   "scenario": "Set only minFactor={40} to open a stronger LiteLoupe. With the default maximum of 32, resolveLoupe returns an opening factor of 32, while createLoupeModel immediately normalizes it to 40 and the wheel remains at 40. The repo's shared clamp gives precedence to the lower bound when bounds cross. The resolver, opening model, and subsequent bound updates should apply the same rule.",
+   "fix": [
+    "packages/labkit/src/loupe/lite/useLoupe.ts"
+   ],
+   "size": "function",
+   "cause": "duplicated clamp with reversed precedence",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "The bubble drifts when the lab body moves around a viewport-fixed host.",
+   "where": "packages/labkit/src/loupe/lite/useLitePlacement.ts:109 (useLitePlacement)",
+   "severity": "medium",
+   "scenario": "Put a fixed-position preview inside a lab body and pass its ref to LiteLoupe. With the lens up, expand a tools panel that shifts the body horizontally without moving the preview or resizing the window. The bubble is absolutely positioned in the body and moves with it. The preview's bounds and host-local aim are unchanged, so the host watcher and placement dependencies leave the old body-local offset in place. The bubble should stay over the fixed preview, which requires remeasuring when the placement container moves independently.",
+   "fix": [
+    "packages/labkit/src/loupe/lite/useHostMoves.ts"
+   ],
+   "size": "function",
+   "cause": "placement observes the host but not the positioning container",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A carried theme stops updating when its attributes change on an ancestor skipped by the portal.",
+   "where": "packages/labkit/src/loupe/lite/useLitePlacement.ts:126 (useLitePlacement)",
+   "severity": "low",
+   "scenario": "Put a loupe host in a themed SVG subtree that the portal walk skips, with the bubble seated at the body. While the pointer stays still, change just the density on the themed SVG ancestor. The initial placement carries the density from that ancestor, but the density-only change neither reaches the observer on the host itself nor matches the portal-host observer's attribute filter. The bubble keeps the old density until another placement trigger.",
+   "fix": [
+    "packages/labkit/src/loupe/lite/liteSeat.ts"
+   ],
+   "size": "function",
+   "cause": "carried attributes are collected along a wider path than they are observed",
+   "confidence": "likely",
+   "recurs": "D15",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Reopening a loupe can report the color at the previous aim before the current one.",
+   "where": "packages/labkit/src/loupe/lite/useLoupe.ts:207 (usePointerAim)",
+   "severity": "medium",
+   "scenario": "With a sampling source, hover over a red patch, turn the loupe off, move over a blue patch without leaving the host, and turn it back on. Hiding forgets the color and marks the previous aim as owed a sample. The hover over blue records only the client point because the model is hidden. When re-enabled, `shown()` is already true as `aimAt` enters the model. Its initial settlement samples the old red aim, then the new aim samples blue. An `onColorChange` consumer receives red and blue for an opening at blue.",
+   "fix": [
+    "packages/labkit/src/loupe/lite/hostLoupe.ts",
+    "packages/loupe/src/model.ts"
+   ],
+   "size": "function",
+   "cause": "pending color is settled before the opening aim is installed",
+   "confidence": "sure",
+   "recurs": "D7",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Refreshing a trial's internal layout can leave the lite lens attached to the previous region.",
+   "where": "packages/labkit/src/loupe/lite/useHostMoves.ts:47 (useRoutedRemeasure)",
+   "severity": "medium",
+   "scenario": "In a fixed-size lab body, slide one mounted `LensRegion` out from under the pointer and another in via a CSS transform, without scrolling or changing the trials list. Neither region registers again and neither source's availability changes. The watcher sees the same host box, the slot request stays the same, and the lens keeps showing the previous region.",
+   "fix": [
+    "packages/labkit/src/loupe/watchBeneath.ts",
+    "packages/labkit/src/loupe/regions/routedSource.ts"
+   ],
+   "size": "design",
+   "cause": "routing watches the outer host's geometry but not changes to region geometry",
+   "confidence": "sure",
+   "recurs": "D19",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Equivalent placement points can trigger duplicate lens reports.",
+   "where": "packages/labkit/src/loupe/lite/useLensReport.ts:21 (useLensReport)",
+   "severity": "low",
+   "scenario": "A `place` callback gets its center from a saved `{ x: 50, y: 25 }` point on one render and a measured `{ y: 25, x: 50 }` point on the next, with all other placement values unchanged. The JSON keys differ, so `onLens` fires and a hollow tiled surface redraws even though the lens geometry is identical.",
+   "fix": [
+    "packages/labkit/src/loupe/lite/useLensReport.ts"
+   ],
+   "size": "function",
+   "cause": "property-order-dependent value comparison",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Moving an intact host between theme containers can strand its lens in the old portal.",
+   "where": "packages/labkit/src/loupe/lite/useLitePlacement.ts:124 (useLitePlacement)",
+   "severity": "low",
+   "scenario": "A caller uses `hostRef` for a DOM host and reparents that same host into a differently themed positioned container at identical client bounds → its ref, size, aim, and the theme attributes themselves are unchanged. The observer subscribes to portal-host attribute changes and the movement watch sees no new box. The still-open bubble stays under the old theme container until the next aim or other remeasurement.",
+   "fix": [
+    "packages/gestures/src/ui/fixedSeat.ts"
+   ],
+   "size": "function",
+   "cause": "portal subscriptions miss changes to ancestor identity",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "An inline onLens callback that copies the lens into state can cause a render loop",
+   "where": "packages/labkit/src/loupe/lite/useLensReport.ts:24 (useLensReport)",
+   "severity": "medium",
+   "scenario": "A host uses the documented onLens drawing integration with an inline callback such as `lens => setDrawBox(lens ? { ...lens } : null)`. While the lens is stationary, each state update creates a fresh callback. The effect sends null to the previous callback and the same lens to the new callback, which copies it into fresh state and repeats indefinitely. A stationary lens should settle after reporting its box.",
+   "size": "design",
+   "cause": "Callback identity changes replay unchanged lens values",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A source update can mix a new lens size and factor with the previous reticle",
+   "where": "packages/labkit/src/loupe/lite/useLitePlacement.ts:141 (useLitePlacement)",
+   "severity": "medium",
+   "scenario": "Use a `place` callback that changes both `shows` and the lens width on a wheel step. The render has the new width and factor, but still returns the old measured placement. Its layout effect schedules the corrected placement as a second render. React flushes the first commit's passive effects before that render, so the existing source handle receives the new dimensions and factor with the old reticle. A source can draw or capture the wrong patch before the corrected request arrives.",
+   "fix": [
+    "packages/labkit/src/loupe/lite/LiteLoupe.tsx",
+    "packages/labkit/src/loupe/lite/useLiteSlot.ts"
+   ],
+   "size": "design",
+   "cause": "Render-time geometry and commit-time placement are published separately",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Resampling from an onPick callback can report the picked region as the aim's color",
+   "where": "packages/labkit/src/loupe/lite/useLoupe.ts:170 (useLensPick)",
+   "severity": "low",
+   "scenario": "A useLoupe host places the lens so its reticle shows a different region from the aim, and its onPick handler changes the content and calls the returned resample synchronously. model.pick invokes onPick before useLensPick's finally clears throughRef. The aim resample therefore calls the sampler with the picked lens as its through argument and can report that lens's region instead of the color under the aim.",
+   "fix": [
+    "packages/labkit/src/loupe/lite/hostLoupe.ts"
+   ],
+   "size": "function",
+   "cause": "The through-lens sampling context remains active during the user callback",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "labkit.loupe.lite",
+ "carried": {
+  "area": "labkit.loupe.lite",
+  "commit": "65119ae9d11b99baee1faf39d92748f8909a799e",
+  "reviewAt": "a97032d7a720ea20d3cf402866cf742060b16911",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.0163756,
+    "minutes": 0.19465,
+    "at": "2026-12-05T22:26:06.635Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.42621960000000003,
+    "minutes": 2.9658333333333333,
+    "at": "2026-12-05T22:29:05.666Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 12
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.3378388,
+    "minutes": 2.61485,
+    "at": "2026-12-05T22:31:42.845Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 13
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.3204308,
+    "minutes": 2.2489166666666667,
+    "at": "2026-12-05T22:33:58.100Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 10
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.3488604,
+    "minutes": 2.2236166666666666,
+    "at": "2026-12-05T22:36:11.807Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 10
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.4308008,
+    "minutes": 2.1553,
+    "at": "2026-12-23T01:57:20.658Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.3446842,
+    "minutes": 1.7338666666666667,
+    "at": "2026-12-23T01:59:07.646Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.5056111000000001,
+    "minutes": 4.40465,
+    "at": "2026-12-27T02:34:11.967Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.48789279999999996,
+    "minutes": 4.607333333333333,
+    "at": "2026-12-27T02:40:14.370Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/10-codex.md",
+    "costUsd": 0.4989025,
+    "minutes": 4.281733333333333,
+    "at": "2026-12-27T02:46:29.019Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 11,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/11-codex.md",
+    "costUsd": 0.48795639999999996,
+    "minutes": 4.278716666666666,
+    "at": "2026-12-27T02:51:57.858Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 9
+   },
+   {
+    "n": 12,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/12-codex.md",
+    "costUsd": 0.4663376,
+    "minutes": 2.9907333333333335,
+    "at": "2026-12-27T02:55:42.221Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   }
+  ],
+  "after": 12,
+  "lines": 1355
+ },
+ "reviewAt": "0697f7456b09827e1535268629a12b7c4d27a4aa",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "a97032d7a720ea20d3cf402866cf742060b16911",
+   "to": "0697f7456b09827e1535268629a12b7c4d27a4aa",
+   "kept": 1
+  }
+ ],
+ "lines": 1017,
+ "firstArea": "labkit.loupe.lite_2"
+}

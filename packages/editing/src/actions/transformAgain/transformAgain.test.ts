@@ -4,10 +4,11 @@ import {
   type SelectionApi,
 } from '@weasel-js/routing';
 import { createScene, asNodeId, type RectPose } from '@weasel-js/core/engine';
-import { lastTransform, recordTransform } from '@weasel-js/core';
+import { lastTransform, readTransformMemory, recordTransform } from '@weasel-js/core';
 import { duplicateAction } from '../edit/duplicate';
 import { nudgeRightAction } from '../edit/nudge';
 import { transformAgainAction } from './action';
+import { transformSelection } from './transformSelection';
 import type { AnyScene } from '@weasel-js/core/engine';
 import { moveAction } from '../move/action';
 import { rotateAction } from '../rotate/action';
@@ -16,8 +17,8 @@ import { cloneAction } from '../clone/action';
 
 const box = (x: number, y: number, w = 10, h = 10): RectPose => ({ x, y, width: w, height: h });
 
-function setup(poses: RectPose[] = [box(0, 0)]) {
-  const scene = createScene<object, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+function setup(poses: RectPose[] = [box(0, 0)], historyLimit?: number) {
+  const scene = createScene<object, 'main', RectPose>({ systemLayers: [{ id: 'main' }], historyLimit });
   const ids = poses.map((pose) => scene.add({ kind: 'mark', layer: 'main', data: {}, pose }) as string);
   let current: string[] = [...ids];
   const selection = {
@@ -175,6 +176,39 @@ describe('transformAgain', () => {
     const [next] = rig.selection.get();
     expect(next).not.toBe(copy);
     expect(rig.pose(next)).toMatchObject({ x: 0, y: 80 });
+  });
+
+  it('matches the whole copy placement after undo, even with a different copy leading', () => {
+    const rig = setup([box(0, 0), box(10, 0)]);
+    rig.immediate(duplicateAction);
+    const copies = [...rig.selection.get()];
+    transformSelection(rig.deps, { kind: 'translate', dx: 10, dy: 0 }, 'Move');
+    rig.scene.undo();
+    rig.selection.set(copies.reverse());
+    transformSelection(rig.deps, { kind: 'translate', dx: 5, dy: 0 }, 'Move');
+    expect(lastTransform(rig.scene)).toMatchObject({ kind: 'duplicate', dx: 17 });
+  });
+
+  it('recognizes an undone move after scrolling the copies’ container', () => {
+    const rig = setup([]);
+    const parent = rig.scene.add({ kind: 'group', layer: 'main', data: {}, pose: box(0, 0, 100, 100) });
+    const child = rig.scene.add({ kind: 'mark', parent, layer: 'main', data: {}, pose: box(0, 0) });
+    rig.selection.set([child]);
+    rig.immediate(duplicateAction);
+    rig.immediate(nudgeRightAction);
+    rig.scene.undo();
+    rig.scene.scroll.set(parent, { x: 10, y: 0 });
+    expect(lastTransform(rig.scene)).toMatchObject({ kind: 'duplicate', dx: 12 });
+  });
+
+  it('retains only reachable placements and the latest placement below the undo floor', () => {
+    const rig = setup([box(0, 0)], 2);
+    rig.immediate(duplicateAction);
+    for (let i = 0; i < 8; i++) rig.immediate(nudgeRightAction);
+    expect(readTransformMemory(rig.scene)?.placements).toHaveLength(3);
+    rig.scene.undo();
+    rig.scene.undo();
+    expect(lastTransform(rig.scene)).toMatchObject({ kind: 'duplicate', dx: 18 });
   });
 
   it('lands each repeat as one undo entry', () => {

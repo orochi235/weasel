@@ -3,11 +3,11 @@
  * collapsed into its geometry, except for a turn of its own, kept as its `rotation`, and a skew or
  * uneven scale its stroke, a rounded corner, or a radial gradient is drawn under, kept as its `frame`.
  */
-import { IDENTITY_MATRIX, type Matrix, type SvgNode, type SvgPaint, type SvgPathNode, type SvgStroke } from '../types';
-import { multiply, decomposeRotation, rebaseTransform, rotatesOnly, rotationComponent, isIdentity } from '../geometry/transform';
+import { IDENTITY_MATRIX, type Matrix, type SvgNode, type SvgPathNode, type SvgStroke } from '../types';
+import { multiply, rebaseTransform, rotationOfBox, rotationComponent, isIdentity } from '../geometry/transform';
 import { fontSizeOf } from '../properties/fontSize';
 import { transformOf } from '../cssAnimation/cssGeometry';
-import { noteDropped } from '../cascade/dropped';
+import { noteDropped, notePaintOrder } from '../cascade/dropped';
 import { SMIL_TAGS } from '../smil/smilElement';
 import { ownOf } from '../cascade/own';
 import { statedDashScale, withDashScale } from '../properties/statedLength';
@@ -25,7 +25,7 @@ import { parseTextElement } from '../textRead/readText';
 import { inheritsFrom, leafBakeOf, type GroupPaintFrom } from '../paint/groupPaint';
 import { animatedFromOf, isAnimated, isTransformAnimated, noteDashScale, noteShape, noteUnbaked, unbakedOf } from '../smil/smilShapes';
 import { collectElementMeta } from '../meta/readMeta';
-import { needsFrame, runKept, stretchesPaint } from '../geometry/framedPath';
+import { needsFrame, runKept } from '../geometry/framedPath';
 
 const quiet = (): void => {};
 
@@ -85,11 +85,12 @@ function parseShape(
   const nonScaling = isNonScalingStroke(el, 'shape');
   const restoreTrim = weaselAttr(el, 'cut') === null || matchesCutStamp(el);
   const readOne = withOutlinedStroke(
-    el, readStroke(leafStyle, gradients, onWarn, nonScaling, hasPrivateMarkers(el), true), restoreTrim,
+    el, readStroke(leafStyle, gradients, onWarn, nonScaling, hasPrivateMarkers(el), true, el), restoreTrim,
   );
   const dashScale = dashScaleOf(el, tag, fontSizeOf(leafStyle), readOne, onWarn);
   const ownStroke = readOne && withDashScale(readOne, dashScale);
   const ownFill = readPaint(leafStyle, 'fill', gradients, onWarn, true);
+  notePaintOrder(el, leafStyle, ownFill, ownStroke);
   const through = (m: Matrix): Path | null => rectRunning(el, tag, m, ownStroke, fontSizeOf(leafStyle)) ?? lowerLeaf(el, tag, m, quiet, fontSizeOf(leafStyle));
   let path = rectRunning(el, tag, ctm, ownStroke, fontSizeOf(leafStyle)) ?? lowered;
   noteUnbaked(el, evenodd && path.kind === 'polygon' ? { ...path, fillRule: 'evenodd' } : path);
@@ -103,11 +104,7 @@ function parseShape(
     // `path` is already through `ctm`, so the element's own transform has to
     // be too before it is compared against these bounds.
     const worldLocal = rebaseTransform(ctm, localTransform);
-    const bounds = boundsOfPath(path);
-    const cx = bounds.x + bounds.width / 2;
-    const cy = bounds.y + bounds.height / 2;
-    const turn = worldLocal && decomposeRotation(worldLocal, cx, cy, undefined, Math.hypot(bounds.width, bounds.height) / 2);
-    const angle = turn != null && rotatesOnly(worldLocal!, turn, bounds) ? turn : null;
+    const angle = worldLocal && rotationOfBox(worldLocal, boundsOfPath(path));
     if (!worldLocal) {
       onWarn('leaf transform sits under a singular parent transform; dropped');
     } else if (angle != null && !isTransformAnimated(el) && !framed) {
@@ -126,9 +123,8 @@ function parseShape(
   }
   const box = () => writtenBoxOf(el, tag, fontSizeOf(leafStyle));
   const frame = framed ? baked : undefined;
-  const warnOf = (paint: SvgPaint) => (frame && stretchesPaint(paint, frame) ? quiet : onWarn);
-  const fill = heldIn(paintThroughMatrix(ownFill, baked, warnOf(ownFill), box), !!frame);
-  const carried = ownStroke && strokeThroughMatrix(ownStroke, baked, warnOf(ownStroke.paint), box);
+  const fill = heldIn(paintThroughMatrix(ownFill, baked, box), !!frame);
+  const carried = ownStroke && strokeThroughMatrix(ownStroke, baked, box);
   const stroke = carried && heldStrokeIn(carried, !!frame);
   if (!frame && stroke && typeof stroke.width === 'number' && isNonUniform(baked)) {
     onWarn(`<${tag}> stroke sits under a skew or non-uniform scale; its width takes the uniform part only`);

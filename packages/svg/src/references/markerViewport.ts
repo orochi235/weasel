@@ -1,3 +1,5 @@
+import { strokeScale } from '../properties/lengths';
+import { readProperty } from '../properties/properties';
 /** A `<marker>`'s viewport: where `markerWidth` and `markerHeight` place its content, and what `overflow` clips of it. */
 import { boundsOfPath, pathContainsRect, type PolygonPath, type Rect } from '@weasel-js/geom';
 import { pathIntersect } from '@weasel-js/geom/booleans';
@@ -47,6 +49,7 @@ export function clippedAxes(el: Element): ClippedAxes {
 
 /** One shape in a marker: its path in marker units, and its style, matrix, and opacity. */
 export interface MarkerPart {
+  element: Element;
   path: PolygonPath;
   style: StyleContext;
   m: Matrix;
@@ -57,10 +60,10 @@ export interface MarkerPart {
 
 /** The outline a marker part is drawn with, in marker units: its own transforms scale it as they do its shape. */
 export function partOutline(
-  { style, m, alpha }: MarkerPart, gradients: GradientTable, onWarn: (m: string) => void,
+  { element, style, m, alpha }: MarkerPart, gradients: GradientTable, onWarn: (m: string) => void,
 ): Required<NonNullable<MarkerDrawing['outline']>> | false {
   const paint = markerPaint(style, 'stroke', gradients, onWarn, alpha);
-  const width = (styleValue(style, 'stroke-width', onWarn) ?? 1) * Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2]));
+  const width = (readProperty('stroke-width', style['stroke-width'], onWarn, undefined, (unit) => strokeScale(element, unit)) ?? 1) * Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2]));
   return paint !== 'none' && width > 0 ? { width, paint } : false;
 }
 

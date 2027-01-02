@@ -46,7 +46,7 @@ export const rotateAction: Action = inPlane(defineAction({
         const next = acceptFrame(frame, { gctx: session.gestureCtx, key: 'current' }, moveCtx, () => nextFrame(session, readers, moveCtx, frame.swept), (f) => f.previews);
         if (next !== frame) accepted = moveCtx;
         frame = next;
-        hold.set(preview.poses());
+        preview.publish(hold.set);
       };
       return {
         kind: 'rotate',

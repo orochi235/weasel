@@ -16,7 +16,7 @@
  * only the package that draws or plays needs the device.
  */
 import { execFile, execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { cpus } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
@@ -25,6 +25,7 @@ import { promisify } from 'node:util';
 import ts from 'typescript';
 import { contentHashes, readCached, writeCached } from './lib/input-cache.mjs';
 import { depGraph, linksTable, resolverFor } from './lib/test-deps.mjs';
+import { packageDirs } from './lib/package-dirs.mjs';
 
 export const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const DEVICES = ['webgl2', 'webaudio'];
@@ -35,12 +36,9 @@ const TSC = createRequire(import.meta.url).resolve('typescript/bin/tsc');
 const cache = join(repoRoot, 'node_modules/.cache/package-traits');
 
 export function readManifests(root = repoRoot) {
-  const dir = join(root, 'packages');
   const out = new Map();
-  for (const name of readdirSync(dir).sort()) {
-    const file = join(dir, name, 'package.json');
-    if (!existsSync(file)) continue;
-    const pkg = JSON.parse(readFileSync(file, 'utf8'));
+  for (const { name, dir } of packageDirs(root)) {
+    const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
     if (!pkg.private) out.set(name, pkg);
   }
   return out;

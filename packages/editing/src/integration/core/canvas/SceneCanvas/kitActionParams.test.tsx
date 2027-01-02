@@ -5,11 +5,12 @@
  * defines an action is read for numbers that should be a leaf and are not, past the allowlist beside this file.
  */
 import { describe, expect, it } from 'vitest';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import ts from 'typescript';
 import { prefLeaves, type PrefGroup, type PrefLeaf, type PrefNumber } from '@weasel-js/prefs-schema';
 import type { Action } from '@weasel-js/routing';
+import { packageDirs } from '../../../../../../../scripts/lib/package-dirs.mjs';
 import { sweepKit } from './kitSweep.fixture';
 import { ACTION_LITERALS } from './kitActionParams.allow';
 
@@ -118,10 +119,7 @@ function strayNumbers(file: string): Map<string, number> {
 }
 
 describe('the sources of every bundled action', () => {
-  const files = ['packages', 'apps/draw/src', 'apps/chart/src']
-    .flatMap((dir) => (dir === 'packages'
-      ? readdirSync(join(ROOT, dir)).map((p) => join(ROOT, dir, p, 'src')).filter((p) => { try { return statSync(p).isDirectory(); } catch { return false; } })
-      : [join(ROOT, dir)]))
+  const files = [...packageDirs(ROOT).map(({ dir }) => join(dir, 'src')).filter((src) => existsSync(src)), ...['apps/draw/src', 'apps/chart/src'].map((dir) => join(ROOT, dir))]
     .flatMap(sources)
     .filter((f) => DEFINES_ACTION.test(readFileSync(f, 'utf8')));
 

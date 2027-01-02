@@ -16,9 +16,25 @@ export type PageRequest =
   | { readonly end: 'first' | 'last' }
   | { readonly to: string | number };
 
+const presentationOwners = new WeakMap<object, object>();
+
+/** @internal */
+export function registerPresentationOwner(adapter: object, owner: object): void {
+  presentationOwners.set(adapter, owner);
+}
+
+const canvasWriters = new WeakMap<PresentationCanvas, () => boolean>();
+
+/** @internal */
+export function registerPresentationCanvas(canvas: PresentationCanvas, writable: () => boolean): void {
+  canvasWriters.set(canvas, writable);
+}
+
 /** What a presentation moves: the view, read and written, and the size it is seen at. */
 export interface PresentationCamera {
   get(): View;
+  /** Whether the camera can accept a presentation step. Defaults to true. */
+  canShow?(): boolean;
   /** The viewport in CSS px; `null` before it can be measured. */
   dims(): ViewportDims | null;
   /** Show `to`, gliding there when `animate` is given and the camera can glide. */
@@ -79,7 +95,8 @@ const cameraOwners = new WeakMap<PresentationCamera, object>();
 const arrivedAt = new WeakMap<object, string>();
 
 function ownerOf(camera: PresentationCamera): object {
-  return cameraOwners.get(camera) ?? camera;
+  const adapter = cameraOwners.get(camera) ?? camera;
+  return presentationOwners.get(adapter) ?? adapter;
 }
 
 function ownedCamera(owner: object, camera: PresentationCamera): PresentationCamera {
@@ -109,6 +126,7 @@ export function stepTarget(
   wrap = false,
   fit?: FitViewToBoundsOptions,
 ): PlacedPage | null {
+  if (camera.canShow?.() === false) return null;
   const dims = camera.dims();
   if (dims === null) return null;
   const page = requestedPage(pages, pageShown(pages, camera, fit), request, wrap);
@@ -132,8 +150,8 @@ export function stepPresentation(
   const view = fitViewToPage(page, dims, navigationView(camera), options.fit);
   if (view === null) return null;
   const { animate = true } = options;
-  camera.show(view, animate === false ? null : animate === true ? {} : animate);
   arrivedAt.set(ownerOf(camera), page.id);
+  camera.show(view, animate === false ? null : animate === true ? {} : animate);
   return page;
 }
 
@@ -146,6 +164,7 @@ function measured(size: { width: number; height: number } | null): ViewportDims 
 export function viewCamera(view: ViewApi): PresentationCamera {
   return ownedCamera(view, {
     get: () => view.get(),
+    canShow: () => view.canSet?.() ?? true,
     dims: () => measured(view.hostSize?.() ?? null),
     show: (to, animate) => {
       if (animate !== null && view.animate) view.animate(to, animate);
@@ -170,6 +189,7 @@ export interface PresentationCanvas {
 export function createCanvasCamera(canvas: PresentationCanvas): PresentationCamera {
   return ownedCamera(canvas, {
     get: () => canvas.getView(),
+    canShow: () => canvasWriters.get(canvas)?.() ?? true,
     dims: () => measured(canvas.getSurfaceRect()),
     show: (to, animate) => {
       if (animate === null) canvas.setView(to);

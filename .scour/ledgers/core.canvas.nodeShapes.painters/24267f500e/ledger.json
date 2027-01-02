@@ -5,7 +5,6 @@
   "packages/core/src/canvas/nodeShapes/derivedPainter.ts",
   "packages/core/src/canvas/nodeShapes/groupBoxPainter.ts",
   "packages/core/src/canvas/nodeShapes/imagePainter.ts",
-  "packages/core/src/canvas/nodeShapes/memo.ts",
   "packages/core/src/canvas/nodeShapes/nodePaint.ts",
   "packages/core/src/canvas/nodeShapes/pathPainter.ts"
  ],
@@ -114,6 +113,18 @@
    "at": "2026-12-27T18:40:18.735Z",
    "matcher": "claude-opus-5-6",
    "findings": 8
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.5580079,
+   "minutes": 2.7990833333333334,
+   "at": "2026-12-31T01:10:33.461Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -500,7 +511,8 @@
    "severity": "medium",
    "scenario": "Give a long unfilled line a 2-unit stroke and a large end arrow. The outline pick accepts points beside the middle of the line at the arrow's reach, even though the line is only 1 unit wide on that side and the arrow is at the far end. The head's grab region should be confined to its placement.",
    "fix": [
-    "packages/core/src/canvas/nodeShapes/pickOutline.ts"
+    "packages/core/src/canvas/nodeShapes/pickOutline.ts",
+    "packages/core/src/canvas/NodeShape.ts"
    ],
    "size": "design",
    "cause": "marker reach folded into the line's uniform pick radius",
@@ -510,14 +522,16 @@
     4,
     7,
     8,
-    9
+    9,
+    10
    ],
    "sources": {
     "codex": [
      4,
      7,
      8,
-     9
+     9,
+     10
     ]
    }
   },
@@ -541,7 +555,8 @@
     6,
     7,
     8,
-    9
+    9,
+    10
    ],
    "sources": {
     "codex": [
@@ -549,7 +564,8 @@
      6,
      7,
      8,
-     9
+     9,
+     10
     ]
    }
   },
@@ -833,11 +849,90 @@
    "confidence": "sure",
    "firstOccasion": 9,
    "sightings": [
-    9
+    9,
+    10
    ],
    "sources": {
     "codex": [
-     9
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Rotated SVG images request the wrong raster size under nonuniform zoom",
+   "where": "packages/core/src/canvas/nodeShapes/imagePainter.ts:34 (drawnSize)",
+   "severity": "medium",
+   "scenario": "Draw a 200×20 SVG image rotated 90° under a view with scale {x: 1, y: 4} at DPR 1. The long edge lands at 800 device pixels, but the raster request describes it as 200 pixels. The painter sizes against the pose's residual transform and leaves out its rotation, so the selected raster can be visibly blurry.",
+   "size": "line",
+   "cause": "raster sizing omits pose rotation",
+   "confidence": "sure",
+   "recurs": "D24",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A node's color override replaces paint owned by a derived part",
+   "where": "packages/core/src/canvas/nodeShapes/derivedPainter.ts:136 (DERIVED_PAINTER.paint)",
+   "severity": "medium",
+   "scenario": "Return one four-anchor part with its own green fill and stroke and set a 16-component red fill or stroke override on the deriving node. The override passes the part's anchor-count check and recolors the explicitly painted part. The analogous authored fill palette and animated stroke trim stay scoped to inherited paint.",
+   "size": "function",
+   "cause": "node color overrides are applied to every matching part channel",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A marker-only border with no marker site counts as visible group paint",
+   "where": "packages/core/src/canvas/nodeShapes/groupBoxPainter.ts:37 (paintsGroupBox)",
+   "severity": "low",
+   "scenario": "Give an outline-clipping group no background and a border with only an explicitly painted markerEnd. The group's closed box cannot place a start or end marker and has no line paint, so the renderer draws nothing for that border. paintsGroupBox still returns true, and ownDrawnBoundsOf includes the invisible group box in content bounds where it should return null.",
+   "size": "function",
+   "cause": "a marker declaration stands in for paint on a closed outline",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Marquee intersection counts an unfilled open subpath as painted",
+   "where": "packages/core/src/canvas/nodeShapes/derivedPainter.ts:225 (regionTakesParts)",
+   "severity": "low",
+   "scenario": "Return a filled rectangle part and a second part containing an open pen path with openFill: 'none', an inherited fill, and no stroke. Crossing only the open path with a marquee selects the node. The fill branch counts the open segment through regionMeets, even though the renderer paints no part of that segment. The same unpainted segment outside an enclosing marquee can block selection of the painted rectangle.",
+   "size": "function",
+   "cause": "area selection tests path outlines before excluding unpainted open runs",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
     ]
    }
   }
@@ -1064,7 +1159,7 @@
  },
  "lines": 596,
  "firstArea": "core.canvas.nodeShapes_1",
- "reviewAt": "a948c9a79a339b128d34220b84b2980840a2e10b",
+ "reviewAt": "31de76ebe848b4a7c4aa00c000b962f586e1fa27",
  "fixMoves": [
   {
    "run": 478,
@@ -1086,6 +1181,13 @@
    "from": "94bd2dc292196c1deb24de10bff039b54b37923e",
    "to": "a948c9a79a339b128d34220b84b2980840a2e10b",
    "changed": true
+  },
+  {
+   "run": 2580,
+   "after": 9,
+   "from": "a948c9a79a339b128d34220b84b2980840a2e10b",
+   "to": "68d96e31c59089daca69c25a12a7086d7ce786c0",
+   "changed": true
   }
  ],
  "drifts": [
@@ -1094,6 +1196,12 @@
    "from": "8d4a8bf6e7ca5f2885cbb64c7e23d7815fc699f5",
    "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "kept": 0.997
+  },
+  {
+   "after": 9,
+   "from": "68d96e31c59089daca69c25a12a7086d7ce786c0",
+   "to": "31de76ebe848b4a7c4aa00c000b962f586e1fa27",
+   "kept": 0.991
   }
  ],
  "spotFixes": [
@@ -1104,6 +1212,24 @@
    "after": 9,
    "from": "a948c9a79a339b128d34220b84b2980840a2e10b",
    "to": "a948c9a79a339b128d34220b84b2980840a2e10b",
+   "changed": false
+  },
+  {
+   "id": "D17",
+   "run": null,
+   "verdict": "filed",
+   "after": 10,
+   "from": "31de76ebe848b4a7c4aa00c000b962f586e1fa27",
+   "to": "31de76ebe848b4a7c4aa00c000b962f586e1fa27",
+   "changed": false
+  },
+  {
+   "id": "D17",
+   "run": null,
+   "verdict": "filed",
+   "after": 10,
+   "from": "31de76ebe848b4a7c4aa00c000b962f586e1fa27",
+   "to": "31de76ebe848b4a7c4aa00c000b962f586e1fa27",
    "changed": false
   }
  ]

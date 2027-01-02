@@ -1,3 +1,4 @@
+export { inOrder } from './signals/inOrder';
 export { createReflectable, createValuesReader } from './extensions/reflectable';
 export { createExtensionRegistry, ExtensionConflictError } from './extensions/extensionRegistry';
 export type { ExtensionRegistry, ExtensionRegistryOptions, ExtensionRegisterOptions } from './extensions/extensionRegistry';
@@ -14,7 +15,7 @@ export { deepEqual, type DeepEqualOptions } from './values/deepEqual';
 export { sameList } from './values/sameList';
 export { appendAll } from './values/appendAll';
 export { setOwn } from './values/setOwn';
-export { getOwn, hasOwnKey, type NarrowsBy, type NumericKey } from './values/getOwn';
+export { getOwn, hasOwnKey, type NarrowsBy, type NarrowsOwnKey, type NumericKey } from './values/getOwn';
 export { freshId, type FreshIdOptions } from './signals/freshId';
 export { compositeKey, type KeyPart } from './values/compositeKey';
 export type {

@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DEMOS } from '../registry';
+import { packageDir } from '../../../scripts/lib/package-dirs.mjs';
 
 /** Repo root, from `apps/site/__tests__/`. */
 const ROOT = resolve(__dirname, '../../..');
@@ -40,7 +41,7 @@ describe('package demos', () => {
   it('import DrawCanvas only to show a package that has no scene', () => {
     const importsStage = (s: string) => /import\s*\{[^}]*\bDrawCanvas\b[^}]*\}\s*from '@weasel-js\/core'/.test(s);
     const sceneFree = (pkg: string) => {
-      const manifest = JSON.parse(source(`packages/${pkg}/package.json`));
+      const manifest = JSON.parse(readFileSync(resolve(packageDir(pkg), 'package.json'), 'utf8'));
       const deps = { ...manifest.dependencies, ...manifest.peerDependencies };
       return !('@weasel-js/core' in deps);
     };

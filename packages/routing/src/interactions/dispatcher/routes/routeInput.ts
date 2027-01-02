@@ -5,7 +5,7 @@ import type { Outcome } from '../running/gestureRun';
 import { heldKeyReservation } from '../surface/heldKeyReservation';
 import type { InFlightGestures } from '../running/inFlightGestures';
 import { keymapRoutedOf, routeThroughKeymap, type KeymapRouted } from './keymapRoute';
-import { reportDeadClaim, type InputEvent } from './matcher';
+import { isEagerPress, reportDeadClaim, type InputEvent } from './matcher';
 import { bindsInKeymap, firesInKeymap, keymapSettledRecord } from '../records/predict';
 import { passedClaim, type Ranking, type Walked } from './ranking';
 import { createWalkMemo, rank, walk, type Attempt } from './walk';
@@ -36,7 +36,9 @@ function firstRefusal(passes: readonly Pass[]): Refusal | null {
 function tellUnhandled(passes: readonly Pass[], event: InputEvent): void {
   const last = passes.at(-1);
   if (!last) return;
-  if (last.r.deadClaim && last.ctx.keymapPass !== 'only' && passes.every(({ r }) => r.ordered.length === 0)) {
+  if (last.ctx.keymapPass !== 'only' && !isEagerPress(event)
+    && passes.some(({ r }) => r.exclusive && r.hasBindings)
+    && passes.every(({ walked }) => walked.steps.length === 0)) {
     reportDeadClaim(event);
   }
   if (!last.ctx.refused || event.kind !== 'key' || event.repeat) return;

@@ -69,7 +69,7 @@ export function drawRetainedGroup(
   }
   const id = cmd.retain!;
 
-  ctx.state.push({ transform: cmd.transform, alpha: cmd.alpha, colorMatrix: cmd.colorMatrix });
+  ctx.state.push({ transform: cmd.transform, keepPaintFrame: cmd.keepPaintFrame, alpha: cmd.alpha, colorMatrix: cmd.colorMatrix });
   let pixels: RetainedPixels;
   try {
     const clips: RetainedClip[] = ctx.clipStack.map(({ path, transform }) => ({ path, transform }));
@@ -78,6 +78,7 @@ export function drawRetainedGroup(
       children: cmd.children,
       textRefill: latestTextRefillIn(cmd.children),
       transform: ctx.state.transform,
+      paintFrame: ctx.state.paintFrame === ctx.state.transform ? undefined : ctx.state.paintFrame,
       alpha: ctx.state.alpha,
       colorMatrix: ctx.state.colorMatrix,
       viewMatrix: ctx.viewMatrix,

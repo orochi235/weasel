@@ -5,8 +5,9 @@
  * that is. The dev aliases, the API reference, and the check on tsconfig
  * `paths` all read it, so a specifier resolves to one module everywhere.
  */
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
+import { packageDirs } from './package-dirs.mjs';
 
 /**
  * Entries built from somewhere other than the `src/` mirror of their `dist/`
@@ -89,13 +90,8 @@ function sourceOf(packageDir, key, target, builtFrom) {
  * @returns {{ dir: string, name: string, private: boolean, entries: PackageEntry[] }[]}
  */
 export function workspaceEntries(repoRoot) {
-  const packagesDir = join(repoRoot, 'packages');
-  const out = [];
-  for (const name of readdirSync(packagesDir).sort()) {
-    const dir = join(packagesDir, name);
-    if (!statSync(dir).isDirectory() || !existsSync(join(dir, 'package.json'))) continue;
+  return packageDirs(repoRoot).map(({ dir }) => {
     const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
-    out.push({ dir, name: pkg.name, private: pkg.private === true, entries: packageEntries(dir) });
-  }
-  return out;
+    return { dir, name: pkg.name, private: pkg.private === true, entries: packageEntries(dir) };
+  });
 }

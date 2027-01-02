@@ -90,7 +90,7 @@ export function spacingSnapSource(opts: SpacingSnapSourceOptions = {}): SnapSour
         // An axis the side does not move adds nothing, even where reach has no end (0 × ∞ is NaN).
         const reach = Math.hypot(rate.x === 0 ? 0 : rate.x * half.x, rate.y === 0 ? 0 : rate.y * half.y);
         for (const o of spacingOffers(box, axis, edge, measured.boxes, measured[axis], reach)) {
-          const key = `${axis}:${edge}:${o.delta.toFixed(6)}:${o.size.toFixed(6)}`;
+          const key = `${axis}:${edge}:${o.delta}:${o.size}`;
           if (seen.has(key)) continue;
           seen.add(key);
           yield {

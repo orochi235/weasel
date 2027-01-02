@@ -79,10 +79,18 @@ async function drawRaster(
  * drawing their transform, alpha, and color matrix apply. The stream has already set their clips.
  */
 function underGroups(cmd: DrawCommand, state: DrawState): GroupDrawCommand {
-  const { transform, alpha, colorMatrix } = state;
+  const { transform, paintFrame, alpha, colorMatrix } = state;
   // Checked here, as nothing of a raster's commands is written as a number.
   for (const n of [...transform, alpha, ...(colorMatrix ?? [])]) num(n);
-  return { kind: 'group', transform, alpha, ...(colorMatrix ? { colorMatrix } : {}), children: [cmd] };
+  const style = { alpha, ...(colorMatrix ? { colorMatrix } : {}) };
+  const inverse = paintFrame && mat3.invert(paintFrame);
+  if (paintFrame && inverse) {
+    return {
+      kind: 'group', transform: paintFrame, ...style,
+      children: [{ kind: 'group', transform: mat3.multiply(inverse, transform), keepPaintFrame: true, children: [cmd] }],
+    };
+  }
+  return { kind: 'group', transform, ...style, children: [cmd] };
 }
 
 /** Draws `cmd` through the raster hook, over all it can paint. Answers whether it did. */
@@ -158,6 +166,8 @@ function stateInside(cmd: GroupDrawCommand, state: DrawState): DrawState {
   const transform = cmd.transform ? mat3.multiply(state.transform, cmd.transform) : state.transform;
   return {
     transform,
+    paintFrame: cmd.keepPaintFrame ? state.paintFrame ?? state.transform
+      : cmd.transform ? undefined : state.paintFrame,
     frame: cmd.transform && mat3.invert(transform) ? transform : state.frame,
     alpha: state.alpha * (cmd.alpha ?? 1),
     colorMatrix: composeMatrix(state.colorMatrix, cmd.colorMatrix),

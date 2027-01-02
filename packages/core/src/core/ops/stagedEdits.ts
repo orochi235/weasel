@@ -1,3 +1,4 @@
+import type { InsertBatch } from './create';
 /** The parts of the recorder `writtenBy` reads a batch through: the scene's tree with the batch's edits staged over it. */
 import type { ResizeAnchor, NodeId } from '@weasel-js/routing';
 import { isNodeLocked, isPageStructure, type GateSource } from '../scene/nodeState/nodeGates';
@@ -195,6 +196,21 @@ export function stagedPlacing(
     layouts.change(parentId(parent));
     orders.set(parent, order);
   };
+  type Insertable = Omit<RecordedNode, 'id' | 'parent'> & { id: string; parent?: string | null };
+  function insert(node: Insertable, index?: number, _fnKeys?: unknown, destination?: string | null, prechecked = false): void {
+    const parent = destination === undefined ? (node.parent ?? null) : destination;
+    if (getNode(node.id)) throw new Error('Cannot insert a duplicate node');
+    if (!prechecked) {
+      if (!isPageStructure(node)) guardLayer(node.layer);
+      if (parent !== null) guard(parent);
+    }
+    if (validatePlacement(reads, node.id, { ...node, parent })) throw new Error(`writtenBy: cannot insert "${node.id}" under "${parent}"`);
+    layouts.move(asNodeId(node.id), null, parentId(parent));
+    const order = getChildren(parent);
+    order.splice(slotIndex(index ?? Infinity, order.length), 0, node.id);
+    orders.set(parent, order);
+    staged.set(node.id, { ...node, id: asNodeId(node.id), parent: parentId(parent) });
+  }
   return {
     closureOf,
     setParent(id: string, parent: string | null): void {
@@ -226,25 +242,22 @@ export function stagedPlacing(
       if (stayingChildren(held, order, locked) === null) meet();
       reorder(parent, held, order);
     },
-    insert(node: Omit<RecordedNode, 'id' | 'parent'> & { id: string; parent?: string | null }, index?: number): void {
-      const parent = node.parent ?? null;
-      if (getNode(node.id)) throw new Error('Cannot insert a duplicate node');
-      if (!isPageStructure(node)) guardLayer(node.layer);
-      if (parent !== null) guard(parent);
-      if (validatePlacement(reads, node.id, node)) throw new Error(`writtenBy: cannot insert "${node.id}" under "${parent}"`);
-      layouts.move(asNodeId(node.id), null, parentId(parent));
-      const order = getChildren(parent);
-      order.splice(slotIndex(index ?? Infinity, order.length), 0, node.id);
-      orders.set(parent, order);
-      staged.set(node.id, { ...node, id: asNodeId(node.id), parent: parentId(parent) });
+    insertNodes(...[entries, indexOf]: Parameters<InsertBatch<Insertable>>): void {
+      for (const { node, parentId } of entries) {
+        const parent = parentId === undefined ? node.parent : parentId;
+        if (!isPageStructure(node)) guardLayer(node.layer);
+        if (parent != null && getNode(parent)) guard(parent);
+      }
+      for (const entry of entries) insert(entry.node, indexOf(entry.node.id), undefined, entry.parentId, true);
     },
+    insert,
     /** Remove `ids` and all they take along, and answer every id that went. */
-    remove(ids: readonly string[], keep?: readonly string[]): readonly string[] {
+    remove(ids: readonly string[], keep?: readonly string[], undoInsert?: boolean): readonly string[] {
       ids.forEach(requireNode);
       const closure = closureOf(ids, keep);
       const going = new Set(closure);
       if (closure.some((id) => getChildren(id).some((child) => !going.has(child)))) throw new Error('writtenBy: cannot remove a node and leave its child');
-      closure.forEach(guard);
+      if (!undoInsert) closure.forEach(guard);
       for (const removed of closure) {
         const node = getNode(removed);
         if (node?.parent && !going.has(node.parent)) layouts.move(node.id, node.parent, null);

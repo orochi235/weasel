@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, type RefObject } from 'react';
 import { useOptionalDepRegistry } from '@weasel-js/routing/react';
 import { asNodeId, type Scene } from 'core/scene/types';
 import { useLatest } from '@weasel-js/react';
@@ -20,14 +20,14 @@ import { useViewLayerGate } from '../viewWiring/useViewLayerGate';
 import { createLodState, type LodDrawn } from '../lod/lodState';
 import { rungsNow } from '../lod/rungsNow';
 import { drawnAsIn } from 'core/scene/nodeFields/drawnAs';
-import { resolveDpr } from '../backend/canvasRenderer';
+import { paintedDpr } from '../backend/canvasRenderer';
 import type { WorkerLod } from './useSceneWorkerSurface';
 import { createLayerPlaneLookup } from '../picking/scenePickSource';
 import type { PickingView } from 'core/adapters/types';
 
 type PickingProps<TData, TLayer extends string, TPose> = Pick<
   SceneCanvasProps<TData, TLayer, TPose>,
-  'geometry' | 'alphaFor' | 'layerVisibility' | 'layerOrder' | 'isPointerInteractive' | 'enteredGroup'
+  'geometry' | 'layerVisibility' | 'layerOrder' | 'isPointerInteractive' | 'enteredGroup'
 >;
 
 /**
@@ -39,6 +39,8 @@ export function useScenePicking<TData, TLayer extends string, TPose>(args: {
   selection: SelectionApi;
   descriptor: PoseDescriptor<TPose>;
   props: PickingProps<TData, TLayer, TPose>;
+  sceneSlotEnabled?: boolean;
+  alphaFor?: ((id: string) => number) | undefined;
   viewRef: RefObject<View>;
   selectTool: UseScenePickersArgs<TData, TLayer, TPose>['selectTool'];
   kinds: NodeKinds<TData>;
@@ -49,7 +51,8 @@ export function useScenePicking<TData, TLayer extends string, TPose>(args: {
 }) {
   const { scene, selection, descriptor, viewRef, canvasApiRef, workerLodRef } = args;
   const readIds = useCallback(() => canvasApiRef.current?.readIdsSync ?? null, [canvasApiRef]);
-  const { geometry, alphaFor, layerVisibility, layerOrder, isPointerInteractive } = args.props;
+  const { alphaFor, sceneSlotEnabled = true } = args;
+  const { geometry, layerVisibility, layerOrder, isPointerInteractive } = args.props;
   const { kindOf, kindOfNode } = args.kinds;
 
   // The painted alpha of a node in this view: the caller's `alphaFor` times any per-node
@@ -66,8 +69,8 @@ export function useScenePicking<TData, TLayer extends string, TPose>(args: {
   const consumerInteractive = useLatest(isPointerInteractive);
   const reachable = useMemo(() => {
     const scope = createEnteredGroupScope({ entered: enteredGroup, scene });
-    return (id: string) => scope.isPointerInteractive(id) && consumerInteractive.current?.(id) !== false;
-  }, [enteredGroup, scene, consumerInteractive]);
+    return (id: string) => sceneSlotEnabled && scope.isPointerInteractive(id) && consumerInteractive.current?.(id) !== false;
+  }, [enteredGroup, scene, sceneSlotEnabled, consumerInteractive]);
 
   const surfaceViewRegistry = useOptionalViewRegistry();
   const viewLayerGate = useViewLayerGate(
@@ -87,7 +90,7 @@ export function useScenePicking<TData, TLayer extends string, TPose>(args: {
   });
 
   // What this canvas drew each node as last frame: its scene layers write it, its picking reads it.
-  const [lodState] = useState(createLodState);
+  const lodState = useMemo(() => { void scene; return createLodState(); }, [scene]);
   useEffect(() => surfaceViewRegistry?.subscribe(() => {
     lodState.keepWithin?.(surfaceViewRegistry.list().map((r) => r.id));
   }), [surfaceViewRegistry, lodState]);
@@ -97,7 +100,7 @@ export function useScenePicking<TData, TLayer extends string, TPose>(args: {
     const worker = workerLodRef.current;
     if (!worker) return lodState;
     return rungsNow(scene, {
-      view: viewRef.current, dpr: resolveDpr(worker.dpr),
+      view: viewRef.current, dpr: paintedDpr(canvasApiRef.current?.surface, worker.dpr),
       drew: canvasApiRef.current?.worker?.lodSkips?.() ?? null,
       ...(worker.options ? { options: worker.options } : {}), ...(viewLayerGate ? { layerIsPainted: viewLayerGate.layerIsPainted } : {}),
     });
@@ -124,6 +127,7 @@ export function useScenePicking<TData, TLayer extends string, TPose>(args: {
     ...(alphaFor ? { alphaOf: composedAlphaFor } : {}),
     ...viewLayerGate,
     isPointerInteractive: reachable,
+    sceneSlotEnabled,
     readIds,
     lod: lodNow,
     selectTool: args.selectTool,

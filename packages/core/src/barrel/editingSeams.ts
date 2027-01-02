@@ -12,7 +12,7 @@ export { samePoseValue } from '../core/scene/poseWrites/poseSnapshot';
 export { sameValue } from '../core/scene/posing/sameValue';
 export { cancelAllAction } from '../interactions/actions/defaults/cancelAll';
 export { finiteThroughout } from '../interactions/actions/transforms/finiteFrame';
-export { leadingTarget, moveEachOps, moveLead, translateLead } from '../interactions/actions/transforms/moveNodes';
+export { leadingTarget, moveEachOps, moveLead, translateLead, type MoveEntry } from '../interactions/actions/transforms/moveNodes';
 export { poseDescriptorOf } from '../interactions/actions/depTypes/poseDescriptorDep';
 export { poseFrame } from '../interactions/actions/transforms/poseFrame';
 export { allShapeSources, shapeSources, uncarried } from '../interactions/actions/targets/selectionSubtree';
@@ -105,3 +105,5 @@ export { drawnPose, leafPath, pieceData, storePiece } from '../canvas/deps/pathL
 export type { DrawnPose } from '../canvas/deps/pathLeaf';
 export { sceneInheritedPaintOf } from '../canvas/shapeTrait/inheritedPaints';
 export { booleanOfPaths } from '../core/geometry/booleanOfPaths';
+
+export type { InsertBatch } from '../core/ops/create';

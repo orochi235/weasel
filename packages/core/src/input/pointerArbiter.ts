@@ -32,7 +32,7 @@ const heard = createPart((_event: PointerEvent) => new Map<object, Publisher>())
 
 /** Whether the pointer at a client point is over `el`, hit-tested in the element's own root where the engine can,
  *  since a captured pointer's events all target the capturing element wherever it is. */
-function over(el: HTMLElement, clientX: number, clientY: number, fallback: () => boolean): boolean {
+export function over(el: HTMLElement, clientX: number, clientY: number, fallback: () => boolean): boolean {
   const root = el.getRootNode() as Node & Partial<DocumentOrShadowRoot>;
   if (typeof root.elementFromPoint !== 'function') return fallback();
   const hit = root.elementFromPoint(clientX, clientY);

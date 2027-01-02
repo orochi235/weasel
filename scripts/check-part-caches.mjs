@@ -9,12 +9,13 @@
  * covers one map: a second in the same file fails until the entry says how many it covers and why.
  */
 
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { judgeUses, sourceFiles } from './lib/allowlisted-uses.mjs';
 import { cli } from './lib/help.mjs';
 import { PART_CACHE_ALLOWED as ALLOWED } from './check-part-caches.allow.mjs';
+import { packageDirs } from './lib/package-dirs.mjs';
 
 const SKIP_DIRS = new Set(['node_modules', 'dist', 'dist-examples', 'public', 'coverage']);
 const isSource = (name) =>
@@ -39,9 +40,8 @@ export function partCacheLines(source) {
 
 function sourceRoots(root) {
   const roots = [];
-  const packages = join(root, 'packages');
-  for (const pkg of readdirSync(packages)) {
-    const src = join(packages, pkg, 'src');
+  for (const { dir } of packageDirs(root)) {
+    const src = join(dir, 'src');
     try {
       if (statSync(src).isDirectory()) roots.push(src);
     } catch {

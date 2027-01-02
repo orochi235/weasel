@@ -83,6 +83,7 @@ export const sandAction = inPlane(defineAction({
   params: SAND_PARAMS,
   invoker: {
     timing: 'ongoing',
+    replays: true,
     start(ctx, opts): OngoingHandle<SandParams> {
       const dep = openPathEditOf(ctx.deps);
       if (!dep) return {};

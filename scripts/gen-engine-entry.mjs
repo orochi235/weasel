@@ -33,7 +33,7 @@ const OUT = join(SRC, ENTRY);
 export const HOST = [
   'useActionSet', 'useStandardDeps', 'StandardDeps',
   'createPoseFeed', 'FeedDelta', 'createEnteredGroupScope', 'useEnteredGroup',
-  'documentOf', 'scenePoseFrame', 'GesturePreviewSource',
+  'documentOf', 'scenePoseFrame', 'GesturePreviewSource', 'insertExtrasInPlane',
   'createEditingSession', 'isEditingSession', 'useEditingSession', 'EditingSession', 'EditingSessionOptions',
   'WeaselProvider', 'CANVAS_CONTEXT_ATTRIBUTES',
 ];

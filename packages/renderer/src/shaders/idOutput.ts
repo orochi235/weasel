@@ -29,8 +29,7 @@ export const MAX_PICK_ID = 0xffffff;
 /** The uniform the id rides. */
 export const ID_UNIFORM = 'u_weaselId';
 
-/** What a fragment's straight rgba adds to its alpha before the claim: the alpha row of a color matrix less the
- *  identity's, so a draw that never sets it claims at the alpha painted. */
+/** The alpha row of the owed color matrix, without its bias. A draw with no owed mapping uses the identity row. */
 export const ID_MAP_UNIFORM = 'u_weaselIdMap';
 
 /** The indices of the tokens outside every brace and parenthesis. */
@@ -69,8 +68,17 @@ function colorOutput(tokens: GlslToken[], globals: number[]): { color: string; q
   const [out] = outputs;
   const qualified = /^(?:lowp|mediump|highp)$/.test(tokens[out + 1]?.text ?? '');
   const type = out + (qualified ? 2 : 1);
-  const color = tokens[type + 1]?.text ?? '';
-  if (tokens[type]?.text !== 'vec4' || !/^[A-Za-z_]\w*$/.test(color) || tokens[type + 2]?.text !== ';') return null;
+  const name = tokens[type + 1]?.text ?? '';
+  if (tokens[type]?.text !== 'vec4' || !/^[A-Za-z_]\w*$/.test(name)) return null;
+  let end = type + 2;
+  let color = name;
+  if (tokens[end]?.text === '[') {
+    const close = tokens.findIndex((token, i) => i > end && token.text === ']');
+    if (close < 0 || glslInteger(tokens.slice(end + 1, close).map((token) => token.text)) !== 1) return null;
+    color = `${name}[0]`;
+    end = close + 1;
+  }
+  if (tokens[end]?.text !== ';') return null;
   let start = out;
   while (/^(?:flat|smooth|centroid|invariant)$/.test(tokens[start - 1]?.text ?? '')) start--;
   if (tokens[start - 1]?.text !== ')') return { color, qualifier: tokens[start] };
@@ -93,7 +101,12 @@ export function wrappableFrag(
   if (!entries || !output) return null;
   const main = freeName(glslNames(source), base);
   const frag = rewriteFragment(source, scan, new Set(entries), main, output.qualifier);
-  return { frag, color: output.color, main, append: (code) => `${frag}\n\n${code}` };
+  if (frag === null) return null;
+  return { frag, color: output.color, main, append: (code) => {
+    const undef = [...glslNames(code)].filter((name) => scan.macros.get(name)?.definition !== undefined)
+      .map((name) => `#undef ${name}\n`).join('');
+    return `${frag}\n\n${undef}${code}`;
+  } };
 }
 
 /** `base`, or `base` numbered, whichever the shader does not already use. */
@@ -109,8 +122,6 @@ export function freeName(used: ReadonlySet<string>, base: string): string {
  * writes no ids, and an id frame draws it with attachment 1 switched off.
  */
 export function withIdOutput(vert: string, source: string): { vert: string; frag: string; uniforms: ReadonlyMap<string, string> } | null {
-  const scan = scanGlsl(vert);
-  if (!scan || !entryPoints(scan.tokens, globalTokens(scan.tokens))) return null;
   const shape = wrappableFrag(source, 'weasel_main');
   if (!shape) return null;
   const { frag, main, color, append } = shape;
@@ -118,6 +129,7 @@ export function withIdOutput(vert: string, source: string): { vert: string; frag
   const idOut = freeName(names, 'weasel_idOut');
   const id = freeName(names, ID_UNIFORM);
   const map = freeName(names, ID_MAP_UNIFORM);
+  const straight = freeName(names, 'weasel_straight');
   return {
     vert,
     uniforms: new Map([[ID_UNIFORM, id], [ID_MAP_UNIFORM, map]]),
@@ -126,8 +138,10 @@ uniform highp vec4 ${map};
 layout(location = 1) out highp vec4 ${idOut};
 void main() {
   ${main}();
+  highp vec4 ${straight} = vec4(${color}.rgb / (${color}.a > 0.0 ? ${color}.a : 1.0), ${color}.a);
+  ${straight} *= ${map};
   ${idOut} = ${color}.a > 0.0
-    && ${color}.a + dot(${map}, vec4(${color}.rgb / ${color}.a, ${color}.a)) >= ${id}.a ? vec4(${id}.rgb, 1.0) : vec4(0.0);
+    && ${straight}.r + ${straight}.g + ${straight}.b + ${straight}.a >= ${id}.a ? vec4(${id}.rgb, 1.0) : vec4(0.0);
 }
 `),
   };

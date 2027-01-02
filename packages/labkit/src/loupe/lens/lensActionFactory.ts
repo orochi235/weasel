@@ -6,7 +6,7 @@ import type { LensSettings } from './lensTypes';
 
 /** One immediate action on the current lens, given its id and settings. */
 type Run<C> = (lensId: string, settings: LensSettings<C>) => void;
-export type Patch<C> = (s: LensSettings<C>) => Partial<Omit<LensSettings<C>, 'aim'>>;
+export type Patch<C> = (s: LensSettings<C>) => Parameters<typeof setLensOps<C>>[2];
 
 /** Whether `patch` would change anything `s` holds. */
 const changes = <C>(s: LensSettings<C>, patch: Partial<LensSettings<C>>): boolean =>

@@ -3,11 +3,11 @@
 import type { CursorSpec } from '@weasel-js/cursor';
 import type { Affordance, AffordanceBinding, AffordanceRegion, CommonAffordanceScratch } from './types';
 import { paintsLayer, type ChromeState } from 'core/selection/chromeState';
-import { hasCorners, type PolygonPath, type View } from '@weasel-js/geom';
+import { hasCorners, transformPath, type PolygonPath, type View } from '@weasel-js/geom';
 import { enumerateAnchors } from 'interactions/actions/edit-anchors/geometry';
 import { formInUse } from 'domains/paths/editablePath';
 import { drawnSegmentAt, drawnSegmentOutline } from 'interactions/actions/defaults/drawnSegments';
-import { fromPlane, viewInPlane, type PlaneMap } from 'core/viewport/parallax';
+import { fromPlane, toPlane, planeMatrix, planeToPlane, viewInPlane, type PlaneMap } from 'core/viewport/parallax';
 import { pathEditTarget, type PathEditExtension } from 'domains/paths/pathEditExtension';
 import { ANCHOR_HIT_BASE_PX } from 'core/device/targets';
 import { SEGMENT_HIT_PX } from 'interactions/actions/defaults/segmentUnder';
@@ -35,15 +35,12 @@ export interface AnchorStateBase {
   /** Id of the path currently in anchor-edit mode, or `null`. Control handles
    *  are only hittable on the path that is being edited. */
   editingId: string | null;
-  /** Current editable path for a node id. Non-polygon values are ignored. */
+  /** Current editable path for a node id, in its own plane. Non-polygon values are ignored. */
   getPose(id: string): unknown;
   /** The path whose outline counts as a segment press, when it is not
    *  `getPose`'s: a path drawn from a form, edited through the form's edit
    *  path. */
   getOutline?(id: string): unknown;
-  /** The editable path as the `editAnchors` dep gives it, before `getPose` carries it into the asking camera's
-   *  world: what an anchor press records, so the drag that follows can tell whether the path changed under it. */
-  getEditablePath?(id: string): unknown;
   /** How the camera's world maps into the path's plane. */
   planeOf?(id: string): PlaneMap | null;
 }
@@ -64,7 +61,7 @@ export interface PathAnchorAffordanceOptions {
 export interface AnchorScratch extends CommonAffordanceScratch {
   /** The path the press names. */
   targetId: string;
-  /** The edited path as the `editAnchors` dep gave it at the press (`AnchorState.getEditablePath`), so a drag that
+  /** The edited path as the `editAnchors` dep gave it at the press (`AnchorState.getPose`), so a drag that
    *  starts later can decline when the path changed since, rather than grab whatever anchor holds the index now.
    *  Absent when the anchor state does not give it. */
   pressedPath?: PolygonPath;
@@ -79,7 +76,7 @@ function pathPress(
   getAnchorState: () => AnchorState | null,
   targetId: string,
 ): Pick<AnchorScratch, 'targetId' | 'pressedPath'> {
-  const raw = getAnchorState()?.getEditablePath?.(targetId) as PolygonPath | null | undefined;
+  const raw = getAnchorState()?.getPose(targetId) as PolygonPath | null | undefined;
   return raw?.kind === 'polygon' ? { targetId, pressedPath: raw } : { targetId };
 }
 
@@ -108,14 +105,14 @@ export function createPathAnchorAffordances(
   const { hitRadius = ANCHOR_HIT_BASE_PX, segmentHitRadius = SEGMENT_HIT_PX, cursor = 'pointer' } = opts;
 
   /** Selected polygon paths, and the one being edited, paired with their node id. */
-  const editablePaths = (state: ChromeState): Array<{ id: string; path: PolygonPath }> => {
+  const editablePaths = (state: ChromeState): EditablePath[] => {
     const anchorState = getAnchorState();
     if (!anchorState) return [];
-    const out: Array<{ id: string; path: PolygonPath }> = [];
+    const out: EditablePath[] = [];
     for (const id of withEdited(state.selection, visibleEditingId(state, anchorState))) {
       const pose = anchorState.getPose(id);
       if (!pose || (pose as { kind?: string }).kind !== 'polygon') continue;
-      out.push({ id, path: pose as PolygonPath });
+      out.push({ id, path: pose as PolygonPath, plane: anchorState.planeOf?.(id) ?? null });
     }
     return out;
   };
@@ -143,15 +140,16 @@ export function createPathAnchorAffordances(
     regions(state) {
       const editingId = visibleEditingId(state, getAnchorState());
       const out: AffordanceRegion[] = [];
-      for (const { id, path } of editablePaths(state)) {
+      for (const { id, path, plane } of editablePaths(state)) {
         // `editAnchorsAction` edits whatever path the dep says is in edit
         // mode, ignoring which one was hit — so once a path IS being edited,
         // only its own anchors may claim the press.
         if (editingId !== null && id !== editingId) continue;
         for (const a of enumerateAnchors(path)) {
+          const at = plane ? fromPlane(plane, a) : a;
           out.push(point(
             `${id}:anchor:${a.anchorIndex}`,
-            id, a.x, a.y,
+            id, at.x, at.y,
             { targetId: id, anchorIndex: a.anchorIndex, part: 'anchor' },
             `anchor:${a.anchorIndex}`,
           ));
@@ -168,22 +166,24 @@ export function createPathAnchorAffordances(
       const editingId = visibleEditingId(state, anchorState);
       if (editingId === null) return [];
       const out: AffordanceRegion[] = [];
-      for (const { id, path } of editablePaths(state)) {
+      for (const { id, path, plane } of editablePaths(state)) {
         // Controls are grabbable only on the path actually in edit mode.
         if (id !== editingId) continue;
         for (const a of enumerateAnchors(path)) {
           if (a.controlIn) {
+            const at = plane ? fromPlane(plane, a.controlIn) : a.controlIn;
             out.push(point(
               `${id}:controlIn:${a.anchorIndex}`,
-              id, a.controlIn.x, a.controlIn.y,
+              id, at.x, at.y,
               { targetId: id, anchorIndex: a.anchorIndex, part: 'controlIn' },
               `controlIn:${a.anchorIndex}`,
             ));
           }
           if (a.controlOut) {
+            const at = plane ? fromPlane(plane, a.controlOut) : a.controlOut;
             out.push(point(
               `${id}:controlOut:${a.anchorIndex}`,
-              id, a.controlOut.x, a.controlOut.y,
+              id, at.x, at.y,
               { targetId: id, anchorIndex: a.anchorIndex, part: 'controlOut' },
               `controlOut:${a.anchorIndex}`,
             ));
@@ -198,9 +198,15 @@ export function createPathAnchorAffordances(
   return [segments, extensionParts(getAnchorState, hitRadius, cursor), anchors, controls];
 }
 
+interface EditablePath {
+  id: string;
+  path: PolygonPath;
+  plane: PlaneMap | null;
+}
+
 function segmentAffordance(
   getAnchorState: () => AnchorState | null,
-  editablePaths: (state: ChromeState) => { id: string; path: PolygonPath }[],
+  editablePaths: (state: ChromeState) => EditablePath[],
   anchorHitRadius: number,
   segmentHitRadius: number,
 ): Affordance {
@@ -210,23 +216,24 @@ function segmentAffordance(
     if (editingId === null) return [];
     const edited = editablePaths(state).find(({ id }) => id === editingId);
     if (!edited) return [];
-    const rounded = hasCorners(edited.path);
-    const represented = rounded && formInUse(anchorState?.getNode?.(editingId), anchorState?.extensions);
+    const outline = anchorState?.getOutline?.(editingId) as PolygonPath | null | undefined;
+    const path = outline?.kind === 'polygon' ? outline : edited.path;
+    const trim = hasCorners(path) && !formInUse(anchorState?.getNode?.(editingId), anchorState?.extensions);
+    const { plane } = edited;
     let shape: AffordanceRegion['shape'];
-    if (rounded && !represented) {
-      if (press) {
-        const { x, y, view } = press;
-        const hit = drawnSegmentAt(edited.path, x, y, {
-          scale: view.scale, tolerancePx: segmentHitRadius, anchorTolerancePx: anchorHitRadius,
-        });
-        if (!hit) return [];
-        shape = { kind: 'point', x, y, hitRadiusPx: segmentHitRadius };
-      } else {
-        shape = { kind: 'outline', path: drawnSegmentOutline(edited.path), hitRadiusPx: segmentHitRadius };
-      }
+    if (trim && press) {
+      const at = plane ? toPlane(plane, press) : press;
+      const scale = plane ? viewInPlane(press.view, plane).scale : press.view.scale;
+      if (!drawnSegmentAt(path, at.x, at.y, { scale, tolerancePx: segmentHitRadius, anchorTolerancePx: anchorHitRadius })) return [];
+      shape = { kind: 'point', x: press.x, y: press.y, hitRadiusPx: segmentHitRadius };
     } else {
-      const outline = anchorState?.getOutline?.(editingId) as PolygonPath | null | undefined;
-      shape = { kind: 'outline', path: outline?.kind === 'polygon' ? outline : edited.path, hitRadiusPx: segmentHitRadius };
+      const drawn = trim ? drawnSegmentOutline(path) : path;
+      const back = planeToPlane(plane, null);
+      shape = {
+        kind: 'outline',
+        path: back ? (transformPath(drawn, planeMatrix(back), { expandCorners: true }) as PolygonPath) : drawn,
+        hitRadiusPx: segmentHitRadius,
+      };
     }
     return [{
       id: `${editingId}:segment`,
@@ -264,7 +271,7 @@ function extensionParts(
       return [];
     }
     const plane = anchorState!.planeOf?.(editingId) ?? null;
-    const pose = plane ? anchorState!.getEditablePath?.(editingId) : anchorState!.getPose(editingId);
+    const pose = anchorState!.getPose(editingId);
     const node = anchorState!.getNode(editingId);
     if (!node || !pose || (pose as { kind?: string }).kind !== 'polygon') return [];
     const scale = plane ? viewInPlane(view, plane).scale : view.scale;

@@ -50,6 +50,10 @@ export const rectPath: fc.Arbitrary<Path> = fc.record({
 const stops = fc.array(fc.tuple(fc.integer({ min: 0, max: 10 }), color), { minLength: 2, maxLength: 4 })
   .map((xs) => xs.map(([o, c]) => ({ offset: o / 10, color: c })).sort((a, b) => a.offset - b.offset));
 
+/** A radial or conic gradient's `transform`: uneven or mirrored, as one that is neither is read into its radius or angle. */
+const shape = fc.option(fc.constantFrom([2, 0, 0.5, 1] as const, [1, 0.5, 0, 1.5] as const, [0.5, 0, 0, -2] as const), { nil: undefined, freq: 2 })
+  .map((transform) => (transform ? { transform } : {}));
+
 export const gradient: fc.Arbitrary<Paint> = fc.oneof(
   fc.record({
     from: fc.record({ x: eighth(1), y: eighth(1) }), to: fc.record({ x: eighth(1), y: eighth(1) }),
@@ -57,8 +61,12 @@ export const gradient: fc.Arbitrary<Paint> = fc.oneof(
   }).filter((g) => g.from.x !== g.to.x || g.from.y !== g.to.y).map((g) => ({ kind: 'linear-gradient' as const, ...g })),
   fc.record({
     center: fc.record({ x: eighth(1), y: eighth(1) }), radius: fc.integer({ min: 1, max: 8 }).map((n) => n / 8),
-    stops, units: fc.constantFrom('bounds' as const, 'world' as const),
-  }).map((g) => ({ kind: 'radial-gradient' as const, ...g })),
+    stops, units: fc.constantFrom('bounds' as const, 'world' as const), shape,
+  }).map(({ shape: s, ...g }) => ({ kind: 'radial-gradient' as const, ...g, ...s })),
+  fc.record({
+    center: fc.record({ x: eighth(1), y: eighth(1) }), angle: eighth(3),
+    stops, units: fc.constantFrom('bounds' as const, 'world' as const), shape,
+  }).map(({ shape: s, ...g }) => ({ kind: 'conic-gradient' as const, ...g, ...s })),
 );
 
 /** A tile pattern, one of the kit's built-in kinds. */

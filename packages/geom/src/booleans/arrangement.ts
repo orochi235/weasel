@@ -4,7 +4,7 @@
  * linked around the faces they bound.
  */
 
-import { COMPUTED } from './rounding';
+import { COMPUTED, type Spread } from './rounding';
 
 /**
  * Half-edge `h` runs from `origin[h]` to `origin[h ^ 1]`, so `h ^ 1` is its
@@ -30,18 +30,18 @@ export interface Along {
 export interface LineSeg {
   ax: number; ay: number; bx: number; by: number;
   /** How far computing its ends can have moved them. Default what evaluating its own coordinates can lose. */
-  noise?: number;
+  noise?: Spread;
 }
 
 /** How far computing `l`'s ends can have moved them. */
-export const noiseOf = (l: LineSeg): number =>
-  l.noise ?? COMPUTED * Math.max(Math.abs(l.ax), Math.abs(l.ay), Math.abs(l.bx), Math.abs(l.by));
+export const noiseOf = (l: LineSeg): Spread =>
+  l.noise ?? { x: COMPUTED * Math.max(Math.abs(l.ax), Math.abs(l.bx)), y: COMPUTED * Math.max(Math.abs(l.ay), Math.abs(l.by)) };
 
 /** A point a segment is cut at, and how far off rounding can have put it. */
-interface Cut { t: number; x: number; y: number; reach: number }
+interface Cut { t: number; x: number; y: number; reachX: number; reachY: number }
 
 interface Seg extends LineSeg {
-  noise: number;
+  noise: Spread;
   minX: number; maxX: number; minY: number; maxY: number;
   cuts: Cut[];
 }
@@ -53,29 +53,34 @@ const SHALLOW = 1e-9;
 class VertexPool {
   readonly xs: number[] = [];
   readonly ys: number[] = [];
-  private readonly reach: number[] = [];
+  private readonly reachX: number[] = [];
+  private readonly reachY: number[] = [];
   private readonly cells = new Map<string, number[]>();
-  private readonly cell: number;
-  /** `widest` is at least every reach the pool is given. */
-  constructor(private readonly widest: number) { this.cell = widest * 2 || 1; }
+  private readonly cellX: number;
+  private readonly cellY: number;
+  /** `widest` bounds the reach on each axis. */
+  constructor(private readonly widest: Spread) {
+    this.cellX = widest.x * 2 || 1;
+    this.cellY = widest.y * 2 || 1;
+  }
 
-  id(x: number, y: number, reach: number): number {
-    // A cell is twice the widest reach across, so what is in reach is in this one or, near its edge, the next.
-    const { cell, widest } = this;
-    const x1 = Math.floor((x + widest) / cell), y1 = Math.floor((y + widest) / cell);
-    for (let cx = Math.floor((x - widest) / cell); cx <= x1; cx++) {
-      for (let cy = Math.floor((y - widest) / cell); cy <= y1; cy++) {
+  id(x: number, y: number, reachX: number, reachY: number): number {
+    const { cellX, cellY, widest } = this;
+    const x1 = Math.floor((x + widest.x) / cellX), y1 = Math.floor((y + widest.y) / cellY);
+    for (let cx = Math.floor((x - widest.x) / cellX); cx <= x1; cx++) {
+      for (let cy = Math.floor((y - widest.y) / cellY); cy <= y1; cy++) {
         for (const v of this.cells.get(`${cx},${cy}`) ?? []) {
-          const within = Math.max(reach, this.reach[v]!);
-          if (Math.abs(this.xs[v]! - x) <= within && Math.abs(this.ys[v]! - y) <= within) return v;
+          if (Math.abs(this.xs[v]! - x) <= Math.max(reachX, this.reachX[v]!)
+            && Math.abs(this.ys[v]! - y) <= Math.max(reachY, this.reachY[v]!)) return v;
         }
       }
     }
     const v = this.xs.length;
     this.xs.push(x);
     this.ys.push(y);
-    this.reach.push(reach);
-    const key = `${Math.floor(x / cell)},${Math.floor(y / cell)}`;
+    this.reachX.push(reachX);
+    this.reachY.push(reachY);
+    const key = `${Math.floor(x / cellX)},${Math.floor(y / cellY)}`;
     const bucket = this.cells.get(key);
     if (bucket) bucket.push(v);
     else this.cells.set(key, [v]);
@@ -84,52 +89,58 @@ class VertexPool {
 }
 
 /** Cuts `seg` at `(px, py)` when that point lies on it, short of its ends. */
-function cutAtPoint(seg: Seg, px: number, py: number, eps: number): void {
+function cutAtPoint(seg: Seg, px: number, py: number, epsX: number, epsY: number): void {
   const rx = seg.bx - seg.ax, ry = seg.by - seg.ay;
   const len2 = rx * rx + ry * ry;
   const t = ((px - seg.ax) * rx + (py - seg.ay) * ry) / len2;
   if (t <= 0 || t >= 1) return;
   const ex = seg.ax + t * rx - px, ey = seg.ay + t * ry - py;
-  if (ex * ex + ey * ey <= eps * eps) seg.cuts.push({ t, x: px, y: py, reach: eps });
+  if (ex * ex + ey * ey <= Math.abs(ex) * epsX + Math.abs(ey) * epsY) {
+    seg.cuts.push({ t, x: px, y: py, reachX: epsX, reachY: epsY });
+  }
 }
 
 function cutPair(s: Seg, o: Seg): void {
-  const eps = Math.max(s.noise, o.noise);
+  const epsX = Math.max(s.noise.x, o.noise.x), epsY = Math.max(s.noise.y, o.noise.y);
   const rx = s.bx - s.ax, ry = s.by - s.ay;
   const sx = o.bx - o.ax, sy = o.by - o.ay;
-  const d = rx * sy - ry * sx;
+  const left = rx * sy, right = ry * sx;
+  const d = left - right;
   const lenR = Math.hypot(rx, ry), lenS = Math.hypot(sx, sy);
-  if (Math.abs(d) > 1e-12 * lenR * lenS) {
+  if (Math.abs(d) > COMPUTED * (Math.abs(left) + Math.abs(right))) {
     const qx = o.ax - s.ax, qy = o.ay - s.ay;
     const t = (qx * sy - qy * sx) / d;
     const u = (qx * ry - qy * rx) / d;
-    const tolT = eps / lenR, tolU = eps / lenS;
+    const tolT = (Math.abs(rx) * epsX + Math.abs(ry) * epsY) / (lenR * lenR);
+    const tolU = (Math.abs(sx) * epsX + Math.abs(sy) * epsY) / (lenS * lenS);
     if (t > -tolT && t < 1 + tolT && u > -tolU && u < 1 + tolU) {
       const tc = Math.min(1, Math.max(0, t));
       const x = s.ax + tc * rx, y = s.ay + tc * ry;
       // Rounding slides a crossing along its lines the farther the shallower they meet.
-      const slide = (eps * lenR * lenS) / Math.abs(d);
-      const reach = Math.max(eps, Math.min(slide, SHALLOW * Math.max(lenR, lenS)));
-      s.cuts.push({ t: tc, x, y, reach });
-      o.cuts.push({ t: Math.min(1, Math.max(0, u)), x, y, reach });
+      const slideR = Math.min((Math.abs(sx) * epsY + Math.abs(sy) * epsX) / Math.abs(d), SHALLOW);
+      const slideS = Math.min((Math.abs(rx) * epsY + Math.abs(ry) * epsX) / Math.abs(d), SHALLOW);
+      const reachX = Math.max(epsX, Math.abs(rx) * slideR, Math.abs(sx) * slideS);
+      const reachY = Math.max(epsY, Math.abs(ry) * slideR, Math.abs(sy) * slideS);
+      s.cuts.push({ t: tc, x, y, reachX, reachY });
+      o.cuts.push({ t: Math.min(1, Math.max(0, u)), x, y, reachX, reachY });
     }
   }
   // Ends lying on the other segment: T-junctions and collinear overlaps.
-  cutAtPoint(s, o.ax, o.ay, eps);
-  cutAtPoint(s, o.bx, o.by, eps);
-  cutAtPoint(o, s.ax, s.ay, eps);
-  cutAtPoint(o, s.bx, s.by, eps);
+  cutAtPoint(s, o.ax, o.ay, epsX, epsY);
+  cutAtPoint(s, o.bx, o.by, epsX, epsY);
+  cutAtPoint(o, s.ax, s.ay, epsX, epsY);
+  cutAtPoint(o, s.bx, s.by, epsX, epsY);
 }
 
-function cutAll(segs: Seg[], widest: number): void {
+function cutAll(segs: Seg[], widestX: number): void {
   const order = segs.map((_, i) => i).sort((i, j) => segs[i]!.minX - segs[j]!.minX);
   for (let a = 0; a < order.length; a++) {
     const s = segs[order[a]!]!;
     for (let b = a + 1; b < order.length; b++) {
       const o = segs[order[b]!]!;
-      if (o.minX > s.maxX + widest) break;
-      const eps = Math.max(s.noise, o.noise);
-      if (o.minX > s.maxX + eps || o.minY > s.maxY + eps || o.maxY < s.minY - eps) continue;
+      if (o.minX > s.maxX + widestX) break;
+      const epsX = Math.max(s.noise.x, o.noise.x), epsY = Math.max(s.noise.y, o.noise.y);
+      if (o.minX > s.maxX + epsX || o.minY > s.maxY + epsY || o.maxY < s.minY - epsY) continue;
       cutPair(s, o);
     }
   }
@@ -162,14 +173,14 @@ export function linkFaces(xs: readonly number[], ys: readonly number[], origin: 
  * shape however long or far off the others are.
  */
 export function arrangeLines(lines: readonly LineSeg[]): Arrangement {
-  let noisiest = 0, longest = 0;
+  let noisiestX = 0, noisiestY = 0, longestX = 0, longestY = 0;
   /** Where each line sits in `segs`; one of no length has no place there. */
   const segs: Seg[] = [], lineOf: number[] = [];
   lines.forEach((l, i) => {
     if (l.ax === l.bx && l.ay === l.by) return;
     const noise = noiseOf(l);
-    noisiest = Math.max(noisiest, noise);
-    longest = Math.max(longest, Math.hypot(l.bx - l.ax, l.by - l.ay));
+    noisiestX = Math.max(noisiestX, noise.x); noisiestY = Math.max(noisiestY, noise.y);
+    longestX = Math.max(longestX, Math.abs(l.bx - l.ax)); longestY = Math.max(longestY, Math.abs(l.by - l.ay));
     lineOf.push(i);
     segs.push({
       ax: l.ax, ay: l.ay, bx: l.bx, by: l.by, noise,
@@ -178,11 +189,11 @@ export function arrangeLines(lines: readonly LineSeg[]): Arrangement {
       cuts: [],
     });
   });
-  cutAll(segs, noisiest);
+  cutAll(segs, noisiestX);
 
-  const pool = new VertexPool(Math.max(noisiest, SHALLOW * longest));
+  const pool = new VertexPool({ x: Math.max(noisiestX, SHALLOW * longestX), y: Math.max(noisiestY, SHALLOW * longestY) });
   // Every end first, so a crossing beside one takes its exact place.
-  const ends = segs.map((s) => [pool.id(s.ax, s.ay, s.noise), pool.id(s.bx, s.by, s.noise)] as const);
+  const ends = segs.map((s) => [pool.id(s.ax, s.ay, s.noise.x, s.noise.y), pool.id(s.bx, s.by, s.noise.x, s.noise.y)] as const);
   const edges = new Map<string, number>();
   const origin: number[] = [];
   const along: Along[][] = [];
@@ -205,7 +216,7 @@ export function arrangeLines(lines: readonly LineSeg[]): Arrangement {
       prev = id;
       prevT = t;
     };
-    for (const c of seg.cuts) reachPoint(pool.id(c.x, c.y, c.reach), c.t);
+    for (const c of seg.cuts) reachPoint(pool.id(c.x, c.y, c.reachX, c.reachY), c.t);
     reachPoint(ends[k]![1], 1);
   });
   return { xs: pool.xs, ys: pool.ys, origin, next: linkFaces(pool.xs, pool.ys, origin), along };

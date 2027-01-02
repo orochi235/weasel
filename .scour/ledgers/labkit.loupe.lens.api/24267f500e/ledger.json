@@ -3,9 +3,11 @@
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
   "packages/labkit/src/loupe/lens/difference.ts",
+  "packages/labkit/src/loupe/lens/followHolds.ts",
   "packages/labkit/src/loupe/lens/frameCopy.ts",
   "packages/labkit/src/loupe/lens/framePointers.ts",
   "packages/labkit/src/loupe/lens/intoFrames.ts",
+  "packages/labkit/src/loupe/lens/labPointers.ts",
   "packages/labkit/src/loupe/lens/lensActionDefs.ts",
   "packages/labkit/src/loupe/lens/lensActionFactory.ts",
   "packages/labkit/src/loupe/lens/lensApi.fixture.ts",
@@ -20,7 +22,6 @@
   "packages/labkit/src/loupe/lens/pixelGrid.ts",
   "packages/labkit/src/loupe/lens/reticleFollower.ts",
   "packages/labkit/src/loupe/lens/scrollByWheel.ts",
-  "packages/labkit/src/loupe/lens/shadowScrolls.ts",
   "packages/labkit/src/loupe/lens/topLayerCopy.ts",
   "packages/labkit/src/loupe/lens/useCaptureDelay.ts",
   "packages/labkit/src/loupe/lens/useCaptures.ts",
@@ -32,7 +33,6 @@
   "packages/labkit/src/loupe/lens/useLensRemeasure.ts",
   "packages/labkit/src/loupe/lens/useLensShapes.ts",
   "packages/labkit/src/loupe/lens/useWheelPassThrough.ts",
-  "packages/labkit/src/loupe/lens/watchMoves.ts",
   "packages/labkit/src/loupe/lens/zoomWrites.ts"
  ],
  "occasions": [
@@ -151,6 +151,66 @@
    "at": "2026-12-27T00:52:34.434Z",
    "matcher": "claude-opus-5-6",
    "findings": 15
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.6149859,
+   "minutes": 4.289066666666667,
+   "at": "2026-12-31T01:44:00.115Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.5539239,
+   "minutes": 3.8161,
+   "at": "2026-12-31T01:49:24.911Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.6834515,
+   "minutes": 4.384416666666667,
+   "at": "2026-12-31T01:55:17.217Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.6853555,
+   "minutes": 4.937783333333333,
+   "at": "2026-12-31T02:01:21.866Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.5145708,
+   "minutes": 3.9215999999999998,
+   "at": "2026-12-31T02:07:01.639Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
   }
  ],
  "defects": [
@@ -1954,6 +2014,485 @@
      10
     ]
    }
+  },
+  {
+   "id": "D81",
+   "claim": "A snap scroller at its limit swallows wheel input meant for its parent",
+   "where": "packages/labkit/src/loupe/lens/scrollByWheel.ts:53 (move)",
+   "severity": "medium",
+   "scenario": "Put a vertical mandatory snap list inside a taller scrolling story. Wheel down through the lens with the list at its final snap and ordinary overscroll behavior. The list cannot move, but its snap declaration consumes the vertical axis, so the outer story never scrolls.",
+   "size": "function",
+   "cause": "snap retention ignores directional scroll limits",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "A resize preview can drop the reticle size it just published",
+   "where": "packages/labkit/src/loupe/lens/reticleFollower.ts:42 (resized)",
+   "severity": "medium",
+   "scenario": "Resize a pinned lens from 160 px to a snapped width of 240 px at 4×. One preview writes a 60 px reticle. On a subsequent accepted frame at the same snapped size, the follower reads that 60 px effective pose and emits nothing. The resize action replaces its override frame, dropping the reticle back to the stored 40 px until a later frame restores it.",
+   "size": "function",
+   "cause": "the preview uses its own previous output as the no-write baseline",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "Clearing scene overrides leaves a Follow hold unpublished at a stationary pointer",
+   "where": "packages/labkit/src/loupe/lens/followHolds.ts:90 (hold)",
+   "severity": "medium",
+   "scenario": "Use the lens API to follow at a point away from the stored reticle, then call the scene's public overrides.clearAll() and follow again at the same point. The API reports a held pose, but the scene draws the stored reticle because the cached coordinates suppress republishing the removed override. A stationary pointer or repeated same-coordinate event cannot restore the requested pose.",
+   "size": "function",
+   "cause": "cached pose equality ignores override removal",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "A zoom preview can freeze a Follow reticle at its first zoom position",
+   "where": "packages/labkit/src/loupe/lens/zoomWrites.ts:25 (write)",
+   "severity": "medium",
+   "scenario": "Start previewing the rim zoom on a Follow lens that already has a pointer hold. When the API receives a new pointer point before the next zoom stop, the existing Follow ply updates underneath the zoom's newer pose ply. The reticle stays at the first zoom point and can jump when the zoom settles. A zoom preview should resize the patch about the live Follow point.",
+   "fix": [
+    "packages/labkit/src/loupe/lens/followHolds.ts"
+   ],
+   "size": "design",
+   "cause": "factor and pointer writers both claim the full reticle pose",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D85",
+   "claim": "A copied frame drops constructed stylesheets from its document",
+   "where": "packages/labkit/src/loupe/lens/frameCopy.ts:68 (copyFrameDocument)",
+   "severity": "medium",
+   "scenario": "Aim a Live lens into an isolated story that sets its page styles through document.adoptedStyleSheets. The copy imports the document element and copies adopted sheets on open shadow roots, but the new document receives none of the source document's adopted sheets. The lens shows unstyled content or a different layout.",
+   "size": "function",
+   "cause": "document-level styles live outside the imported DOM",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D86",
+   "claim": "Lifting a framed popover out of shadow DOM drops its scoped styles",
+   "where": "packages/labkit/src/loupe/lens/topLayerCopy.ts:151 (lift)",
+   "severity": "medium",
+   "scenario": "Open a popover inside a custom element's open shadow root in an isolated story. Give its contents color and padding through the shadow stylesheet. The lens imports the shadow root, then moves the popover into a light-DOM ancestry of shallow shells. The cloned popover loses those styles even though they still apply to the original.",
+   "size": "design",
+   "cause": "lifting moves the target outside its CSS scope",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D87",
+   "claim": "A modal dialog's backdrop is missing from the Live copy",
+   "where": "packages/labkit/src/loupe/lens/topLayerCopy.ts:172 (mirror)",
+   "severity": "medium",
+   "scenario": "In an isolated story, show a modal dialog with a dark translucent ::backdrop and aim the Live lens at its edge. The copied dialog is lifted into an ordinary absolutely positioned layer and never enters a top layer of its own. The browser therefore generates no backdrop, leaving the story undimmed in the magnified area around the dialog.",
+   "size": "design",
+   "cause": "only the top-layer element is mirrored",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D88",
+   "claim": "Difference ignores a reflection present on just one comparison side",
+   "where": "packages/labkit/src/loupe/lens/difference.ts:149 (paintDifference)",
+   "severity": "medium",
+   "scenario": "A Pixels source compares two views of an asymmetric patch and returns mirrored.x for just the compared side, as the capture type permits. Swap shows the object on opposite sides, while Difference aligns the two raw bitmaps as though both were upright and can report zero changed pixels. Both captures need their own orientation applied before comparison.",
+   "size": "function",
+   "cause": "raw comparison ignores the compared capture's mirror metadata",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D89",
+   "claim": "A scene replacement exposes the old lens API to layout effects",
+   "where": "packages/labkit/src/loupe/lens/useLensApi.ts:18 (useLensApi)",
+   "severity": "medium",
+   "scenario": "A host swaps to a fresh LensScene and uses a layout effect keyed on that scene to add an initial lens through useLensApi. The render for the new scene still returns the old binding, and the hook replaces it in a later passive effect. The add edits the previous scene, leaving the new scene empty.",
+   "size": "function",
+   "cause": "binding replacement is deferred until after dependent layout effects",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D90",
+   "claim": "Calls through a disposed API can still open the compare menu",
+   "where": "packages/labkit/src/loupe/lens/lensApi.ts:287 (openCompareMenu)",
+   "severity": "low",
+   "scenario": "Obtain the compare callback, dispose the lens API while its scene and host menu remain mounted, and invoke the callback. It still calls the host menu ref and can open UI for the retired API. Reading the property after disposal also still offers the callback to action registrations that retain the API.",
+   "size": "line",
+   "cause": "compare callback bypasses the disposal guard",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D91",
+   "claim": "Initially open pointer-transparent popovers can be copied in the wrong order",
+   "where": "packages/labkit/src/loupe/lens/topLayerCopy.ts:69 (overlapsInFront)",
+   "severity": "medium",
+   "scenario": "Open two overlapping manual popovers with pointer-events: none, no hit-testable descendants, and distinct backgrounds. Open them in reverse DOM order before raising the lens. The front popover is absent from the hit-test stack, so the lens falls back to DOM order and paints the other popover in front.",
+   "size": "design",
+   "cause": "initial paint order is inferred from pointer hit order",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D92",
+   "claim": "Pointer tracking misses a navigated frame until its load event",
+   "where": "packages/labkit/src/loupe/lens/framePointers.ts:35 (trackFrame)",
+   "severity": "low",
+   "scenario": "With a Follow lens up, navigate a tracked same-origin story frame to a document that renders before a slow image finishes loading. Pointer moves in the new story document arrive before the iframe load event, while the tracker is still listening to the old Document. The lens stalls until loading finishes even though the new story already receives pointer input.",
+   "size": "design",
+   "cause": "document replacement is observed only at resource-load completion",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D93",
+   "claim": "Framed Live copies lose rules inserted into inline stylesheets through CSSOM",
+   "where": "packages/labkit/src/loupe/lens/frameCopy.ts:68 (copyFrameDocument)",
+   "severity": "medium",
+   "scenario": "A framed story's CSS-in-JS runtime appends a style element and populates its sheet with insertRule. The live document applies those rules, but the imported style element has the original text and no inserted rules. The lens can show default layout and colors even when the story has finished styling.",
+   "size": "function",
+   "cause": "DOM import copies style text instead of current CSSOM rules",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D94",
+   "claim": "A settings patch can switch aim without updating the reticle dependency",
+   "where": "packages/labkit/src/loupe/lens/lensScene.ts:223 (setLensOps)",
+   "severity": "medium",
+   "scenario": "Read a pinned lens with settingsOf, create a typed LensSettings value from it with aim set to Glass, and pass that value to setLensOps to apply a preset. The variable typechecks against Partial<Omit<LensSettings, 'aim'>>. The spread silently switches the body to Glass without connecting its reticle to the body, so the Glass lens still samples its old pinned patch.",
+   "fix": [
+    "packages/labkit/src/loupe/lens/lensActionFactory.ts"
+   ],
+   "size": "design",
+   "cause": "structural omission does not prohibit aim on patch values",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D95",
+   "claim": "Canceling the quick key drops an existing Follow hold",
+   "where": "packages/labkit/src/loupe/lens/lensActionDefs.ts:366 (lensLifeActions)",
+   "severity": "medium",
+   "scenario": "Open a quick lens, switch it to Follow, and move the pointer so the lens already has a held reticle away from its stored pose. Hold F2 again and cancel the gesture. The quick action skips the commit but releases the existing Follow hold, so the reticle jumps back to its stored pose even if the pointer never moved during the key press.",
+   "size": "design",
+   "cause": "quick carry and regular Follow share one hold with unconditional release",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D96",
+   "claim": "Open popovers lose styles scoped to the open state in the Live copy",
+   "where": "packages/labkit/src/loupe/lens/topLayerCopy.ts:187 (mirror)",
+   "severity": "medium",
+   "scenario": "A trial sets an open popover’s background or a child’s color using .tip:popover-open. The lifted copy never enters the browser’s open state, and the carried properties exclude colors and the child’s computed styles, so the lens shows a different color inside the open popover.",
+   "size": "design",
+   "cause": "copying a subset of computed styles while dropping the state selector",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D97",
+   "claim": "A padded host offsets the lens reticle from the requested client point",
+   "where": "packages/labkit/src/loupe/lens/lensApi.ts:45 (clientToScene)",
+   "severity": "medium",
+   "scenario": "Mount LensOverlay in a positioned host with 16 px padding and pass that host as the API’s frame. Adding or following at client x=100 maps through the host’s content-box origin, while the inset:0 lens layer starts at the padding edge. Its reticle, and the patch read from the layer’s coordinates, land 16 px left of the pointer.",
+   "fix": [
+    "packages/labkit/src/loupe/lens/LensOverlay.tsx"
+   ],
+   "size": "design",
+   "cause": "API and overlay use different frame origins",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D98",
+   "claim": "Difference compares differently scaled captures in their own host units",
+   "where": "packages/labkit/src/loupe/lens/difference.ts:141 (paintDifference)",
+   "severity": "medium",
+   "scenario": "A host’s Pixels source returns the base and comparison from render targets with different CSS scales and supplies the corresponding per-capture drawn scales. An edge eight slot pixels from the reticle can be two host pixels away in one capture and one host pixel away in the other. Swap shows the edge in the same place on either side, but Difference aligns offsets in host pixels and lights it as changed.",
+   "size": "function",
+   "cause": "comparison grid ignores the compared capture’s enlargement",
+   "confidence": "likely",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D99",
+   "claim": "Closing the last top-layer entry leaves stacking changes on the ordinary copy",
+   "where": "packages/labkit/src/loupe/lens/topLayerCopy.ts:147 (lift)",
+   "severity": "low",
+   "scenario": "In a framed story, open a popover, then dismiss it without changing DOM attributes. The copy moves the popover back but keeps the important isolation overrides on the document's children and retains its extra overlay. The copied body's isolation can change blending against the root background after the popover has closed.",
+   "size": "function",
+   "cause": "lifting mutates sibling styles without a matching restore",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D100",
+   "claim": "A canceled resize can permanently enlarge a carried Glass lens",
+   "where": "packages/labkit/src/loupe/lens/lensScene.ts:195 (aimAt)",
+   "severity": "medium",
+   "scenario": "While an API Follow hold is moving a Glass body, publish another override previewing a larger body. The Follow refresh copies that effective width and height into its own hold. Drop the resize preview to cancel it. The effective body now gets the enlarged dimensions from the Follow hold itself, so the cancellation never restores the original size. A subsequent quick-key commit can write those dimensions to history.",
+   "fix": [
+    "packages/labkit/src/loupe/lens/followHolds.ts"
+   ],
+   "size": "function",
+   "cause": "a pose hold feeds its own dimensions back into placement",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D101",
+   "claim": "Open-shadow hit testing can leave the tree it is descending",
+   "where": "packages/labkit/src/loupe/lens/intoFrames.ts:16 (intoShadow)",
+   "severity": "medium",
+   "scenario": "Forward a wheel onto a shadow host whose own scrollable box is exposed over an ordinary sibling. A shadow-root hit query can return an element outside that root. The helper accepts any result except the host itself, so forwarding can target the unrelated element behind the host. The nearby elementsBeneath helper filters shadow hits to the shadow tree for this reason.",
+   "size": "function",
+   "cause": "shadow hit is not checked against the shadow tree",
+   "confidence": "likely",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -2157,13 +2696,20 @@
  },
  "lines": 2299,
  "firstArea": "labkit.loupe.lens_2",
- "reviewAt": "ff46b560be8e632a55eda158fd6f6b840d102461",
+ "reviewAt": "5127d7c66980a02948060bffdb17ed5beb5b9715",
  "fixMoves": [
   {
    "run": 353,
    "after": 5,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "411a4531092642ba788b201704012332d3d79aec",
+   "changed": true
+  },
+  {
+   "run": 2406,
+   "after": 10,
+   "from": "ff46b560be8e632a55eda158fd6f6b840d102461",
+   "to": "551bd23796e6a9d39ab15abbb9d5193c987f4c70",
    "changed": true
   }
  ],
@@ -2176,6 +2722,51 @@
    "from": "411a4531092642ba788b201704012332d3d79aec",
    "to": "faf58a0ecefab657c45aecbfbeee3b2ad67829b7",
    "changed": false
+  },
+  {
+   "id": "D61",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "551bd23796e6a9d39ab15abbb9d5193c987f4c70",
+   "to": "551bd23796e6a9d39ab15abbb9d5193c987f4c70",
+   "changed": false
+  },
+  {
+   "id": "D55",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "551bd23796e6a9d39ab15abbb9d5193c987f4c70",
+   "to": "551bd23796e6a9d39ab15abbb9d5193c987f4c70",
+   "changed": false
+  },
+  {
+   "id": "D56",
+   "run": null,
+   "verdict": "moved",
+   "after": 10,
+   "from": "551bd23796e6a9d39ab15abbb9d5193c987f4c70",
+   "to": "551bd23796e6a9d39ab15abbb9d5193c987f4c70",
+   "changed": false
+  },
+  {
+   "id": "D57",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "551bd23796e6a9d39ab15abbb9d5193c987f4c70",
+   "to": "551bd23796e6a9d39ab15abbb9d5193c987f4c70",
+   "changed": false
+  },
+  {
+   "id": "D60",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "551bd23796e6a9d39ab15abbb9d5193c987f4c70",
+   "to": "551bd23796e6a9d39ab15abbb9d5193c987f4c70",
+   "changed": false
   }
  ],
  "drifts": [
@@ -2186,6 +2777,12 @@
    "kept": 0.823,
    "gained": 9,
    "lost": 1
+  },
+  {
+   "after": 10,
+   "from": "551bd23796e6a9d39ab15abbb9d5193c987f4c70",
+   "to": "5127d7c66980a02948060bffdb17ed5beb5b9715",
+   "kept": 0.999
   }
  ]
 }

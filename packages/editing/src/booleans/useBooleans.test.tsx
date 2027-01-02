@@ -21,14 +21,15 @@ function makeAdapter() {
     removed: [] as string[],
   };
   let nextId = 1;
+  const live = new Map<string, { id: string }>(nodes.map((n) => [n.id, n]));
   const adapter: BooleansAdapter = {
-    ...rootsTree(),
+    ...rootsTree([], (id) => live.get(id)),
     getSelection: () => nodes.map((n) => n.id),
     getWorldPath: (id) => paths.get(id),
     compareZ: (a, b) => (idx.get(a) ?? 0) - (idx.get(b) ?? 0),
     createPathNode: () => ({ id: `r${nextId++}` }),
-    insertNode: (n) => state.inserted.push(n),
-    removeNode: (id) => state.removed.push(id),
+    insertNode: (n) => { live.set(n.id, n); state.inserted.push(n); },
+    removeNode: (id) => { live.delete(id); state.removed.push(id); },
     setSelection: () => {},
     applyOps: (ops, label) => {
       state.batches.push({ ops, label: label ?? '' });

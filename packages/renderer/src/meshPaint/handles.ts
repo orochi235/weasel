@@ -7,6 +7,7 @@
  * (`paintToLocalUnits`) and normalizes the result back (`paintToBoundsUnits`).
  */
 
+import { pointsMatch, straightEdge, toleranceOf, type Edge } from './edgeGeometry';
 import { patchesOf, type MeshGradientPaint } from './meshPaint';
 import { isTensorPatch, isValidPatch, patchPoints, type MeshPatch, type MeshPoint } from './surface';
 
@@ -45,23 +46,6 @@ function kindOf(index: number): MeshHandleKind {
   return index % 3 === 0 ? 'corner' : 'control';
 }
 
-/** How far apart two points may sit and still be copies of one: a billionth of the mesh's extent, so the
- *  test means the same wherever the mesh sits and at whatever scale. */
-function pointsMatch(a: MeshPoint, b: MeshPoint, tolerance: number): boolean {
-  return Math.abs(a.x - b.x) <= tolerance && Math.abs(a.y - b.y) <= tolerance;
-}
-
-function toleranceOf(patches: readonly MeshPatch[]): number {
-  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-  for (const patch of patches) {
-    for (const p of patch.points) {
-      minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
-      minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y);
-    }
-  }
-  return patches.length > 0 ? 1e-9 * Math.max(maxX - minX, maxY - minY) : 0;
-}
-
 /** The rest of the cubic, ordered from the corner beside this control. */
 function restOfEdge(points: readonly MeshPoint[], index: number): [MeshPoint, MeshPoint, MeshPoint] {
   const start = index - (index % 3);
@@ -69,22 +53,9 @@ function restOfEdge(points: readonly MeshPoint[], index: number): [MeshPoint, Me
   return index % 3 === 1 ? [points[start], points[index + 1], end] : [end, points[index - 1], points[start]];
 }
 
-type Edge = [MeshPoint, MeshPoint, MeshPoint, MeshPoint];
-
 function controlEdge(points: readonly MeshPoint[], index: number): Edge {
   const [near, farControl, far] = restOfEdge(points, index);
   return [near, points[index], farControl, far];
-}
-
-function straightEdge([a, b, c, d]: Edge, tolerance: number): boolean {
-  const dx = d.x - a.x, dy = d.y - a.y;
-  const length = Math.hypot(dx, dy);
-  if (length <= tolerance) return false;
-  return [b, c].every(({ x, y }) => {
-    const along = ((x - a.x) * dx + (y - a.y) * dy) / length;
-    const away = ((x - a.x) * dy - (y - a.y) * dx) / length;
-    return along >= -tolerance && along <= length + tolerance && Math.abs(away) <= tolerance;
-  });
 }
 
 function edgeMatch(a: Edge, b: Edge, tolerance: number): 'controls' | 'straight' | undefined {

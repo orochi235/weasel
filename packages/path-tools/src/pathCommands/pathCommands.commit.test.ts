@@ -97,3 +97,32 @@ describe('a path command inside a frame', () => {
     expect(leaves.slice(2).every((id) => scene.get(id as NodeId)!.parent === group)).toBe(true);
   });
 });
+
+describe('path commands across parallax planes', () => {
+  function parallaxRig(bPath: PolygonPath) {
+    const scene = createScene<object, 'main' | 'far', unknown>({
+      composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'main' }, { id: 'far' }],
+    }) as unknown as AnyScene;
+    const a = scene.add({ kind: 'mark', layer: 'main', data: {}, pose: line(0, 0, 10, 0) } as never);
+    const b = scene.add({ kind: 'mark', layer: 'far', data: {}, pose: bPath } as never);
+    const state = rig(scene, [a, b]);
+    const view = { planeOf: (layer: string) => layer === 'far' ? { scale: { x: 2, y: 2 }, offset: { x: 100, y: 100 } } : null };
+    const deps = { ...state.deps, view } as ActionDeps;
+    return { scene, deps, a, selected: state.selected };
+  }
+
+  it('stores cut pieces back on the plane of each source path', () => {
+    const { scene, deps, selected } = parallaxRig(line(110, 80, 110, 120));
+    run(snipAtCrossingsAction, deps);
+    const pieces = pathNodesOf(scene, selected());
+    expect(pieces).toHaveLength(4);
+    expect(pieces.filter(({ node }) => node.layer === 'far').map(({ path }) => boundsOfPath(path)))
+      .toMatchObject([{ x: 110, y: 80, height: 20 }, { x: 110, y: 100, height: 20 }]);
+  });
+
+  it('joins paths in the kept path’s plane', () => {
+    const { scene, deps, a } = parallaxRig(line(120, 100, 140, 100));
+    run(joinPathsAction, deps);
+    expect(boundsOfPath(pathNodesOf(scene, [a])[0].path)).toMatchObject({ x: 0, width: 20 });
+  });
+});

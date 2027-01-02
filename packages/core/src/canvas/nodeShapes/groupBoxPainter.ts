@@ -1,5 +1,6 @@
+import { markerGeneration, markerHeads, paintedMarkerParts } from '@weasel-js/stroke';
 import type { Fill, Stroke } from '@weasel-js/paint';
-import { resolveFill, resolveStroke } from '@weasel-js/paint';
+import { resolveFill, resolveStroke, strokeHasInk } from '@weasel-js/paint';
 import { commandFill, commandStroke, type DrawCommand } from '@weasel-js/renderer';
 import type { Path, FramedRect as Bounds } from '@weasel-js/geom';
 import type { NodeInkCtx } from 'canvas/shapeTrait/NodeShape';
@@ -22,18 +23,28 @@ export interface GroupBoxData {
 
 const SLOT = 'shape:group-box';
 
-function boxPaintOf(data: unknown): { fill: ReturnType<typeof resolveFill>; stroke: ReturnType<typeof resolveStroke> } {
-  const d = (data ?? {}) as GroupBoxData;
-  const stroke = resolveStroke(d.border ?? null);
-  const width = stroke?.width ?? 1;
+function visibleBorder(stroke: Stroke | null, pose: RectPose): Stroke | null {
+  if (stroke === null || strokeHasInk(stroke)) return stroke;
+  const width = stroke.width ?? 1;
   const amount = typeof width === 'number' ? width : width.px;
-  return { fill: resolveFill(d.background ?? null), stroke: amount > 0 && Number.isFinite(amount) ? stroke : null };
+  if (!(amount > 0 && Number.isFinite(amount))) return null;
+  if (!stroke.markerStart && !stroke.markerMid && !stroke.markerEnd) return null;
+  for (const { entry } of markerHeads(groupBoxPath(pose), stroke, amount, undefined)) {
+    const { fill, outline } = paintedMarkerParts(entry, stroke);
+    if (fill || outline) return stroke;
+  }
+  return null;
+}
+
+function boxPaintOf(data: unknown, pose: RectPose): { fill: ReturnType<typeof resolveFill>; stroke: Stroke | null } {
+  const d = (data ?? {}) as GroupBoxData;
+  return { fill: resolveFill(d.background ?? null), stroke: visibleBorder(resolveStroke(d.border ?? null), pose) };
 }
 
 /** Whether a group with `data` at `pose` paints a box. */
 export function paintsGroupBox(data: unknown, pose: unknown): pose is RectPose {
   if (!isRectPose(pose)) return false;
-  const { fill, stroke } = boxPaintOf(data);
+  const { fill, stroke } = boxPaintOf(data, pose);
   return fill !== null || stroke !== null;
 }
 
@@ -45,23 +56,27 @@ export function groupBoxPath(pose: RectPose): Path {
 
 /** A group's box paint at `pose`, or `[]` when it paints none. */
 export function paintGroupBox(node: { data?: unknown }, pose: unknown): DrawCommand[] {
-  if (!paintsGroupBox(node.data, pose)) return [];
+  if (!isRectPose(pose)) return [];
   const box = pose;
   return nodeMemo(node, SLOT, box, (): DrawCommand[] => {
-    const paint = boxPaintOf(node.data);
+    const paint = boxPaintOf(node.data, box);
+    if (!paint.fill && !paint.stroke) return [];
     const fill = paint.fill && commandFill(paint.fill, box);
     const stroke = paint.stroke && commandStroke(paint.stroke, box);
     return [{ kind: 'path', path: groupBoxPath(box), ...(fill ? { fill } : {}), ...(stroke ? { stroke } : {}) }];
-  });
+  }, markerGeneration());
 }
 
 /** The box a group's box paint fits in, for the cull, or `null` when it paints none. */
 export function groupBoxBounds(data: unknown, pose: unknown, ctx: NodeInkCtx | undefined): Bounds | null {
-  return paintsGroupBox(data, pose) ? poseBoxBounds(pose, boxPaintOf(data).stroke, ctx) : null;
+  if (!isRectPose(pose)) return null;
+  const { fill, stroke } = boxPaintOf(data, pose);
+  return fill || stroke ? poseBoxBounds(pose, stroke, ctx) : null;
 }
 
 /** The box a group's box paint covers, its border included, or `null` when it paints none. */
 export function groupBoxDrawnBounds(node: { data?: unknown }, pose: unknown, ctx: NodeInkCtx | undefined): Bounds | null {
-  if (!paintsGroupBox(node.data, pose)) return null;
-  return poseOutlineDrawnBounds(node, pose, boxPaintOf(node.data).stroke, ctx, 'rect', groupBoxPath);
+  if (!isRectPose(pose)) return null;
+  const { fill, stroke } = boxPaintOf(node.data, pose);
+  return fill || stroke ? poseOutlineDrawnBounds(node, pose, stroke, ctx, 'rect', groupBoxPath) : null;
 }

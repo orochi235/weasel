@@ -6,6 +6,7 @@ export type {
   AngleCandidate, AngleCollect, Locus, SceneCanvasSnap, SnapCollect, SnapFrame, SnapGesture, SnapMark,
   SnapAnchors, SnapDetail, SnapMarks, SnapProbeAt, SnapReadoutStyle, SnapSide, SnapSource, SourceCandidate,
 } from '../domains/snap/types';
+export { createSnapDetail } from '../domains/snap/detail';
 export { createSnapReach2d, type SnapExtent, type SnapReach } from '../domains/snap/reach';
 export { SNAP_ANGLE_STEP, SNAP_AXIS_STEP, SNAP_ROLE_MODS, SNAP_ROLES, snapMods } from '../domains/snap/roles';
 export { createSpanSnap, type SpanSnap } from '../domains/snap/spanSnap';

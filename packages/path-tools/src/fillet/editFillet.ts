@@ -94,6 +94,7 @@ export const editFilletAction = inPlane(defineAction({
   params: EDIT_FILLET_PARAMS,
   invoker: {
     timing: 'ongoing',
+    replays: true,
     start(ctx, opts): OngoingHandle<EditFilletParams> {
       const dep = ctx.deps.editAnchors;
       const index = cornerIndexOf(ctx.drag?.affordance?.kind ?? '');

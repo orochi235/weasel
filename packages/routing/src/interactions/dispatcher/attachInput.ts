@@ -15,7 +15,7 @@ import { carryInput } from './channels/carry';
 import { contextMenuInput } from './channels/contextMenu';
 import { hoverCursorInput, type HoverCursorInput } from './channels/hoverCursor';
 import { ingestInput } from './channels/ingest';
-import { lastInputPoint } from './channels/lastInputPoint';
+import { lastInputPoint, type RecordInputPoint } from './channels/lastInputPoint';
 import { pasteInput, pasteRelay } from './channels/paste';
 import { keyboardInput } from './channels/keyboard';
 import { joinSurface } from './channels/keyPeers';
@@ -28,7 +28,7 @@ import { wheelInput } from './channels/wheel';
 /** What a listener set reads. Each thunk answers for the hook's latest render. */
 export interface InputSources
   extends Pick<DispatchCoreSources, 'root' | 'views' | 'clientToLocal' | 'context' | 'actions'>,
-    Pick<PointerInputOptions, 'longPress' | 'kitSettings' | 'onClick' | 'onDoubleClick' | 'clicks' | 'doubles' | 'controls' | 'presses'> {
+    Pick<PointerInputOptions, 'longPress' | 'kitSettings' | 'onClick' | 'onDoubleClick' | 'controls' | 'presses'> {
   /** See `UseGestureDispatcherOptions.yieldKeys`. */
   yieldKeys: boolean;
   /** Every live dispatcher — what a cancel-everything has to reach. */
@@ -37,6 +37,7 @@ export interface InputSources
   wheelFirst(): boolean;
   /** Hear that `dispatchers` may answer differently. Returns the unsubscribe. */
   dispatchersChanged(listener: () => void): () => void;
+  takeClicks(canvas: HTMLElement | null): Pick<PointerInputOptions, 'clicks' | 'doubles'>;
   heldPointer(): ((feed: HeldPointerFeed | null) => void) | undefined;
   requestRedraw(): void;
   paintedCursor(): PaintedCursorState | undefined;
@@ -73,9 +74,8 @@ export function attachInput(
   takePresence: (canvas: HTMLElement) => PointerPresence | undefined,
   enabled: boolean,
 ): AttachedInput {
-  const bind = (presence?: PointerPresence): BoundInput => enabled
-    ? bindInput(canvas, src, channels, keysWindow, presence)
-    : { reach: () => new Set(src.dispatchers()), detach: () => {}, wheel: undefined };
+  if (!enabled) return { reach: () => new Set(src.dispatchers()), detach: () => {} };
+  const bind = (presence?: PointerPresence): BoundInput => bindInput(canvas, src, channels, keysWindow, presence);
   if (!canvas) return bind();
   const listeners = listenerSet();
   let document = canvas.ownerDocument;
@@ -130,15 +130,17 @@ function bindInput(
   });
   const accepts = (event: Event) => acceptsSurfaceInput(canvas, event);
   const listeners = listenerSet(accepts);
-  const atLastPoint = lastInputPoint(core, listeners);
-  const keys = keyboardInput(core, { page: channels.keyboard === 'page', yieldsOn: !canvas && src.yieldKeys ? win : undefined }, atLastPoint);
-  const pinch = webkitPinchInput(core);
+  const last = lastInputPoint(core, listeners, { wheel: !channels.wheel, move: !channels.pointer || channels.hover === false });
+  const atLastPoint = last.run;
+  const keys = keyboardInput(core, { page: channels.keyboard === 'page', first: channels.keyboard === 'first', yieldsOn: !canvas && src.yieldKeys ? win : undefined }, atLastPoint);
+  const pinch = webkitPinchInput(core, last.record);
   const ingest = ingestInput(core);
   const held = canvas ? heldPointers(canvas) : null;
   const through = !channels.pointer && channels.hover === 'through';
   const hover = hoverCursorInput(core, {
     through,
     enabled: channels.hover !== false,
+    ...(channels.pointer ? { presses: src.presses } : {}),
     paintedCursor: src.paintedCursor, pointersHeld: () => held?.count() ?? 0, dispatchers: src.dispatchers, cursorSink: src.cursorSink,
   });
   cursor = hover;
@@ -147,9 +149,10 @@ function bindInput(
     kitSettings: src.kitSettings,
     onClick: src.onClick,
     onDoubleClick: src.onDoubleClick,
-    clicks: src.clicks,
-    doubles: src.doubles,
+    ...src.takeClicks(canvas),
     hover,
+    recordPoint: last.record,
+    bulkBlur: true,
     released: presence?.refresh,
     controls: src.controls,
     presses: src.presses,
@@ -161,21 +164,21 @@ function bindInput(
   // Nor can a drag trust the release it may or may not see later.
   const onWindowBlur = (): void => {
     pinch.end();
-    pointer.cancelHeld();
+    pointer.cancelHeld('blur');
     keys.releaseAll();
     hover.blurred();
     src.context().keymaps?.closeAll();
   };
 
-  const unregisterReset = canvas ? registerSurfaceReset(canvas, () => {
-    onWindowBlur();
-    held?.clear();
-    presence?.clear();
-  }) : null;
+  const unregisterReset = bindInputReset(canvas, onWindowBlur, held, presence);
   if (channels.keyboard) listenKeys(listeners, win, channels.keyboard, keys);
   const paste = channels.ingest ? pasteInput(core, atLastPoint) : null;
-  const leaveSurfacePeers = canvas ? joinSurface(canvas, { key: channels.keyboard ? keys.take : undefined, paste: paste?.take }) : null;
-  const leaveKeymapHolders = canvas && channels.keyboard ? listKeymapHolder({ win, actions: src.actions, keeps: keys.keeps }) : null;
+  const leaveSurfacePeers = canvas ? joinSurface(canvas, {
+    key: channels.keyboard ? keys.take : undefined,
+    keyPhase: channels.keyboard === 'first' || channels.keyboard === 'page' ? channels.keyboard : 'window',
+    paste: paste?.take,
+  }) : null;
+  const leaveKeymapHolders = canvas && channels.keyboard ? listKeymapHolder({ win, actions: src.actions, offer: keys.offer }) : null;
   listeners.on(win, 'blur', onWindowBlur);
   // Ahead of the pointer channel's own listener, and whether or not that
   // channel is on: a press with any button makes this the scope chrome and
@@ -187,14 +190,7 @@ function bindInput(
   } else if (channels.hover) {
     listenHover(listeners, canvas, win, core, hover, through);
   }
-  const wheel = channels.wheel
-    ? wheelInput(core, (e) => copiesWebkitPinch(win.document, e), src.wheelFirst)
-    : undefined;
-  if (wheel) listenWheel(listeners, canvas, wheel);
-  if (channels.pinch) listenPinch(listeners, canvas, pinch);
-  if (channels.contextMenu) {
-    listeners.on(canvas, 'contextmenu', contextMenuInput(core, pointer.takeNativeHold, pointer.takeNativeMenu));
-  }
+  const wheel = bindAuxiliaryPointerChannels(listeners, canvas, win, channels, core, pinch, pointer, src.wheelFirst, last.record);
   if (paste) listenIngest(listeners, canvas, ingest, win, paste.onPaste);
   // With its own ingest off, a paste reaches the surface's other dispatchers only through the one holding the keys.
   else if (channels.keyboard) listeners.on(win, 'paste', pasteRelay(core));
@@ -227,6 +223,18 @@ function bindInput(
     src.context().keymaps?.closeAll();
   };
   return { reach: tracked.reach, detach, wheel };
+}
+
+function bindInputReset(
+  canvas: HTMLElement | null, onWindowBlur: () => void,
+  held: ReturnType<typeof heldPointers> | null, presence: PointerPresence | undefined,
+): (() => void) | null {
+  if (!canvas) return null;
+  return registerSurfaceReset(canvas, () => {
+    onWindowBlur();
+    held?.clear();
+    presence?.clear();
+  });
 }
 
 /** The key channel's listeners: keydown where `keyboard` says, keyup on the window. */
@@ -307,6 +315,19 @@ function listenIngest(
   listeners.on(canvas, 'dragleave', ingest.onDragLeave);
   listeners.on(canvas, 'drop', ingest.onDrop);
   listeners.on(win, 'paste', onPaste);
+}
+
+function bindAuxiliaryPointerChannels(
+  listeners: ListenerSet, canvas: HTMLElement | null, win: Window, channels: InputChannels,
+  core: DispatchCore, pinch: WebkitPinchInput, pointer: PointerInput, wheelFirst: InputSources['wheelFirst'], recordPoint: RecordInputPoint,
+): BoundInput['wheel'] {
+  const wheel = channels.wheel ? wheelInput(core, (e) => copiesWebkitPinch(win.document, e), wheelFirst, recordPoint) : undefined;
+  if (wheel) listenWheel(listeners, canvas, wheel);
+  if (channels.pinch) listenPinch(listeners, canvas, pinch);
+  if (channels.contextMenu) {
+    listeners.on(canvas, 'contextmenu', contextMenuInput(core, pointer.takeNativeHold, pointer.takeNativeMenu));
+  }
+  return wheel;
 }
 
 /** The WebKit pinch channel's listeners, with the page's own ahead of them: a gesture that starts or ends where this

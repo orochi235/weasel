@@ -3,6 +3,8 @@
 import { isEditableTarget } from '@weasel-js/gestures';
 import type { StyledRun } from '@weasel-js/text';
 import { charOffsetToDomPosition, domPositionToCharOffset, writeRuns, type OverlayRunBase } from './domRuns';
+import { sourceText } from './overlayLines';
+import { endsInHolder } from './overlayHolder';
 import { docOf, focusedIn, selectedIn, selectionIn, withHosts } from '../ownDocument';
 import type { TextEditSelection } from '../textEditTypes';
 
@@ -17,8 +19,10 @@ export function readSelectionOffsets(overlay: HTMLElement): TextEditSelection | 
   // `Range` boundary points are already in document order; which of them the focus sits on gives the direction.
   const a = domPositionToCharOffset(overlay, range.startContainer, range.startOffset);
   const b = domPositionToCharOffset(overlay, range.endContainer, range.endOffset);
-  const start = Math.min(a, b);
-  const end = Math.max(a, b);
+  const text = sourceText(overlay);
+  const limit = endsInHolder(overlay, text) ? text.length - 1 : text.length;
+  const start = Math.min(a, b, limit);
+  const end = Math.min(Math.max(a, b), limit);
   const backward = start < end && sel.focusNode === range.startContainer && sel.focusOffset === range.startOffset;
   return backward ? { start, end, backward } : { start, end };
 }

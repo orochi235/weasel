@@ -57,7 +57,7 @@ export function svgFromPainter(
   const frame = poseFrameOf(pose);
   const children = lowerCommands(cmds, 1, pose, painter.id, warn);
   if (children.length === 0) return null;
-  if (frame) return groupUnder(frame, children, (m) => warn(`gradient:${m}`, m));
+  if (frame) return groupUnder(frame, children);
   return children.length === 1 ? children[0]! : { kind: 'group', children };
 }
 
@@ -124,7 +124,7 @@ function lowerGroup(cmd: GroupDrawCommand, above: number, pose: SvgKitPose, pain
   const children = lowerCommands(recolored || cmd.children, isolated ? 1 : alpha, pose, painter, warn);
   if (children.length === 0) return null;
   return {
-    ...(transform ? groupUnder(transform, children, (m) => warn(`gradient:${m}`, m)) : { kind: 'group' as const, children }),
+    ...(transform ? groupUnder(transform, children) : { kind: 'group' as const, children }),
     ...(isolated && alpha !== 1 ? { opacity: alpha } : {}),
     ...(cmd.clip ? { clip: cmd.clip } : {}),
   };

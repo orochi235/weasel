@@ -74,7 +74,7 @@ export type {
 export { rungIndexAt, BUILT_IN_RUNGS, DEFAULT_HYSTERESIS } from '../canvas/lod/ladder';
 export type { KeepReads, Ladder, Rung, RungId, NodeLod, LodHysteresis } from '../canvas/lod/ladder';
 export { createLodState } from '../canvas/lod/lodState';
-export type { LodState, LodDrawn, LodFade, LodPick, LodWalkRecord } from '../canvas/lod/lodState';
+export type { LodState, LodDrawn, LodFade, LodPick, LodPicksByView, LodWalkRecord } from '../canvas/lod/lodState';
 export type { LodSkips } from '../canvas/lod/lodSkips';
 export { createLodWalk, poseSizeOf } from '../canvas/lod/lodWalk';
 export type { LodWalk, LodClock, LodOptions, LadderNode } from '../canvas/lod/lodWalk';
@@ -126,7 +126,7 @@ export { CanvasBackendProvider } from '../canvas/backend/canvasBackendContext';
 export type { ViewPoseAdapter } from '../canvas/viewWiring/useViewHelpers';
 export type { CameraProps, CanvasViewState } from '../canvas/viewWiring/useCanvasView';
 export type { CanvasHelpers, CanvasViewHelpers, CanvasSurfaceHelpers } from '../canvas/viewWiring/useViewHelpers';
-export type { StandardSlotName, CustomLayerEntry } from '../canvas/layers/layerSlots';
+export type { StandardSlotName, CustomLayerEntry, FixedLayerEntry, LayerAnchor } from '../canvas/layers/layerSlots';
 export type { CanvasExtensionApi, CanvasIdReadOptions, CanvasViewHandle, SceneCanvasApi, ViewAt } from '../canvas/extension/canvasExtension';
 // The in-flight gesture seam behind `CanvasHelpers.getGestureBounds()` /
 // `subscribeGestures()`. Exported because `CanvasProps.gestureSource` names them.
@@ -141,7 +141,8 @@ export { createPathOverlay, pathOverlayRoleStyle } from '../canvas/layers/pathOv
 export type { PathOverlay, PathOverlayOptions, PathOverlayStyle, TransientPath } from '../canvas/layers/pathOverlay';
 export { resolveOverlays } from '../interactions/actions/previews/resolveOverlays';
 export type { ResolvedOverlay, OverlayVisibilityId } from '../interactions/actions/previews/resolveOverlays';
-export { insertExtentInPlane, insertPreviewExtent, isInsertPreviewDrawn } from '../canvas/previews/insertPreviewExtent';
+export { insertExtentInPlane, insertPreviewExtent, insertPreviewPath, isInsertPreviewDrawn } from '../canvas/previews/insertPreviewExtent';
+export { insertExtrasInPlane } from '../canvas/deps/insertFactories';
 export type {
   InsertPreviewExtent,
   InsertPreviewGeometry,

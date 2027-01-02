@@ -113,7 +113,8 @@ function isExclusiveClaim(e: InputEvent): boolean {
   return claim.claimedKinds === undefined || claim.claimedKinds.includes(gesture);
 }
 
-function isEagerPress(e: InputEvent): boolean {
+/** Whether `e` is a press as it lands, before it settles into the drag or click it is dispatched again as. */
+export function isEagerPress(e: InputEvent): boolean {
   return e.kind === 'pointerdown' && e.stage === 'press';
 }
 
@@ -126,8 +127,7 @@ export function reportDeadClaim(e: InputEvent, warn: (message: string) => void =
   const key = String(claimOf(e)?.owner);
   if (!firstDeadClaim(key)) return;
   warn(
-    `[weasel] exclusive claim by "${key}" matched no binding: no `
-    + '`affordance:` or `kindOf` target resolved against it, so the press was dropped.',
+    `[weasel] exclusive claim by "${key}" matched no eligible binding, so the input was dropped.`,
   );
 }
 

@@ -2,7 +2,9 @@ import { act, fireEvent, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { renderWithIcons } from '../../../testing/withIcons';
-import { Disabled } from '../../Disabled';
+import userEvent from '@testing-library/user-event';
+import { TextArea } from '../../TextArea';
+import { Disabled, ReadOnly } from '../../Disabled';
 import { DialogRow } from './DialogRow';
 
 /** A row with a native editor and a body that keeps its `close`, opened, and a way to hold it. */
@@ -90,4 +92,40 @@ describe('DialogRow held while its dialog is open', () => {
     hold();
     expect(screen.getByRole('dialog')).toHaveFocus();
   });
+});
+
+
+it('makes native footer actions inert and moves their focus to the dialog', () => {
+  const view = (disabled: boolean) => (
+    <DialogRow label="Globs" summary="a" disabled={disabled} footer={<button type="button">Save</button>}>
+      <input />
+    </DialogRow>
+  );
+  const { rerender } = renderWithIcons(view(false));
+  fireEvent.click(screen.getByRole('button', { name: 'Edit Globs' }));
+  const save = screen.getByRole('button', { name: 'Save' });
+  act(() => save.focus());
+  expect(save.closest('[inert]')).toBeNull();
+  rerender(view(true));
+  expect(save.closest('[inert]')).not.toBeNull();
+  expect(screen.getByRole('dialog')).toHaveFocus();
+});
+
+
+it('keeps a kit editor focusable and read-only under a read-only scope', async () => {
+  const user = userEvent.setup();
+  const edit = vi.fn();
+  renderWithIcons(
+    <ReadOnly>
+      <DialogRow label="Globs" summary="a">
+        <TextArea aria-label="Globs" defaultValue="a" onChange={edit} />
+      </DialogRow>
+    </ReadOnly>,
+  );
+  await user.click(screen.getByRole('button', { name: 'Edit Globs' }));
+  const editor = screen.getByRole('textbox', { name: 'Globs' });
+  await user.type(editor, 'b');
+  expect(editor).toHaveFocus();
+  expect(editor).toHaveValue('a');
+  expect(edit).not.toHaveBeenCalled();
 });

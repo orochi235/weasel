@@ -410,7 +410,7 @@ rendering is [§4.10](10-rendering-off-screen.md).
 `nodeMemo.ts`), `packages/core/src/barrel/` (`canvas.ts`, `paint.ts`, `renderer.ts`, `input.ts`,
 `editingSeams.ts`), `packages/core/src/import-shims/engine.ts`, `packages/text-tools/src/node/textPainter.ts`,
 `textLadder.ts`, and `featurePresets.ts`, `packages/measure/src/measurePainter.ts` and
-`measureContribution.ts`, `packages/diagram/src/shape.ts`, `marks.ts`, `layoutFrame.ts`, and `DiagramView.tsx`,
+`measureContribution.ts`, `packages/diagram/diagram/src/shape.ts`, `marks.ts`, `layoutFrame.ts`, and `DiagramView.tsx`,
 `packages/path-tools/src/constraints/constraintLinks.ts`, `packages/labkit/src/annotations/` and
 `loupe/lens/`, `packages/export/src/regionPng.ts`, and `packages/svg/src/export/fromKit.ts` and `regionSvgNodes.ts`
 (2026-12-12).

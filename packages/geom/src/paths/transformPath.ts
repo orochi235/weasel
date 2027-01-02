@@ -98,6 +98,7 @@ function transformPolygon(path: PolygonPath, m: Affine, opts: TransformPathOptio
   // direction alike.
   const source = opts.expandCorners && hasCorners(path) && !conformal(m) ? resolveCorners(path) : path;
   const scaled = scaleCorners(source, Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])));
+  const kept = { x: m[0] !== 0 || m[2] !== 0, y: m[1] !== 0 || m[3] !== 0 };
   const o = source.origin;
   if (o === undefined) {
     const mapped = transformCoords(m, source.coords);
@@ -106,14 +107,13 @@ function transformPolygon(path: PolygonPath, m: Affine, opts: TransformPathOptio
     const picked = drawsBeforeMove(source.commands)
       ? (m[4] !== 0 || m[5] !== 0 ? { x: m[4], y: m[5] } : undefined)
       : (opts.autoOrigin !== false ? originFor(mapped) : undefined);
-    return picked
-      ? { ...scaled, coords: preserveClosingAnchors(source, coordsFrom(picked, mapped), picked), origin: picked }
-      : { ...scaled, coords: preserveClosingAnchors(source, Float32Array.from(mapped)) };
+    const coords = preserveClosingAnchors(source, coordsFrom(picked, mapped), picked, kept);
+    return picked ? { ...scaled, coords, origin: picked } : { ...scaled, coords };
   }
   // The translation moves the origin, in doubles; the coords take only the
   // linear part, so they stay offsets from it.
   const [a, b, c, d, e, f] = m;
   const origin = { x: a * o.x + c * o.y + e, y: b * o.x + d * o.y + f };
-  const coords = Float32Array.from(transformCoords([a, b, c, d, 0, 0], source.coords));
-  return { ...scaled, coords: preserveClosingAnchors(source, coords, origin), origin };
+  const coords = preserveClosingAnchors(source, Float32Array.from(transformCoords([a, b, c, d, 0, 0], source.coords)), origin, kept);
+  return { ...scaled, coords, origin };
 }

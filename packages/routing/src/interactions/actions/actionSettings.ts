@@ -6,6 +6,7 @@ import { nestPrefValues, type PrefGroup } from '@weasel-js/prefs-schema';
 import { getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
 import type { Action } from './action';
 import type { ActionDeps } from './invoker';
+import { sameParams } from './bindingOpts';
 import { warnThrew } from './actionEnabled';
 
 /** What a settings form shows for the selection right now. */
@@ -57,17 +58,19 @@ export function actionSettingsParams(
   base?: Readonly<Record<string, unknown>>,
 ): Record<string, unknown> | null {
   const made = settings.params ? settings.params(path, value) : nestPrefValues({ [path]: value });
-  return made && base ? laidOver(base, made, value) : made;
+  return made && base ? laidOver(base, made, value, path) : made;
 }
 
 /** `patch` over `base`, plain objects merged key by key, and anything else, `whole` too, replaced. */
 function laidOver(
-  base: Readonly<Record<string, unknown>>, patch: Readonly<Record<string, unknown>>, whole: unknown,
+  base: Readonly<Record<string, unknown>>, patch: Readonly<Record<string, unknown>>, whole: unknown, path: string | undefined,
 ): Record<string, unknown> {
   const out: Record<string, unknown> = { ...base };
   for (const [key, value] of Object.entries(patch)) {
     const under = getOwn(out, key);
-    setOwn(out, key, value !== whole && isPlainObject(under) && isPlainObject(value) ? laidOver(under, value, whole) : value);
+    const below = path?.startsWith(key + '.') ? path.slice(key.length + 1) : undefined;
+    const merge = key !== path && isPlainObject(under) && isPlainObject(value) && !sameParams(value, whole);
+    setOwn(out, key, merge ? laidOver(under, value, whole, below) : value);
   }
   return out;
 }

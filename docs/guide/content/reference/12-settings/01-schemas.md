@@ -501,7 +501,7 @@ Every param also takes `label`, `description`, and `auto: { on? }` (`ParamBase`)
 
 ## Read from
 
-`packages/prefs-schema/package.json`, `README.md`, and all of its `src`; and of `packages/prefs-kernel/src`,
+`packages/prefs/prefs-schema/package.json`, `README.md`, and all of its `src`; and of `packages/prefs/prefs-kernel/src`,
 `index.ts`, `internal.ts`, `kinds.ts`, `build.ts`, `schema.ts`, `number.ts`, `object.ts`, `list.ts`, `map.ts`,
 `union.ts`, `alias.ts`, `label.ts`, `action.ts`, `presets.ts`, `bounds.ts`, `leafValue.ts`, `groups.ts`, `paths.ts`,
 `condition.ts`, `groupConditions.ts`, `shown.ts`, `scope.ts`, `scopeSpec.ts`, `unit.ts`, `repair.ts`, and `params.ts`

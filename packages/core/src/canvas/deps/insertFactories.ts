@@ -4,13 +4,17 @@ import type { DepRegistry } from '@weasel-js/routing/react';
 import type { InsertExtras } from 'interactions/actions/depTypes/depSchema';
 import type { InsertExtrasByKind, KitInsertExtrasByKind } from 'interactions/actions/depTypes/insertDeps';
 import type { SceneBatchOptions } from 'core/scene/undoRecording/recorder';
-import type { Rect } from '@weasel-js/geom';
+import { transformPath, type Rect } from '@weasel-js/geom';
+import { planeMatrix, toPlane, type PlaneMap } from 'core/viewport/parallax';
 
 /**
  * Consumer-supplied node factory for one insert `kind`. Given the drag AABB
  * and the tool's `extras`, returns the node's `data` (in the consumer's own
  * data shape) plus an optional `pose` override — the dep supplies id, layer,
  * and the undoable insert op. Return `null` to reject the insert.
+ *
+ * Bounds and known kit geometry are in the destination plane. Custom extras are passed as authored;
+ * use `across`, when present, to map custom geometry into that plane.
  *
  * A factory registered for a kit kind (`rect`, `line`, …) fully replaces the
  * kit's default `{ path, fill }` factory for that kind; a factory for a novel
@@ -23,6 +27,7 @@ import type { Rect } from '@weasel-js/geom';
 export type InsertNodeFactory<E extends InsertExtras = InsertExtras> = (
   bounds: Rect,
   extras: E,
+  across?: PlaneMap,
 ) => InsertedNode | null;
 
 /** What an {@link InsertNodeFactory} builds: the node's `data`, an optional `pose`, and what its commit does
@@ -57,3 +62,25 @@ export type InsertNodeFactories = {
       : InsertNodeFactory<InsertExtrasByKind[K]>
     : never;
 };
+
+/** Carries geometry known to the kit into the factory's destination plane. */
+export function insertExtrasInPlane(extras: InsertExtras, across: PlaneMap): InsertExtras {
+  const point = <P extends { x: number; y: number }>(p: P): P => ({ ...p, ...toPlane(across, p) });
+  const radialScale = Math.min(Math.abs(across.scale.x), Math.abs(across.scale.y));
+  switch (extras.kind) {
+    case 'line': return { ...extras, a: point(extras.a), b: point(extras.b) };
+    case 'polygon': return {
+      ...extras,
+      ...(extras.center && { center: point(extras.center) }),
+      ...(extras.radius !== undefined && { radius: extras.radius * radialScale }),
+    };
+    case 'star': return {
+      ...extras,
+      ...(extras.center && { center: point(extras.center) }),
+      ...(extras.outerRadius !== undefined && { outerRadius: extras.outerRadius * radialScale }),
+    };
+    case 'pencil': return { ...extras, samples: extras.samples.map(point) };
+    case 'path': return { ...extras, path: transformPath(extras.path, planeMatrix(across)) as typeof extras.path };
+    default: return extras;
+  }
+}

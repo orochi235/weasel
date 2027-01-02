@@ -32,3 +32,14 @@ describe('the box of a text no loaded face measures', () => {
     }
   });
 });
+
+it('estimates fallback width at the run’s script size', () => {
+  const script = node('<text x="100" text-anchor="middle">x<tspan baseline-shift="super">123</tspan></text>');
+  expect(script.width).toBeLessThan(node('<text>x123</text>').width);
+  expect(script.x).toBeCloseTo(100 - script.width / 2);
+});
+
+it('chooses the fallback font size from retained text', () => {
+  expect(node('<text y="120" font-size="0"><tspan font-size="100"> </tspan><tspan font-size="20">A</tspan></text>'))
+    .toMatchObject({ y: 100, height: 24 });
+});

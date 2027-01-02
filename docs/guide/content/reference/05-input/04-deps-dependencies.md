@@ -274,7 +274,7 @@ and `DepRegistryProviderIfRoot.tsx`; `packages/core/src/index.ts`, `src/barrel/r
 `src/presets/`; `packages/editing/src/booleans/booleans.ts` and `src/activePaints/actions.ts`;
 `packages/text-tools/src/editor/textEditDep.ts`; `packages/path-tools/src/outlines/createOutlines.ts`;
 `packages/kernel3d/src/orbit/cameraDep.ts` and `cameraRig.ts`; `packages/replay/src/depSchemaAugmentation.ts` and
-`canvas.ts`; `packages/diagram/src/stencilTool.ts` (2026-12-12).
+`canvas.ts`; `packages/diagram/diagram/src/stencilTool.ts` (2026-12-12).
 
 Not yet covered here, and still to be read from the source: the full shapes of `EditAnchorsDep`,
 `IngestionDep`, `ClipboardDep`, `NodeAtPointDep`, `ColorAtDep`, `CanDropIntoDep`, `CanSwapDep`,

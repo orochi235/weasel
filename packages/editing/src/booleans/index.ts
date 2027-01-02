@@ -5,9 +5,9 @@ export {
   type BooleanOp, type BooleansAdapter, type BooleansReads,
   type BooleanOpPreview, type BooleanOpResult, type BooleanPreviewPiece,
 } from './booleans';
-export type { BooleanOpOptions, BooleanStrokes } from './operands';
+export type { BooleanOpOptions, BooleanStrokes, BooleanPaintPart } from './operands';
 export {
-  commitBooleanPieces, resolveBooleanOperands,
+  commitBooleanPieces, resolveBooleanOperands, previewBooleanPiece,
   type BooleanCommitPiece, type BooleanOperands, type BooleanSource,
 } from './custom';
 export type { NodeReplaceCommit } from './commit';

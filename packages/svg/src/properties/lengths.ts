@@ -9,8 +9,10 @@
 
 import type { Rect } from '@weasel-js/geom';
 import { isLengthUnit } from './lengthUnits';
-import { emsPer, fixedPx, fontSizeOf } from './fontSize';
+import { emsPer, fixedPx, fontSizeOf, lengthScale } from './fontSize';
 import { mediaOf, rootFontSizeOf } from '../cascade/cascade';
+import { lengthAlong } from '../cssAnimation/cssTransformList';
+import { numeric } from '../stylesheets/cssNumeric';
 import { geometryAttribute } from '../cssAnimation/cssGeometry';
 import { styleAt } from '../cascade/styleAt';
 import { parseViewBoxAttr } from '../read/viewBox';
@@ -19,7 +21,7 @@ import { tagOf } from '../read/svgTag';
 import { drawingUseOf, instanceParentOf } from '../cascade/useInstances';
 import { rootStyleOf } from '../cascade/rootStyle';
 
-const LENGTH = /^\s*([-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?)\s*([a-z%]*)\s*$/i;
+import { LENGTH } from './lengthSyntax';
 
 /** Which viewport dimension a percentage is of. `'other'` is a length with no
  *  axis, like a radius: SVG's normalized diagonal, `sqrt((w² + h²) / 2)`. */
@@ -120,28 +122,48 @@ function outerSide(root: Element, name: 'width' | 'height', fontSize?: number): 
   const raw = css || root.getAttribute(name)?.trim();
   if (raw == null || !SIDE.test(raw)) return NaN;
   // The root's sides size the viewport, so a viewport unit there has nothing to be of.
-  if (isViewportUnit(LENGTH.exec(raw)?.[2].toLowerCase() ?? '')) return NaN;
-  const n = lengthOf(raw, root, name, name === 'width' ? 'x' : 'y', () => {}, fontSize);
+  const unit = LENGTH.exec(raw)?.[2].toLowerCase() ?? '';
+  if (isViewportUnit(unit)) return NaN;
+  const n = lengthOf(raw, root, name, name === 'width' ? 'x' : 'y', () => {}, fontSize, undefined, fixedPx('rem', fontSize));
   return Number.isFinite(n) && n >= 0 ? n : NaN;
 }
 
-/** A nested `<svg>`'s or a `<symbol>`'s `width` or `height`: absent or `auto` is `100%`, and a percentage
- *  is of the viewport it sits in; `NaN` where there is none. */
-function viewportSide(el: Element, name: 'width' | 'height', around: () => Viewport | undefined): number {
-  const { owner, raw: given } = sideOf(el, name);
-  const raw = given ?? '100%';
+const viewportDimension = numeric(['length', 'percentage'], 0);
+
+/** A nested viewport side defaults to the corresponding outer extent. */
+function viewportSide(
+  el: Element, name: 'width' | 'height', around: () => Viewport | undefined, warn?: (message: string) => void,
+): number {
+  const { owner, raw } = sideOf(el, name);
+  if (raw === null) return around()?.[name] ?? NaN;
   const m = LENGTH.exec(raw);
-  if (m?.[2] !== '%') return resolveLength(raw, owner, name, name === 'width' ? 'x' : 'y', NaN, () => {});
-  const outer = around();
-  return outer ? (Number(m[1]) / 100) * outer[name] : NaN;
+  if (m && Number(m[1]) < 0) return around()?.[name] ?? NaN;
+  let size: number | null;
+  if (m?.[2] === '%') {
+    size = Number(m[1]) / 100 * (around()?.[name] ?? NaN);
+  } else if (raw.includes('(')) {
+    size = lengthAlong(raw, around()?.[name], (part) => cssLength(part, owner));
+    if (size !== null) size = Math.max(0, size);
+  } else {
+    size = cssLength(raw, owner);
+  }
+  if (size !== null && Number.isFinite(size)) return size;
+  if (warn && viewportDimension(raw)) warn(`<${tagOf(owner)} ${name}="${raw}"> cannot size the viewport; the outer ${name} is used`);
+  return around()?.[name] ?? NaN;
 }
 
-/** Whether `el`, a nested `<svg>` or a `<symbol>`, establishes a viewport or a view box with no area, through which SVG draws nothing. */
-export function hasEmptyViewport(el: Element): boolean {
+/** Whether the viewport or view box has no area. */
+export function hasEmptyViewport(el: Element, warn?: (message: string) => void): boolean {
   const box = parseViewBoxAttr(el.getAttribute('viewBox'));
   if (box && (box.width === 0 || box.height === 0)) return true;
-  const around = (): Viewport | undefined => viewportOf(el);
-  return viewportSide(el, 'width', around) === 0 || viewportSide(el, 'height', around) === 0;
+  let outer: Viewport | undefined | null = null;
+  const around = (): Viewport | undefined => {
+    if (outer === null) outer = viewportOf(el);
+    return outer;
+  };
+  const width = viewportSide(el, 'width', around, warn);
+  const height = viewportSide(el, 'height', around, warn);
+  return width === 0 || height === 0;
 }
 
 /** Where a viewport's side is given: a `<use>` drawing it sizes it over its own `width` and `height`. */
@@ -197,6 +219,16 @@ export function resolveLength(
   return Number.isFinite(n) ? n : fallback;
 }
 
+/** The contextual units a stroke resolves on the element drawing it. */
+export function strokeScale(el: Element, unit: string): number | undefined {
+  if (unit === '%') {
+    const view = viewportOf(el);
+    return view ? Math.hypot(view.width, view.height) / (100 * Math.SQRT2) : undefined;
+  }
+  if (unit === 'rem') return rootFontSizeOf(el.ownerDocument);
+  return isViewportUnit(unit) ? viewportUnitPx(unit, mediaOf(el.ownerDocument)) : undefined;
+}
+
 /** `raw` as a length of CSS's on `el` in user units, no percentage: null for anything else, and for a unit this reader does
  *  not convert. */
 export function cssLength(raw: string, el: Element): number | null {
@@ -219,7 +251,7 @@ export function resolveLengthIn(
 
 function lengthOf(
   raw: string, el: Element, name: string, axis: LengthAxis, onWarn: (m: string) => void, fontSize?: number,
-  viewOf: () => Viewport | undefined = () => viewportOf(el),
+  viewOf: () => Viewport | undefined = () => viewportOf(el), rootSize?: number,
 ): number {
   const m = LENGTH.exec(raw);
   const tag = tagOf(el);
@@ -230,12 +262,14 @@ function lengthOf(
   }
   const n = Number(m[1]);
   if (unit === '') return n;
-  const scale = fixedPx(unit);
-  if (scale != null) return n * scale;
-  const ems = emsPer(unit);
-  if (ems != null) return n * ems * (fontSize ?? fontSizeOf(styleAt(el)));
-  if (isViewportUnit(unit)) return n * viewportUnitPx(unit, mediaOf(el.ownerDocument))!;
   if (unit !== '%') {
+    const ems = emsPer(unit);
+    if (ems !== undefined) return n * ems * (fontSize ?? fontSizeOf(styleAt(el)));
+    const scale = lengthScale(
+      unit, 0, unit === 'rem' ? rootSize ?? rootFontSizeOf(el.ownerDocument) : undefined,
+      isViewportUnit(unit) ? mediaOf(el.ownerDocument) : undefined,
+    );
+    if (scale !== undefined) return n * scale;
     onWarn(`<${tag} ${name}="${raw}"> unit "${unit}" is not converted; read as ${n}`);
     return n;
   }

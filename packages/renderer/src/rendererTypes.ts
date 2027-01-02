@@ -119,7 +119,8 @@ export interface RendererSettings {
   width: number;
   /** Drawing size in CSS pixels. */
   height: number;
-  /** Device pixels per CSS pixel. */
+  /** Device pixels per CSS pixel. A canvas the renderer sizes is drawn at less where this would take it past the
+   *  largest size the device can draw: `WeaselRenderer.dpr` is the density it draws at. */
   dpr: number;
   /** MIN_FILTER strategy for image textures (`GLImageCache`). Default
    *  `'auto'`, which samples an image's mipmaps in each draw of the whole of it

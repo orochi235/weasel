@@ -36,3 +36,14 @@ test.each(['block', 'inline'] as const)('a %s slider row\'s readout aligns its d
   const input = screen.getByRole('spinbutton');
   expect(getComputedStyle(input).textAlign).toBe('end');
 });
+
+test('inline selects align their selected value to the trailing edge under RTL', () => {
+  render(
+    <div dir="rtl">
+      <PropertyRow label="Native" layout="inline"><select aria-label="Native"><option>First</option></select></PropertyRow>
+    </div>,
+  );
+  const select = screen.getByRole('combobox');
+  expect(getComputedStyle(select).textAlign).toBe('end');
+  expect(getComputedStyle(select).textAlignLast).toBe('end');
+});

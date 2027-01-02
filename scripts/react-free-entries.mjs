@@ -1,12 +1,17 @@
 /**
  * The subpaths that promise no React, and why each exists. Two checks hold
  * them to it: `check:react-free` walks each one's built module closure, and
- * `check:needs` typechecks its source with no React types and no `lib.dom` —
+ * `check:needs` typechecks its source with no React types and no `lib.dom`, unless it is runtime-only —
  * the program a package built on it gets measured by for the README table.
  * An entry promises no DOM either unless it says `dom: true`, and one that says
  * `alone: true` promises that its whole package depends on nothing.
  */
 export const REACT_FREE_ENTRIES = [
+  {
+    spec: '@weasel-js/react/kit-settings',
+    runtimeOnly: true,
+    why: 'the kit settings store for programs that do not mount the React provider',
+  },
   {
     spec: '@weasel-js/icons',
     why: 'names and the registry, read by prefs and routing, which must not pull React in',

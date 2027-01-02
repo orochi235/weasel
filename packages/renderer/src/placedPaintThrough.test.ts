@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { Affine } from '@weasel-js/geom';
-import { colorSampler, type Paint, type PaintUnits } from '@weasel-js/paint';
+import { type Paint, type PaintUnits } from '@weasel-js/paint';
 import { placedPaintThrough } from './placedPaintThrough';
 
 const stops = [{ offset: 0, color: '#000' }, { offset: 1, color: '#fff' }];
@@ -38,30 +38,17 @@ describe('placedPaintThrough', () => {
     expect((1.25 * x + 10000 * y) / (x * x + y * y)).toBeCloseTo(0.25, 12);
   });
 
-  it('reflects the conic sweep and its segment easing without changing the input', () => {
+  it('mirrors a conic sweep and leaves its stops as they were authored', () => {
     const conic: Paint = {
-      kind: 'conic-gradient', center: { x: 0, y: 0 }, angle: 0, units: 'world',
+      kind: 'conic-gradient', center: { x: 2, y: 3 }, angle: 0.5, units: 'world',
       stops: [{ offset: 0, color: '#000' }, { offset: 0.4, color: '#f00', ease: 'ease-in' }, { offset: 1, color: '#fff' }],
     };
-    const warn = vi.fn();
-    const reflected = placedPaintThrough(conic, [1, 0, 0, -1, 0, 0], { onWarn: warn });
-    if (reflected.kind !== 'conic-gradient') throw new Error('expected a conic gradient');
-    const from = colorSampler(conic), to = colorSampler(reflected);
-    for (const t of [0.1, 0.25, 0.5, 0.75]) {
-      from(t).forEach((channel, i) => expect(to(1 - t)[i]).toBeCloseTo(channel, 6));
-    }
-    expect(conic.stops[1].ease).toBe('ease-in');
-    expect(warn).not.toHaveBeenCalled();
+    expect(placedPaintThrough(conic, [1, 0, 0, -1, 0, 0])).toEqual({ ...conic, center: { x: 2, y: -3 }, transform: [1, 0, 0, -1] });
   });
 
-  it.each<[string, Affine, number]>([
-    ['a quarter turn', [0, 1, -1, 0, 0, 0], 135],
-    ['a horizontal mirror', [-1, 0, 0, 1, 0, 0], 135],
-    ['a vertical mirror', [1, 0, 0, -1, 0, 0], -45],
-    ['a skew', [1, 0, -1, 1, 0, 0], 90],
-  ])('starts a conic gradient where %s takes its start ray', (_, m, degrees) => {
+  it('turns a conic gradient by its angle alone', () => {
     const conic: Paint = { kind: 'conic-gradient', center: { x: 0, y: 0 }, angle: Math.PI / 4, stops, units: 'local' };
-    const { angle } = placedPaintThrough(conic, m) as { angle: number };
-    expect(Math.cos(angle - (degrees * Math.PI) / 180)).toBeCloseTo(1, 12);
+    const turned = placedPaintThrough(conic, [0, 1, -1, 0, 0, 0]);
+    expect(turned).toEqual({ ...conic, angle: expect.closeTo((3 * Math.PI) / 4, 12) });
   });
 });

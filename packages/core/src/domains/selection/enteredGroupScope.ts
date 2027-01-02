@@ -6,7 +6,7 @@ import type { Scene } from 'core/scene/types';
 /**
  * The entered group as a scope: everything outside its subtree dims and stops taking hits, and
  * so does the group itself, whose empty box is empty canvas while it is entered. With nothing
- * entered every node is lit and live. Compose `alphaFor` into `<SceneCanvas alphaFor>` and the
+ * entered, consumed descendants still dim and stop taking hits. Compose `alphaFor` into `<SceneCanvas alphaFor>` and the
  * scope into `redrawOn` to show it.
  */
 export function createEnteredGroupScope(opts: {
@@ -25,7 +25,7 @@ export function createEnteredGroupScope(opts: {
   const versionNow = (): number => {
     const group = entered.get();
     const nextSceneVersion = scene.getVersion();
-    if (group !== seen || (group !== null && sceneVersion !== nextSceneVersion)) version++;
+    if (group !== seen || sceneVersion !== nextSceneVersion) version++;
     seen = group;
     sceneVersion = nextSceneVersion;
     return version;

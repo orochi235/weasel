@@ -67,6 +67,46 @@ describe("useVisibleRaf phase: 'update'", () => {
     expect(value()).toBe(4);
   });
 
+  it('runs an update before a paint on a new clock with the same timestamp', () => {
+    const first = makeClock();
+    const second = makeClock();
+    const seen: number[] = [];
+    let value = 0;
+    const paint = { current: null as VisibleRaf | null };
+    const update = { current: null as VisibleRaf | null };
+    const loops = (clock: ReturnType<typeof makeClock>) => (
+      <>
+        <Loop handle={paint} frame={() => seen.push(value)} options={second} />
+        <Loop handle={update} frame={() => { value++; }} options={{ ...clock, phase: 'update' }} />
+      </>
+    );
+    const { rerender } = render(loops(first));
+    act(() => { update.current!.request(); first.flush(); });
+    rerender(loops(second));
+    act(() => { paint.current!.request(); update.current!.request(); second.flush(); });
+    expect(seen).toEqual([2]);
+  });
+
+  it('defers a synchronous paint until the update that requested it finishes', () => {
+    const clock = { requestFrame: (cb: FrameRequestCallback) => { cb(16); return 1; } };
+    const paint = { current: null as VisibleRaf | null };
+    const update = { current: null as VisibleRaf | null };
+    const seen: number[] = [];
+    let value = 0;
+    render(
+      <>
+        <Loop handle={paint} frame={() => seen.push(value)} options={clock} />
+        <Loop handle={update} frame={() => {
+          value = 1;
+          paint.current!.request();
+          value = 2;
+        }} options={{ ...clock, phase: 'update' }} />
+      </>,
+    );
+    act(() => { update.current!.request(); });
+    expect(seen).toEqual([2]);
+  });
+
   it('runs a paint it asked for with none scheduled in the same frame', () => {
     const clock = makeClock();
     const { seen, update } = mount(clock, clock);

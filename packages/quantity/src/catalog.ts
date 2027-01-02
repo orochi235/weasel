@@ -201,9 +201,22 @@ export function unitSymbol(text: string, options: UnitSymbolOptions = {}): UnitF
   const { symbol, compact } = u;
   const compactFirst = compact !== undefined && (options.compact || compact.text === text || compact.aliases.includes(text));
   const [first, second] = compactFirst ? [compact, symbol] : [symbol, compact];
-  if (finds(first.text, u)) return first;
-  if (second !== undefined && finds(second.text, u)) return second;
+  const chosen = finds(first.text, u) ? first : second !== undefined && finds(second.text, u) ? second : undefined;
+  if (chosen !== undefined) return liveForm(chosen, u);
   return formOf(finds(u.name, u) ? u.name : text);
+}
+
+const liveForms = new WeakMap<UnitForm, { version: number; form: UnitForm }>();
+
+function liveForm(form: UnitForm, unit: CatalogUnit): UnitForm {
+  if (form.aliases.length === 0) return form;
+  const version = unitRegistry.getVersion();
+  const previous = liveForms.get(form);
+  if (previous?.version === version) return previous.form;
+  const aliases = form.aliases.filter((alias) => finds(alias, unit));
+  const live = aliases.length === form.aliases.length ? form : { ...form, aliases };
+  liveForms.set(form, { version, form: live });
+  return live;
 }
 
 /** Every text that is written for the unit `text` names: each form and its aliases, less any that now finds another

@@ -9,7 +9,7 @@ import type { View } from '@weasel-js/geom';
 import type { LayerDims } from './dims';
 import { tileCommandsFor } from './tileQuads';
 import { createTileBakes, GUTTER, type TileBaker, type TileBakes } from './tileSplit';
-import { DEFAULT_TILE_BUDGET, DEFAULT_TILE_PX, defaultTileFadeMs, type TileBudgetOptions, type TileDamage, type TileOptions } from './tiles';
+import { DEFAULT_TILE_BUDGET, DEFAULT_TILE_PX, SCENE_TILE_DAMAGE, defaultTileFadeMs, type TileBudgetOptions, type TileDamage, type TileOptions } from './tiles';
 
 /** What a frame of a host's tiled layers came to. */
 export interface TileHostStats {
@@ -34,10 +34,11 @@ export interface TileHost {
    * layer drawn live through its stale tiles while they are being edited. `draw` is the layer's own
    * draw, which a bake calls under the tile's view. A change in `deps` from the last frame's that gave
    * them, or in which `opts.damage` object reports the layer's edits, stales every tile of the layer.
+   * With `requireCoverage`, the host draws live until its on-screen tiles are ready and have settled.
    */
   layerFrame(
     layerId: string, opts: TileOptions, view: View, dims: LayerDims,
-    draw: (view: View, dims: LayerDims) => DrawCommand[], deps: readonly unknown[] | undefined,
+    draw: (view: View, dims: LayerDims) => DrawCommand[], deps: readonly unknown[] | undefined, requireCoverage?: boolean,
   ): DrawCommand[];
   /** Close a frame: free the pyramids of layers it did not draw, and the scratch buffer if it finished no tile. */
   endFrame(): void;
@@ -98,11 +99,11 @@ function refreshTileLayer(
   kept: LayerTiles | undefined, take: () => LayerTiles, opts: TileOptions, deps: readonly unknown[] | undefined,
   dims: LayerDims, drain: (feed: TileDamage) => void,
 ): LayerTiles {
-  const priorSource = kept?.live.opts.damage;
+  const prior = kept?.live.opts;
   const layer = take();
   const depsMoved = layer === kept && (deps === undefined || layer.deps === undefined
     ? deps !== layer.deps : !sameList(layer.deps, deps, Object.is));
-  const sourceMoved = layer === kept && priorSource !== opts.damage;
+  const sourceMoved = layer === kept && (prior?.damage !== opts.damage || prior?.[SCENE_TILE_DAMAGE] !== opts[SCENE_TILE_DAMAGE]);
   const modeMoved = layer.bakeDims.inPlane !== dims.inPlane || layer.bakeDims.dpr !== dims.dpr;
   layer.bakeDims = {
     dpr: dims.dpr,
@@ -114,6 +115,8 @@ function refreshTileLayer(
     if (layer.fallback === 'blocked') layer.fallback = 'retry';
   }
   if (opts.damage) drain(opts.damage);
+  const sceneDamage = opts[SCENE_TILE_DAMAGE];
+  if (sceneDamage) drain(sceneDamage);
   return layer;
 }
 
@@ -140,12 +143,15 @@ function runTilePyramid(layer: LayerTiles, ...args: Parameters<Pyramid['run']>):
 
 function paintTiledLayer(
   layer: LayerTiles, frame: ReturnType<Pyramid['run']>, view: PlaneTileView,
-  over: Parameters<typeof tileCommandsFor>[5], live: () => DrawCommand[], baker: TileBaker,
+  over: Parameters<typeof tileCommandsFor>[5], live: () => DrawCommand[], baker: TileBaker, requireCoverage: boolean,
 ) {
   const { pyramid, tilePx } = layer;
   const scheme = pyramid.cache.scheme;
   const onScreen = (scheme as typeof scheme & { wanted(v: PlaneTileView, z: number): readonly { key: PlaneTileKey }[] })
     .wanted({ ...view, ring: 0 }, frame.level).map((w) => w.key);
+  if (requireCoverage && (frame.fading || onScreen.some((key) => !pyramid.cache.get(scheme.idOf(key))))) {
+    return { commands: live(), standIns: 0, drewLive: true, editing: false };
+  }
   return tileCommandsFor(frame, scheme, tilePx, pyramid.frame - 1, onScreen, over, live, baker.canDrawClipped?.bind(baker));
 }
 
@@ -175,7 +181,7 @@ interface FrameWork {
 function paintTileLayer(
   layerId: string, l: LayerTiles, opts: TileOptions, view: View, dims: LayerDims,
   draw: Parameters<TileHost['layerFrame']>[4], baker: TileBaker, share: ReturnType<typeof shareOf>,
-  clock: () => number, work: FrameWork,
+  clock: () => number, work: FrameWork, requireCoverage: boolean,
 ): DrawCommand[] {
   const drawLive = () => {
     work.stats.liveDraws++;
@@ -231,7 +237,7 @@ function paintTileLayer(
     if (frame.pending > 0 || l.bakes.inFlight) return drawLive();
     l.fallback = 'none';
   }
-  const out = paintTiledLayer(l, frame, { box, pxPerUnit }, opts.over?.(view, dims) ?? [], () => draw(view, dims), baker);
+  const out = paintTiledLayer(l, frame, { box, pxPerUnit }, opts.over?.(view, dims) ?? [], () => draw(view, dims), baker, requireCoverage);
   work.stats.standIns += out.standIns;
   if (out.drewLive) work.stats.liveDraws++;
   if (out.editing) work.owes = true;
@@ -265,7 +271,7 @@ export function createTileHost(
     const reach = feed.reachPx?.bind(feed);
     for (const kept of [layers, replaced]) {
       for (const layer of kept.values()) {
-        if (layer.live.opts.damage !== feed) continue;
+        if (layer.live.opts.damage !== feed && layer.live.opts[SCENE_TILE_DAMAGE] !== feed) continue;
         takeDamage(layer, hit, reach);
         if (layer.fallback === 'blocked') layer.fallback = 'retry';
       }
@@ -313,10 +319,10 @@ export function createTileHost(
   };
 
   return {
-    layerFrame(layerId, opts, view, dims, draw, deps) {
+    layerFrame(layerId, opts, view, dims, draw, deps, requireCoverage = false) {
       open();
       const l = refreshTileLayer(layers.get(layerId), () => pyramidFor(layerId, opts), opts, deps, dims, drain);
-      return paintTileLayer(layerId, l, opts, view, dims, draw, baker, share, clock, work);
+      return paintTileLayer(layerId, l, opts, view, dims, draw, baker, share, clock, work, requireCoverage);
     },
     endFrame() {
       open();

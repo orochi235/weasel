@@ -87,8 +87,8 @@ function contentThrough(content: PathContent, m: Matrix, scale = uniformScaleOf(
   const box = () => boundsOfPath(content.path);
   return {
     path: transformPath(runKept(content.path, content.stroke, m), m),
-    fill: paintThroughMatrix(content.fill, m, undefined, box, scale),
-    ...(content.stroke ? { stroke: strokeThroughMatrix(content.stroke, m, undefined, box, scale) } : {}),
+    fill: paintThroughMatrix(content.fill, m, box, scale),
+    ...(content.stroke ? { stroke: strokeThroughMatrix(content.stroke, m, box, scale) } : {}),
   };
 }
 

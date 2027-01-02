@@ -91,6 +91,7 @@ export const offsetPathAction = createLivePathEditAction<OffsetPathParams>({
   icon: icon('core:offsetPath'),
   param: 'distance',
   params: OFFSET_PATH_PARAMS,
+  copiesSources: true,
   overlaysSource: true,
   edit: ({ path }, distance, params) => {
     if (distance === 0) return null;

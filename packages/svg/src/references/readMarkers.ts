@@ -291,7 +291,7 @@ function drawnMarkerFrom(
       if (tag === 'g') collect(child, cm, cs, ca);
       else if (SUPPORTED_LEAF_TAGS.has(tag)) {
         const path = lowerLeaf(child, tag, cm, onWarn);
-        if (path) drawn.push({ path: asPolygonPath(path), style: cs, m: cm, alpha: ca, box: () => writtenBoxOf(child, tag) });
+        if (path) drawn.push({ element: child, path: asPolygonPath(path), style: cs, m: cm, alpha: ca, box: () => writtenBoxOf(child, tag) });
       } else if (!IGNORED_TAGS.has(tag)) {
         onWarn(`<marker id="${id}"> child <${child.tagName}> is not supported; skipped`);
       }
@@ -315,9 +315,9 @@ function drawnMarkerFrom(
   const { style: first, alpha } = parts[0];
   // An outline's cut path is not kept, so a part `drawn` holds is one the viewport left whole.
   const place = { ...parts[0], whole: parts.length === 1 && drawn.includes(parts[0]), unit: unit > 0 ? unit : 1 };
-  const fill = paintOfPart(markerPaint(first, 'fill', gradients, onWarn, alpha), place, onWarn);
+  const fill = paintOfPart(markerPaint(first, 'fill', gradients, onWarn, alpha), place);
   const ring = partOutline(parts[0], gradients, onWarn);
-  const outline = ring && { ...ring, paint: paintOfPart(ring.paint, place, onWarn) };
+  const outline = ring && { ...ring, paint: paintOfPart(ring.paint, place) };
   if (parts.some((p) => !deepEqual(p.style, first) || p.alpha !== alpha)) {
     onWarn(`<marker id="${id}"> paints its parts differently; all take the first part's paint`);
   }

@@ -84,7 +84,7 @@ describe('SegmentedBar multiple mode', () => {
       <SegmentedBar mode="multiple" items={triItems} value={['b']} onChange={onChange} />,
     );
     fireEvent.click(container.querySelectorAll('button')[2]);
-    expect(onChange).toHaveBeenCalledWith(['b', 'u']);
+    expect(onChange).toHaveBeenCalledWith(['b', 'u'], []);
   });
 
   it('removes value from array when clicking a selected segment', () => {
@@ -93,7 +93,7 @@ describe('SegmentedBar multiple mode', () => {
       <SegmentedBar mode="multiple" items={triItems} value={['b', 'u']} onChange={onChange} />,
     );
     fireEvent.click(container.querySelectorAll('button')[0]);
-    expect(onChange).toHaveBeenCalledWith(['u']);
+    expect(onChange).toHaveBeenCalledWith(['u'], []);
   });
 });
 
@@ -132,7 +132,7 @@ describe('SegmentedBar multiple mode — mixed segments', () => {
       />,
     );
     fireEvent.click(container.querySelectorAll('button')[1]);
-    expect(onChange).toHaveBeenCalledWith(['b', 'i']);
+    expect(onChange).toHaveBeenCalledWith(['b', 'i'], []);
   });
 
   it('treats `value` as authoritative when a value is in both lists', () => {
@@ -149,7 +149,7 @@ describe('SegmentedBar multiple mode — mixed segments', () => {
     const btn = container.querySelectorAll<HTMLElement>('button')[0];
     expect(btn.getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(btn);
-    expect(onChange).toHaveBeenCalledWith([]);
+    expect(onChange).toHaveBeenCalledWith([], []);
   });
 
   // A radio has no mixed state, so a mixed one stays unchecked and says it is mixed in its description.
@@ -228,7 +228,7 @@ describe('SegmentedBar keyboard — multiple mode', () => {
     );
     const btns = container.querySelectorAll<HTMLElement>('button');
     fireEvent.keyDown(btns[1], { key: ' ' });
-    expect(onChange).toHaveBeenCalledWith(['i']);
+    expect(onChange).toHaveBeenCalledWith(['i'], []);
   });
 
   it('ArrowRight does not mutate selection in multiple mode', () => {

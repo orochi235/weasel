@@ -158,3 +158,18 @@ function fills(path: PolygonPath, x: number, y: number): boolean {
   }
   return w !== 0;
 }
+
+it('keeps disconnected small triangles beside geometry far away', () => {
+  for (const origin of [0, 1 / 3]) {
+    const near = [origin, 0, 1 + origin, 0, origin, 1 / 512];
+    const far = [1048576, 0, 1048584, 0, 1048576, 8];
+    for (const rings of [[near, far], [far, near]]) {
+      const flat = rings.flat();
+      const vertices = origin === 0 ? Float32Array.from(flat) : flat;
+      for (const result of [trianglesToPath(vertices, [0, 1, 2, 3, 4, 5]), ringsToPath(rings)]) {
+        expect(result.commands.filter((command) => command === PATH_M)).toHaveLength(2);
+        expect(Math.abs(pathSignedArea(result))).toBeCloseTo(32 + 1 / 1024, 6);
+      }
+    }
+  }
+});

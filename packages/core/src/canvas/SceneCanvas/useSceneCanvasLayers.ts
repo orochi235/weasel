@@ -1,5 +1,5 @@
 import { useStableByContent } from '@weasel-js/react';
-import { deepEqual } from '@weasel-js/registry';
+import { deepEqual, getOwn } from '@weasel-js/registry';
 import { nodeShapesOf } from 'canvas/shapeTrait/nodeShapeRegistry';
 import { useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { type RedrawSource, type RenderLayer } from 'core/layers/render';
@@ -7,14 +7,14 @@ import type { PaintOverrides } from '../nodeDraw/paintOverrides';
 import type { Dispatcher, NodeId } from '@weasel-js/routing';
 import type { Affordance } from 'affordances/types';
 import type { Node, Scene } from 'core/scene/types';
-import type { FramedRect as Bounds, View } from '@weasel-js/geom';
-import type { PlaneMap } from 'core/viewport/parallax';
+import { planeMatrix, planeToPlane, type PlaneMap } from 'core/viewport/parallax';
+import { transformPath, type FramedRect as Bounds, type View } from '@weasel-js/geom';
 import type { PathEditState } from 'domains/paths/pathEditState';
 import { usePathEditOverlayLayer } from 'domains/paths/usePathEdit';
 import type { SelectionChrome } from '../hitTargets/selectionChrome';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import type { HierarchicalAdapter } from '../sceneSlot/buildSceneTree';
-import { builtLayersOf, isCustomEntry, type CanvasLayers, type LayersMap } from '../layers/layerSlots';
+import { builtLayersOf, isCustomEntry, STANDARD_SLOTS, validateFixedLayer, type CustomLayerEntry, type CanvasLayers, type LayersMap, type SceneSlotLayers } from '../layers/layerSlots';
 import { createSlopsDebugLayer } from '../layers/slopsDebugLayer';
 import { useTargetBasePx } from 'core/device/useTargetBasePx';
 import { targetSizesPx } from 'core/device/targets';
@@ -26,12 +26,12 @@ import type { EnabledPresets } from './features';
 import { useDispatcherOverlayLayer } from './useDispatcherOverlayLayer';
 import { usePreviewGhostLayer } from './usePreviewGhostLayer';
 import { useDepartureGhostLayer } from './useDepartureGhostLayer';
-import { useEffectSourcesLayer } from 'domains/pathEffects/useEffectSourcesLayer';
+import { useDrawnEffectSourcesLayer, type DrawnOutlineReader } from 'domains/pathEffects/useEffectSourcesLayer';
 import type { Departures } from '../../animation/departures';
 import { useCanvasPoseTransitions } from '../../animation/poseTransition';
 import { useSceneSlotLayers } from './useSceneSlotLayers';
 import { useSelectionOverlayLayer } from './useSelectionOverlayLayer';
-import { drawnBoundsScene } from '../nodeDraw/derivedPath';
+import { drawnBoundsScene, sceneDepLookup } from '../nodeDraw/derivedPath';
 import { useEnteredGroupFrameLayer } from 'domains/selection/enteredGroupFrame';
 import { drawnNodeOf, nodeFrameOf } from 'domains/paths/nodeFrame';
 import type { EnteredGroupApi } from '../deps/enteredGroup';
@@ -92,6 +92,7 @@ export function useSceneCanvasLayers<TData, TLayer extends string, TPose>(
   args: SceneCanvasLayersArgs<TData, TLayer, TPose>,
 ): {
   layers: CanvasLayers;
+  sceneLayers: SceneSlotLayers | undefined;
   /** The `scene` slot as resolved: the caller's over the presets', over the default. */
   sceneSlot: LayersMap<Node<TData, TLayer, TPose>, TPose>['scene'];
   /** Where the selection overlay paints its rotate badge, or null. */
@@ -114,7 +115,7 @@ export function useSceneCanvasLayers<TData, TLayer extends string, TPose>(
   const callerLayers = useStandInLayers(scene, args.canvasRef, givenLayers);
   const baseSizes = useTargetBasePx();
   const merged = useMemo(
-    () => mergeLayersWithDefaults(layersOverPresets(args.presetLayers, callerLayers), targetScale, baseSizes),
+    () => mergeLayersWithDefaults(checkedLayersOverPresets(args.presetLayers, callerLayers), targetScale, baseSizes),
     [callerLayers, args.presetLayers, targetScale, baseSizes],
   );
 
@@ -135,7 +136,8 @@ export function useSceneCanvasLayers<TData, TLayer extends string, TPose>(
   const { poseTransition, reflowTransition } = args.props;
   const departures = useCanvasPoseTransitions(scene, poseTransition, reflowTransition);
   const departureLayer = useDepartureGhostLayer({ scene, sceneSlot, departures, capture: poseTransition?.exit !== undefined });
-  const effectSourcesLayer = useEffectSourcesLayer(scene);
+  const outlineReader = useDrawnOutlineReader(scene, merged.scene, args.planeOfNode);
+  const effectSourcesLayer = useDrawnEffectSourcesLayer(scene, outlineReader);
   const gestureSlot = merged.dispatcherOverlay;
   const gestureStyle = gestureSlot && !isCustomEntry(gestureSlot) ? gestureSlot.style : undefined;
   const dispatcherOverlay = useDispatcherOverlayLayer({ dispatcher, ...(gestureStyle ? { style: gestureStyle } : {}) });
@@ -145,20 +147,7 @@ export function useSceneCanvasLayers<TData, TLayer extends string, TPose>(
   const edges = args.selectTool?.resize?.edgeHandles ?? true;
   const resizeHandles = useMemo<ResizeHandleLayout>(() => ({ edges, hitRadiusPx }), [edges, hitRadiusPx]);
 
-  const chromeAffordancesRef = useRef<readonly Affordance[]>([]);
-  const slopsLayer = useMemo(
-    () => createSlopsDebugLayer({ getAffordances: () => chromeAffordancesRef.current }),
-    [],
-  );
-
-  const [snapStore] = useState(() => createSnapOutcomeStore());
-  // Keyed on the style's values, so an inline `readoutStyle` literal keeps the layer.
-  const { color, gapColor, lineWidth } = args.snapReadoutStyle ?? {};
-  const snapReadoutLayer = useMemo(() => createSnapReadoutLayer(snapStore, {
-    ...(color !== undefined ? { color } : {}),
-    ...(gapColor !== undefined ? { gapColor } : {}),
-    ...(lineWidth !== undefined ? { lineWidth } : {}),
-  }), [snapStore, color, gapColor, lineWidth]);
+  const { chromeAffordancesRef, slopsLayer, snapStore, snapReadoutLayer } = useReadoutLayers(args.snapReadoutStyle);
   const overlaySlot = merged.pathEditingOverlay;
   const overlayConfig = overlaySlot && !isCustomEntry(overlaySlot) ? overlaySlot : undefined;
   const pathEditingOverlayLayer = usePathEditOverlayLayer(pathEditState, {
@@ -182,30 +171,50 @@ export function useSceneCanvasLayers<TData, TLayer extends string, TPose>(
     args.selectionChrome,
   );
 
-  const enteredFrameLayer = useEnteredGroupFrameLayer(args.enteredGroup, args.boundsOf, scene as never);
-  const layers = useMemo<CanvasLayers>(() => ({
-    ...builtLayersOf(merged),
-    scene: sceneLayers,
-    selectionOverlay: selectionOverlayLayer ? { layer: selectionOverlayLayer } : null,
-    enteredGroupFrame: { layer: enteredFrameLayer, before: 'selectionOverlay' },
-    departureGhost: { layer: departureLayer, after: 'scene' },
-    previewGhost: { layer: previewLayer, after: 'departureGhost' },
-    effectSources: { layer: effectSourcesLayer, after: 'previewGhost' },
-    dispatcherOverlay: gestureSlot === null || isCustomEntry(gestureSlot)
-      ? gestureSlot
-      : { layer: dispatcherOverlay, after: 'effectSources' },
-    pathEditingOverlay: overlaySlot === null || isCustomEntry(overlaySlot)
-      ? overlaySlot
-      : { layer: pathEditingOverlayLayer, after: 'selectionOverlay' },
-    ...readoutEntries({
-      pathEditing: overlaySlot !== null,
-      snapReadout: args.snapReadout ? snapReadoutLayer : null,
-      slops: slops ? slopsLayer : null,
-    }),
-  }), [merged, sceneLayers, selectionOverlayLayer, enteredFrameLayer, departureLayer, previewLayer, effectSourcesLayer, dispatcherOverlay, gestureSlot, pathEditingOverlayLayer, overlaySlot, snapReadoutLayer, args.snapReadout, slops, slopsLayer,
+  const enteredFrameLayer = useEnteredGroupFrameLayer(args.enteredGroup, args.boundsOf, scene as never, outlineReader);
+  const layers = useMemo<CanvasLayers>(() => {
+    const { scene: _scene, ...slots } = merged;
+    return {
+      ...builtLayersOf(slots),
+      selectionOverlay: selectionOverlayLayer ? { layer: selectionOverlayLayer } : null,
+      enteredGroupFrame: { layer: enteredFrameLayer, before: 'selectionOverlay' },
+      departureGhost: { layer: departureLayer, after: 'scene' },
+      previewGhost: { layer: previewLayer, after: 'departureGhost' },
+      effectSources: { layer: effectSourcesLayer, after: 'previewGhost' },
+      dispatcherOverlay: gestureSlot === null || isCustomEntry(gestureSlot)
+        ? withOverlayAnchor(gestureSlot, 'effectSources')
+        : { layer: dispatcherOverlay, after: 'effectSources' },
+      pathEditingOverlay: overlaySlot === null || isCustomEntry(overlaySlot)
+        ? withOverlayAnchor(overlaySlot, 'selectionOverlay')
+        : { layer: pathEditingOverlayLayer, after: 'selectionOverlay' },
+      ...readoutEntries({
+        pathEditing: overlaySlot !== null,
+        snapReadout: args.snapReadout ? snapReadoutLayer : null,
+        slops: slops ? slopsLayer : null,
+      }),
+    };
+  }, [merged, selectionOverlayLayer, enteredFrameLayer, departureLayer, previewLayer, effectSourcesLayer, dispatcherOverlay, gestureSlot, pathEditingOverlayLayer, overlaySlot, snapReadoutLayer, args.snapReadout, slops, slopsLayer,
   ]);
 
-  return { layers, sceneSlot: merged.scene, rotationBadge, resizeHandles, chromeAffordancesRef, snapStore, departures, selectionChrome: args.selectionChrome };
+  return { layers, sceneLayers, sceneSlot: merged.scene, rotationBadge, resizeHandles, chromeAffordancesRef, snapStore, departures, selectionChrome: args.selectionChrome };
+}
+
+function useReadoutLayers(style: SceneCanvasLayersArgs<unknown, string, unknown>['snapReadoutStyle']) {
+  const chromeAffordancesRef = useRef<readonly Affordance[]>([]);
+  const slopsLayer = useMemo(
+    () => createSlopsDebugLayer({ getAffordances: () => chromeAffordancesRef.current }),
+    [],
+  );
+
+  const [snapStore] = useState(() => createSnapOutcomeStore());
+  // Keyed on the style's values, so an inline `readoutStyle` literal keeps the layer.
+  const { color, gapColor, lineWidth } = style ?? {};
+  const snapReadoutLayer = useMemo(() => createSnapReadoutLayer(snapStore, {
+    ...(color !== undefined ? { color } : {}),
+    ...(gapColor !== undefined ? { gapColor } : {}),
+    ...(lineWidth !== undefined ? { lineWidth } : {}),
+  }), [snapStore, color, gapColor, lineWidth]);
+  return { chromeAffordancesRef, slopsLayer, snapStore, snapReadoutLayer };
 }
 
 /** The snap readout and the slops halos, laid over the selection chrome and the anchor overlay, whichever are on.
@@ -220,4 +229,31 @@ export function readoutEntries(args: {
     ...(args.snapReadout ? { snapReadout: { layer: args.snapReadout, after: anchor } } : {}),
     ...(args.slops ? { slopsDebug: { layer: args.slops, after: args.snapReadout ? 'snapReadout' : anchor } } : {}),
   };
+}
+
+function useDrawnOutlineReader<TData, TLayer extends string, TPose>(
+  scene: Scene<TData, TLayer, TPose>,
+  slot: LayersMap<Node<TData, TLayer, TPose>, TPose>['scene'],
+  planeOfNode: SceneCanvasLayersArgs<TData, TLayer, TPose>['planeOfNode'],
+): DrawnOutlineReader<TPose> {
+  const toPose = isCustomEntry(slot) ? undefined : slot?.toPose;
+  return useMemo<DrawnOutlineReader<TPose>>(() => ({
+    depOf: sceneDepLookup(scene, toPose),
+    project: (path, owner, view) => {
+      const map = planeToPlane(planeOfNode(owner, view), null);
+      return map ? transformPath(path, planeMatrix(map), { expandCorners: true }) : path;
+    },
+  }), [scene, toPose, planeOfNode]);
+}
+
+function checkedLayersOverPresets<L extends Record<string, unknown>>(
+  presetLayers: EnabledPresets['layers'], callerLayers: L | undefined,
+) {
+  const combined = layersOverPresets(presetLayers, callerLayers);
+  for (const key of STANDARD_SLOTS) validateFixedLayer(key, getOwn(combined, key));
+  return combined;
+}
+
+function withOverlayAnchor(entry: CustomLayerEntry | null, after: string): CustomLayerEntry | null {
+  return entry && entry.before === undefined && entry.after === undefined ? { layer: entry.layer, after } : entry;
 }

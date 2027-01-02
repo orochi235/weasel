@@ -117,8 +117,8 @@ function bakePath(n: SvgPathNode, m: Matrix): SvgPathNode {
       ...rest,
       path: transformPath(n.path, whole),
       unbaked: transformPath(n.unbaked, m, { expandCorners: true }),
-      fill: heldIn(paintThroughMatrix(n.fill, whole, undefined, () => box), false),
-      ...(n.stroke ? { stroke: heldStrokeIn(strokeThroughMatrix(n.stroke, whole, undefined, () => box), false) } : {}),
+      fill: heldIn(paintThroughMatrix(n.fill, whole, () => box), false),
+      ...(n.stroke ? { stroke: heldStrokeIn(strokeThroughMatrix(n.stroke, whole, () => box), false) } : {}),
     };
   }
   return withFrame(local ? { ...rest, ...local } : rest, whole);

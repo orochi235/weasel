@@ -36,7 +36,11 @@ export function proposedBoxes<TNode extends { id: string }, TPose>(
       unbounded = true;
       return [];
     }
-    return rungs.flatMap((rung) => rung === 'none' ? [] : walk.paint(obj, pose, v, { dpr: dims.dpr, rung }));
+    const commands = [...walk.paint(obj, pose, v, { dpr: dims.dpr })];
+    for (const rung of rungs) {
+      if (rung !== 'none') commands.push(...walk.paint(obj, pose, v, { dpr: dims.dpr, rung }));
+    }
+    return commands;
   };
   const [group] = buildSceneTree(
     proposed.over(walk.adapter) as unknown as Parameters<typeof buildSceneTree>[0],
@@ -52,7 +56,7 @@ export function proposedBoxes<TNode extends { id: string }, TPose>(
   const out: TileBox[] = [];
   for (const node of group.children) {
     // Measured on screen, where a screen-sized stroke has its width.
-    const { minX, minY, maxX, maxY } = commandBox(node, transform, 1);
+    const { minX, minY, maxX, maxY } = commandBox(node, transform, dims.dpr);
     if (minX > maxX || minY > maxY) continue;
     if (!(Number.isFinite(minX) && Number.isFinite(minY) && Number.isFinite(maxX) && Number.isFinite(maxY))) return 'all';
     const xs = [minX - EDGE_PX, maxX + EDGE_PX].map((x) => x / view.scale.x + view.x);

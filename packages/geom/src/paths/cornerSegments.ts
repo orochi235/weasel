@@ -17,6 +17,7 @@ import { createPart } from '@weasel-js/registry';
 export interface Seg {
   line: boolean;
   source?: number;
+  quadratic?: Point;
   p0: Point; c1: Point; c2: Point; p3: Point;
 }
 
@@ -88,7 +89,7 @@ export function decodeContours(path: PolygonPath): Contour[] {
         const p0 = last(), q = at(0), p3 = at(2);
         const c1 = { x: p0.x + (2 / 3) * (q.x - p0.x), y: p0.y + (2 / 3) * (q.y - p0.y) };
         const c2 = { x: p3.x + (2 / 3) * (q.x - p3.x), y: p3.y + (2 / 3) * (q.y - p3.y) };
-        push(p3, { line: false, p0, c1, c2, p3 });
+        push(p3, { line: false, p0, c1, c2, p3, quadratic: q });
         break;
       }
       case PATH_Z:

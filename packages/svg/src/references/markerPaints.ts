@@ -41,9 +41,9 @@ export interface PartPlace {
 }
 
 /** `paint`, read off a marker's part, as the canvas reads a head's. */
-export function paintOfPart(paint: MarkerPaint, { m, box, whole, unit }: PartPlace, onWarn: (m: string) => void): MarkerPaint {
+export function paintOfPart(paint: MarkerPaint, { m, box, whole, unit }: PartPlace): MarkerPaint {
   if (typeof paint === 'string' || !('units' in paint)) return paint;
   const own = isBounds(paint) && !whole ? box() : null;
-  const placed = fillThroughMatrix(own ? paintToLocalUnits(paint, own) as Paint : paint, m, onWarn, box);
+  const placed = fillThroughMatrix(own ? paintToLocalUnits(paint, own) as Paint : paint, m, box);
   return isPlacedInCoordinates(placed) ? { ...scaled(placed, unit), units: 'world' } as Paint : placed;
 }

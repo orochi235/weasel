@@ -44,8 +44,8 @@ export const Plain: Story = {
       ...(w === 'Code' ? { disabled: true } : {}),
     }));
     // A chip the user sets is no longer mixed, as a style applied to the whole selection would not be.
-    const onChange = (next: string[]): void => {
-      setMixed((m) => m.filter((v) => next.includes(v) === value.includes(v)));
+    const onChange = (next: string[], nextMixed: string[]): void => {
+      setMixed(nextMixed);
       setValue(next);
     };
     return <ToggleChips aria-label={ariaLabel} items={items} value={value} mixedValues={mixed} onChange={onChange} disabled={disabled} readOnly={readOnly} />;

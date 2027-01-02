@@ -236,7 +236,7 @@ such as a variant that paints nothing, and never that it is fast enough.
 | Microbenchmarks of hot paths that need no GL, under vitest's `bench` mode | `tests/perf/bench/*.bench.ts`, config `vitest.bench.config.ts` | `npm run perf:bench -- [--out <path>] [--raw <path>] [<bench file>]` |
 | Budget scripts that build a live scene, one vitest test each in jsdom | config `vitest.scene-bench.config.ts` | Name the file, as `npm run bench:hops` does |
 | kernel3d's line bench, in a browser with the GPU on | config `vitest.kernel3d-lines.config.ts` | Its own config |
-| Diagram layout under `tsx` | `*.bench.ts` files in `packages/diagram/src/` | `npm run bench:avoid`, `bench:labels`, `bench:force` |
+| Diagram layout under `tsx` | `*.bench.ts` files in `packages/diagram/diagram/src/` | `npm run bench:avoid`, `bench:labels`, `bench:force` |
 
 The bench configs are their own, never projects of the root `vitest.config.ts`, so no correctness run picks a bench up.
 

@@ -56,6 +56,8 @@ export interface LensActionApi<C> {
    *  and Pinned commit, so another writer's preview is never written to history. Absent, they commit the folded
    *  override on the lens's aimed node. */
   heldPose?(lensId: string): { id: string; pose: RectPose } | null;
+  /** Captures a restoration of this lens's current Follow point, while its aim stays the same. */
+  rememberFollow?(lensId: string): (() => void) | undefined;
   /** Lets go of the lens's reticle that `follow` holds, leaving any other writer's override on it and every other
    *  lens's hold. */
   unfollow(lensId: string): void;
@@ -346,6 +348,8 @@ function lensLifeActions<C>(api: LensActionApi<C>): Action[] {
         const open = quickLens !== null && settingsOf(scene, quickLens) ? quickLens : null;
         const lensId = open ?? openGlass(api);
         if (lensId === null) return {};
+        const alreadyHeld = heldPoseOf(api, lensId) !== null;
+        const restore = alreadyHeld ? api.rememberFollow?.(lensId) : undefined;
         quickLens = lensId;
         carried = lensId;
         return {
@@ -360,7 +364,9 @@ function lensLifeActions<C>(api: LensActionApi<C>): Action[] {
             // Where the pointer carried it, and the reticle with it under Glass.
             const held = reason === 'commit' ? heldPoseOf(api, lensId) : null;
             api.apply(keepHeldOps(scene, held, 'move quick lens'));
-            api.unfollow(lensId);
+            if (settingsOf(scene, lensId)?.aim === 'follow') return;
+            if (!alreadyHeld) api.unfollow(lensId);
+            else if (reason !== 'commit') restore?.();
           },
         };
       },

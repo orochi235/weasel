@@ -71,10 +71,11 @@ export function LensRegion<TData = unknown, TLayer extends string = string, TPos
   const ref = useRef<HTMLDivElement | null>(null);
   const stack = useContext(CanvasStackContext);
   const camera = useContext(CameraContext);
-  const onFrame = useFrameSchedule();
+  const onFrame = useFrameSchedule(ref);
   const domCamera = render && !view && !stack?.view ? camera : null;
   const followed = useFollowed(
     domCamera ? () => fromCameraView(domCamera.view.get(), domCamera.frame) : undefined,
+    ref,
   );
   const latest = useLatest({
     render,

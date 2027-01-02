@@ -5,20 +5,15 @@
 import { reportLayerFailure } from 'core/layers/layerFailure';
 import { drawLayers, type RenderLayer } from 'core/layers/render';
 import type { DrawCommand } from '@weasel-js/renderer';
-import { DEBUG_OVERLAY_ID } from '../../debug/createDebugOverlayLayer';
-
-/** `layers` without the debug overlay. Paint with no `pickId` leaves the ids beneath it alone, so leaving the
- *  overlay out changes no pick. */
-export function idReadLayers<L extends RenderLayer<unknown>>(layers: readonly L[]): L[] {
-  return layers.filter((l) => l.id !== DEBUG_OVERLAY_ID);
-}
-
+const ID_READ_REPLAY = Symbol('id read replay');
 const noDebug = (): null => null;
 
-/** `helpers` with a `getDebug` that answers null, when it has one; otherwise `helpers` itself. */
-export function idReadHelpers<H>(helpers: H): H {
-  if (helpers === null || typeof helpers !== 'object' || !('getDebug' in helpers)) return helpers;
-  return { ...helpers, getDebug: noDebug };
+export function isIdReadReplay(data: unknown): boolean {
+  return (data as { [ID_READ_REPLAY]?: boolean } | null | undefined)?.[ID_READ_REPLAY] === true;
+}
+
+export function idReadHelpers(helpers: unknown): object {
+  return { ...(helpers as object), [ID_READ_REPLAY]: true, getDebug: noDebug };
 }
 
 export function lazyIdCommands(
@@ -36,7 +31,7 @@ export function lazyIdCommands(
     commands: () => {
       if (frozen) return frozen;
       let complete = true;
-      const commands = drawLayers(idReadLayers(layers), idReadHelpers(helpers), visibility, order, view, dims, undefined,
+      const commands = drawLayers([...layers], idReadHelpers(helpers), visibility, order, view, dims, undefined,
         (failure) => {
           complete = false;
           reportLayerFailure(failure);

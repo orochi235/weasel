@@ -1,6 +1,6 @@
 import { useLatest } from '@weasel-js/react';
 import { KeymapHint } from '@weasel-js/ui/components/KeymapHint';
-import { useContext, useMemo, useReducer, useState } from 'react';
+import { useContext, useMemo, useReducer, useState, useSyncExternalStore } from 'react';
 import type { LabContribution } from '../../chrome/labTypes';
 import { LabLoupeSwitchContext } from '../../trial/loupeSwitch';
 import { LOUPE_FULL } from '../presets';
@@ -14,7 +14,7 @@ import { LensActions } from './LensActions';
 import { LensOverlay } from './LensOverlay';
 import { MAX_LENSES } from './lensActionDefs';
 import { useLensFocus } from './lensApi';
-import { addLensOps, applyLensOps, createLensScene } from './lensScene';
+import { addLensOps, applyLensOps, createLensScene, lensesOf } from './lensScene';
 import type { LensScene, LensSettings, LoupePoint } from './lensTypes';
 import { useLabBody } from './useLabBody';
 import { useLabSwitch } from './useLabSwitch';
@@ -72,7 +72,7 @@ export function LabLoupe({ lenses = [] }: LabLoupeProps = {}) {
   const [scene] = useState(() => createParkedScene(lenses));
   const { body, bodyRef, frameRef, pointer, attachMarker } = useLabBody();
   const { focus, onFocusLens } = useLensFocus();
-  const onFrame = useFrameSchedule();
+  const onFrame = useFrameSchedule(bodyRef);
   const regions = useContext(LensRegionsContext) as LensRegions<null> | null;
   const lab = useContext(LabLoupeSwitchContext);
   const [clone] = useState(() => createCloneSource<null>({ onFrame }));
@@ -91,7 +91,12 @@ export function LabLoupe({ lenses = [] }: LabLoupeProps = {}) {
   const [, rerender] = useReducer((n: number) => n + 1, 0);
   // Routing comes first, so a lens handed to the clone source is placed before the clone looks again.
   const remeasured = useMemo(() => [sources.live, sources.pixels, clone], [sources, clone]);
-  useLensRemeasure(remeasured, body, rerender);
+  const visible = useSyncExternalStore(
+    scene.subscribe,
+    () => lensesOf(scene).length > 0,
+    () => false,
+  );
+  useLensRemeasure(remeasured, body, rerender, undefined, visible);
 
   return (
     <>

@@ -90,6 +90,14 @@ describe('weasel clipboard wire format', () => {
       expect(embedWeaselMetadataInSvg('<svgg bogus="1">', payload)).toBe('<svgg bogus="1">');
     });
 
+    it('ignores metadata inside comments and CDATA', () => {
+      const old = buildWeaselClipboardText([{ id: 'old' }]);
+      const live = buildWeaselClipboardText([{ id: 'live' }]);
+      const hidden = `<!-- <metadata>${old}</metadata> --><![CDATA[<metadata>${old}</metadata>]]>`;
+      expect(extractWeaselClipboardFromSvg(`<svg>${hidden}</svg>`)).toBeNull();
+      expect(extractWeaselClipboardFromSvg(`<svg>${hidden}<metadata>${live}</metadata></svg>`)).toBe(live);
+    });
+
     it('extract returns null for SVG without metadata', () => {
       expect(extractWeaselClipboardFromSvg(SVG)).toBeNull();
     });

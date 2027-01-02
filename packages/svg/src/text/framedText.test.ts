@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { boundsOfPath } from '@weasel-js/geom';
+import { boundsOfPath, transformPath } from '@weasel-js/geom';
 import { solid } from '@weasel-js/paint';
 import { svgLeafFromKit, type SvgKitLeafData } from '../export/fromKit';
 import { textShadowFromKit } from '../export/kitLeaf';
@@ -120,6 +120,15 @@ describe('svgNodesToKitDrafts on a framed text group something has edited', () =
 
   it('still reads the unedited group as one text', () => {
     expect(draftsOf(SHADOWED, () => {})).toHaveLength(1);
+  });
+
+  it('preserves a small clip edit on text with a large shadow', () => {
+    const data: SvgKitLeafData = { ...NOTE, shadow: { x: 0, y: 2, blur: 20000, alpha: 0.2 } };
+    expect(draftsOf(data, () => {})).toHaveLength(1);
+    expect(draftsOf(data, (g) => {
+      const frame = inner(g);
+      frame.clip = transformPath(frame.clip!, [1, 0, 0, 1, 0, 0.001]);
+    })[0]?.kind).toBe('group');
   });
 
   it('applies an opacity set on the inner group to its box and text', () => {

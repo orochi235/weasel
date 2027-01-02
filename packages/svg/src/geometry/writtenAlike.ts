@@ -17,7 +17,17 @@ const close = (a: number, b: number): boolean =>
   (Number.isFinite(a) && Number.isFinite(b) ? Math.abs(a - b) <= 1e-5 * Math.max(1, Math.abs(a), Math.abs(b)) : Object.is(a, b));
 
 /** Whether `read` draws as `written` does. A part's opacity of 1 is its having none. */
-export function writtenAlike(written: SvgNode, read: SvgNode): boolean {
+export function writtenAlike(written: SvgNode, read: SvgNode, shadowed = false): boolean {
+  if (shadowed && written.kind === 'group' && read.kind === 'group') {
+    const [writtenShadow, writtenFrame] = written.children;
+    const [readShadow, readFrame] = read.children;
+    if (written.children.length !== 2 || read.children.length !== 2) return false;
+    const frameSlack = wider(slackOf(writtenFrame), slackOf(readFrame));
+    const shadowSlack = wider(frameSlack, wider(slackOf(writtenShadow), slackOf(readShadow)));
+    return groupPropertiesAlike(written, read, frameSlack)
+      && nodesAlike(writtenFrame, readFrame, frameSlack)
+      && nodesAlike(writtenShadow, readShadow, shadowSlack);
+  }
   return nodesAlike(written, read, wider(slackOf(written), slackOf(read)));
 }
 
@@ -38,10 +48,15 @@ function nodesAlike(written: SvgNode, read: SvgNode, slack: AxisSlack): boolean 
   return alike(w, r, slack);
 }
 
+function groupPropertiesAlike(written: SvgGroupNode, read: SvgGroupNode, slack: AxisSlack): boolean {
+  const { children: _wk, opacity: _wo, ...w } = statedOf(written);
+  const { children: _rk, opacity: _ro, ...r } = statedOf(read);
+  return close(written.opacity ?? 1, read.opacity ?? 1) && alike(w, r, slack);
+}
+
 const wider = (a: AxisSlack, b: AxisSlack): AxisSlack => ({ x: Math.max(a.x, b.x), y: Math.max(a.y, b.y) });
 
-/** How far off a coordinate of `n` can be. The widest of a group's parts is every part's, as one of them can be placed
- *  from the matrix another is written under. */
+/** Parts placed from the same pose share the rounding of the matrix that sets it. */
 function slackOf(n: SvgNode): AxisSlack {
   if (n.kind === 'group') return n.children.map(slackOf).reduce(wider, n.clip ? writtenSlack(boundsOfPath(n.clip)) : { x: 0, y: 0 });
   if (n.kind !== 'path') return writtenSlack(n, poseFrameOf(n));

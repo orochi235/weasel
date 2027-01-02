@@ -13,6 +13,7 @@ import { asNodeId, type Scene } from 'core/scene/types';
 import { defaultDrawOne } from '../nodeDraw/defaultDrawOne';
 import { scenePaintedPoseOf } from '../nodeDraw/derivedPath';
 import { nodeShapesOf } from '../shapeTrait/nodeShapeRegistry';
+import { overlaidLabelOf } from '../shapeTrait/overlaidLabel';
 import { splitOverChildren } from '../sceneSlot/overChildren';
 import { pixelScaleCtx } from '../headless/pixelScale';
 import { wrapNodeOutput } from '../sceneSlot/wrapNodeOutput';
@@ -79,6 +80,8 @@ export function rungsNow<TData, TLayer extends string, TPose>(
     paintedOver(id): readonly DrawCommand[] | undefined {
       const d = drawn(id);
       if (d === null || !d.node.children?.length) return undefined;
+      // A group's own painting puts nothing else over its children, and a pick asks this of every node it visits.
+      if (d.node.kind === 'group' && overlaidLabelOf(d.shown as never) === undefined) return undefined;
       const rung = pickOf(id)?.rung;
       const own = defaultDrawOne(d.shown, d.pose, d.view, { ...pixelScaleCtx(d.view, dpr), shapes, ...(rung === undefined ? {} : { rung }) });
       const { over } = splitOverChildren(wrapNodeOutput(own, d.pose, 1));

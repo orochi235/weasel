@@ -17,6 +17,17 @@ describe('fieldLocale', () => {
     expect(fieldLocale('not a locale!')).toBe('en-US');
   });
 
+  it('settles a readable locale even when speech for it fails', ({ onTestFinished }) => {
+    onTestFinished(registerDisplayKind({
+      ...decimalKind,
+      speak: (_value, _display, { locale }) => {
+        if (locale.startsWith('de')) throw new Error('Speech unavailable');
+        return '';
+      },
+    }));
+    expect(fieldLocale('de-DE')).toBe('de-DE');
+  });
+
   it('settles a locale again once a display kind it probed through is released', () => {
     const release = registerDisplayKind({ ...decimalKind, format: () => [{ type: 'number', value: 'x' }] });
     try {

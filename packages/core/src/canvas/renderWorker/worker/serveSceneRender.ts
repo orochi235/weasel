@@ -6,13 +6,13 @@
  */
 import { subscribeShaderSources } from '../../backend/subscribeShaderSources';
 import {
-  DEFAULT_FLATTEN_TOLERANCE_PX, WeaselRenderer, subscribeGlyphReady, subscribeImageReady, subscribeTileReady,
+  DEFAULT_FLATTEN_TOLERANCE_PX, WeaselRenderer,
   type FlattenTolerance, type ImageMinification, type ShaderProgramHandle,
 } from '@weasel-js/renderer';
 import type { AnyNode } from '../../../core/scene/anyScene';
 import { CANVAS_CONTEXT_ATTRIBUTES } from '../../backend/contextAttributes';
 import { defaultDrawOne, paintBoundsFor } from '../../nodeDraw/defaultDrawOne';
-import { subscribeNodeShapes } from '../../shapeTrait/NodeShape';
+import { subscribeLateContent } from '../../frame/lateContent';
 import type { SceneViewDrawOne } from '../../shapeTrait/nodeShapeTypes';
 import type { PaintBoundsFn } from '../../nodeDraw/paintCull';
 import { registerShaders } from '../../backend/registerShaders';
@@ -112,7 +112,7 @@ function openPainting(
   return {
     renderer, canvas: msg.canvas, size: { width: msg.width, height: msg.height, dpr: msg.dpr }, view: null, last: null, cleared: false,
     tiles: createSceneViewTiles(), lodState: createLodState(),
-    inputs: { layers: {}, cull: false, lod: null, reducedMotion: false, tiles: null, tileBudget: null, ghosts: null, extraCommands: undefined },
+    inputs: { layers: {}, cull: false, lod: null, reducedMotion: false, tiles: null, tileBudget: null, ghosts: null, selected: [], extraCommands: undefined },
   };
 }
 
@@ -132,7 +132,13 @@ function takeInputs(
     sceneRefused = !step(() => mirror.apply(delta));
   }
   if (!sceneRefused) {
-    if (msg.scene?.reset) alphas.clear();
+    if (msg.scene?.reset) {
+      alphas.clear();
+      if (msg.sceneEpoch !== undefined && msg.sceneEpoch !== painting.sceneEpoch) {
+        painting.lodState = createLodState();
+        painting.sceneEpoch = msg.sceneEpoch;
+      }
+    }
     if (msg.overrides) step(() => mirror.setOverrides(msg.overrides!, msg.proposed));
     if (msg.scroll) step(() => mirror.setScroll(msg.scroll!));
     for (const [id, a] of msg.alpha ?? []) {
@@ -140,6 +146,7 @@ function takeInputs(
       else alphas.set(id, a);
     }
     if (msg.alpha) painting.tiles.repaint(msg.alpha.map(([id]) => id));
+    if (msg.selected !== undefined) painting.inputs.selected = msg.selected;
     if (msg.ghosts !== undefined) painting.inputs.ghosts = msg.ghosts;
     if (msg.extraCommands !== undefined) painting.inputs.extraCommands = msg.extraCommands;
   }
@@ -207,7 +214,7 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
   const report = (e: unknown) => post({ type: 'error', message: e instanceof Error ? e.message : String(e) });
   const animations = createWorkerAnimations(options.animations ?? {}, dirty);
   const images = loadFromPage(post);
-  const offs = [subscribeImageReady(dirty), subscribeTileReady(dirty), subscribeGlyphReady(dirty), subscribeNodeShapes(dirty),
+  const offs = [subscribeLateContent(dirty),
     subscribeShaderSources(options.shaders?.map((shader) => shader.id) ?? [], dirty)];
   let painting: Painting | null = null;
   const alphas = new Map<string, number>();
@@ -274,7 +281,8 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
         const { landed, painted, timing } = frame(msg);
         const lod = skips.next(painting?.lodState, msg, painted);
         post({
-          type: 'drawn', id: msg.id, ...(painted ? { painted: true } : {}), ...(landed ? {} : { lost: true }), ...(lod ? { lod } : {}),
+          type: 'drawn', id: msg.id, ...(painting?.sceneEpoch === undefined ? {} : { sceneEpoch: painting.sceneEpoch }),
+          ...(painted ? { painted: true } : {}), ...(landed ? {} : { lost: true }), ...(lod ? { lod } : {}),
           ...(msg.animations ? { taken } : {}),
           ...(timing ? { timing } : {}),
         });

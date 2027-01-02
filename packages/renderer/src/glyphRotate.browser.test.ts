@@ -83,3 +83,25 @@ describe('turned glyphs in a real context', () => {
     });
   }
 });
+
+
+it.each([['O', 0], ['OO', -20]])('paints translucent outline stroke coverage once for %s', (text, letterSpacing) => {
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const gl = canvas.getContext('webgl2', { stencil: true, antialias: false })!;
+  renderer = new WeaselRenderer({ gl, width: W, height: H, dpr: 1 });
+  const base = glyph(OUTLINE);
+  if (base.kind !== 'text') throw new Error('Expected a text command');
+  renderer.render([{
+    ...base,
+    runs: base.runs.map((run) => ({
+      ...run, text, letterSpacing, fill: null,
+      stroke: { width: 28, paint: { kind: 'solid', color: '#ff0000', opacity: 0.5 } },
+    })),
+  }]);
+  const pixels = new Uint8Array(W * H * 4);
+  gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+  const red = pixels.filter((_, i) => i % 4 === 0);
+  expect(Math.max(...red)).toBe(128);
+});

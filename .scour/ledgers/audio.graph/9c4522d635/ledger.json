@@ -2,6 +2,7 @@
  "area": "audio.graph",
  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
  "files": [
+  "packages/audio/src/graph/claims.ts",
   "packages/audio/src/graph/createAudioGraph.ts",
   "packages/audio/src/graph/edges.ts",
   "packages/audio/src/graph/edits.ts",
@@ -10,6 +11,7 @@
   "packages/audio/src/graph/playhead.ts",
   "packages/audio/src/graph/processors.ts",
   "packages/audio/src/graph/replace.ts",
+  "packages/audio/src/graph/run.ts",
   "packages/audio/src/graph/sources.ts",
   "packages/audio/src/graph/transport.ts",
   "packages/audio/src/graph/types.ts",
@@ -149,6 +151,66 @@
    "at": "2026-12-24T03:22:04.791Z",
    "matcher": "claude-opus-5-6",
    "findings": 10
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.4064676,
+   "minutes": 2.6839833333333334,
+   "at": "2026-12-27T19:57:31.462Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.3989769,
+   "minutes": 2.5844666666666667,
+   "at": "2026-12-27T20:00:32.880Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.3828377,
+   "minutes": 2.3357,
+   "at": "2026-12-27T20:02:56.604Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.3668901,
+   "minutes": 2.2053666666666665,
+   "at": "2026-12-27T20:05:11.387Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.3376011,
+   "minutes": 1.90905,
+   "at": "2026-12-27T20:07:13.145Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -798,10 +860,388 @@
      12
     ]
    }
+  },
+  {
+   "id": "D27",
+   "claim": "Replacement starts the new source after an old def's hook has stopped the graph",
+   "where": "packages/audio/src/graph/replace.ts:70 (replaceDef)",
+   "severity": "medium",
+   "scenario": "On a playing graph with fadeMs 0, replace a source whose dispose hook calls graph.stop(). The replacement is already installed when stop runs, but has yet to start. replaceDef then starts it using the earlier playing snapshot, leaving the new source running on a stopped graph.",
+   "fix": [
+    "packages/audio/src/graph/createAudioGraph.ts",
+    "packages/audio/src/graph/edits.ts"
+   ],
+   "size": "function",
+   "cause": "transport state captured across lifecycle hooks",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A restart inside an outgoing source's stop hook can leave the live source stopped",
+   "where": "packages/audio/src/graph/wrapper.ts:114 (stopWrapper)",
+   "severity": "medium",
+   "scenario": "Start a graph, call stop, then replace a source during the stop fade so the old def is still outgoing when that fade ends. In the outgoing def's stop hook call graph.start(). The new start starts the replacement, then the original stopWrapper proceeds to stop it. The transport remains playing with that source silent.",
+   "fix": [
+    "packages/audio/src/graph/transport.ts"
+   ],
+   "size": "function",
+   "cause": "stop ticket checked per wrapper instead of per run",
+   "confidence": "sure",
+   "recurs": "D26",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A compressor setting accepted by set is rejected by the equivalent patch",
+   "where": "packages/audio/src/graph/processors.ts:112 (createCompressorNode)",
+   "severity": "medium",
+   "scenario": "Set a compressor node's ratio to 25 through graph.set. The writer submits 25 to the AudioParam, which clamps it to 20. graph.check and graph.apply reject the same set through checkCompressorParam. The node documents a RangeError for this write.",
+   "fix": [
+    "packages/audio/src/graph/edits.ts",
+    "packages/audio/src/graph/validate.ts",
+    "packages/audio/src/graph/processors.ts"
+   ],
+   "size": "function",
+   "cause": "range validation bypassed by direct writes",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Rebooking a file restart during consecutive rate ramps changes its playback rate",
+   "where": "packages/audio/src/graph/sources.ts:129 (createFileSourceNode)",
+   "severity": "medium",
+   "scenario": "Play a long file at rate 1 and book a stop and restart at t=2. At t=0.5 ramp its rate to 3 over two seconds, then at t=1 ramp to 1 over two seconds. The second write changes the booked offset and rebuilds the future source. It seeds the rebuild with the old target 3, although the previous ramp had reached 1.5. At t=2 the rebuilt node starts at rate 2 while the playhead predicts 1.25.",
+   "fix": [
+    "packages/audio/src/graph/playhead.ts"
+   ],
+   "size": "function",
+   "cause": "rebooking seeds automation from its previous target",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Moving a second scheduled file restart earlier skips forward in the buffer",
+   "where": "packages/audio/src/graph/playhead.ts:73 (createPlayhead)",
+   "severity": "medium",
+   "scenario": "With a long buffer at rate 1, start at t=0 and schedule a stop and restart at t=5. At t=1, schedule a stop for the booked node at t=8 and then start at t=3. sourceShell shortens the first node's stop to t=3 and cancels the node that would have started at t=5. The playhead resumes the new node at offset 5 from that canceled booking, so it skips two seconds at t=3.",
+   "fix": [
+    "packages/audio/src/graph/sources.ts"
+   ],
+   "size": "design",
+   "cause": "restart replaces the span used to locate earlier playback",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A removed input is faded twice during replacement",
+   "where": "packages/audio/src/graph/replace.ts:60 (replaceDef)",
+   "severity": "low",
+   "scenario": "Feed a unity gain def through a port it has and replace it with a unity gain def using a different input port. The signal from the old input falls by both the incoming edge's ramp and the outgoing def's ramp, reaching approximately a quarter amplitude at the midpoint, where the documented single fade would leave half amplitude.",
+   "fix": [
+    "packages/audio/src/graph/edits.ts"
+   ],
+   "size": "function",
+   "cause": "dropped port fades ahead of an already fading output",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Validation frees a def that removal must hold until its hook returns",
+   "where": "packages/audio/src/graph/validate.ts:104 (validatePatches)",
+   "severity": "medium",
+   "scenario": "An unconnected custom source calls graph.apply in its own start hook with patches to remove itself and add the same def under a new ID. Validation predicts the removal will free the def. The removal lands, but releaseRun waits for the start hook to return before unclaiming, so add throws after the graph has already lost the original ID.",
+   "fix": [
+    "packages/audio/src/graph/edits.ts",
+    "packages/audio/src/graph/run.ts"
+   ],
+   "size": "design",
+   "cause": "validation equates removal with synchronous release during a hook",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A source stop hook that disconnects its output can strand analyser taps",
+   "where": "packages/audio/src/graph/wrapper.ts:132 (releaseWrapper)",
+   "severity": "medium",
+   "scenario": "Add a custom source with a stable output and an analyser tap. Its stop hook calls output.disconnect() to unwire the source. Remove it while playing. releaseRun invokes stop before cutting the wrapper faders, so the output fader's targeted disconnect throws because the connection is already gone. The callback aborts before disposing the tap and leaves the tap connected to the stable wrapper gain.",
+   "fix": [
+    "packages/audio/src/graph/fader.ts",
+    "packages/audio/src/graph/wrapper.ts"
+   ],
+   "size": "function",
+   "cause": "one failed targeted disconnect aborts the remaining cleanup",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Reusing a released delay def loses its feedback",
+   "where": "packages/audio/src/graph/processors.ts:85 (createDelayNode)",
+   "severity": "medium",
+   "scenario": "Make a delay node with feedback 0.5, remove it and wait for the graph to settle, then add the same def and reconnect it. The graph permits reusing a released def. The delay insert's dispose disconnected its feedback loop and no attach step rebuilds it, so the reused delay produces a single echo even though its feedback is still set to 0.5.",
+   "fix": [
+    "packages/audio/src/graph/wrapper.ts",
+    "packages/audio/src/effects.ts",
+    "packages/audio/src/graph/claims.ts",
+    "packages/audio/src/graph/run.ts",
+    "packages/audio/src/graph/validate.ts",
+    "packages/audio/src/graph/types.ts"
+   ],
+   "size": "design",
+   "cause": "reusable graph def wraps a permanently detached effect",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Two graph defs can wire the same insert node into both of their paths, with nothing refusing the shared insert",
+   "where": "packages/audio/src/graph/processors.ts:53 (createInsertNode)",
+   "severity": "medium",
+   "scenario": "Wrap one insert effect in two separate calls to createInsertNode, then install the defs in two graphs on the same context for independent signals. Both defs pass the claim check. Both inputs then feed the same insert and both graphs receive its mixed output. With a delay insert, removing either def also cuts feedback for the other.",
+   "fix": [
+    "packages/audio/src/graph/claims.ts",
+    "packages/audio/src/graph/types.ts",
+    "packages/audio/src/graph/validate.ts",
+    "packages/audio/src/graph/wrapper.ts",
+    "packages/audio/src/graph/replace.ts"
+   ],
+   "size": "design",
+   "cause": "claims track each wrapper def and miss the shared insert it owns",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A batch that passed preflight can lose a later patch's target when a source hook changes the graph while the batch is applying",
+   "where": "packages/audio/src/graph/createAudioGraph.ts:71 (createAudioGraph.apply)",
+   "severity": "medium",
+   "scenario": "While playing, apply a batch that adds source A and then sets a parameter on an existing node B. A's start hook removes B, an operation graph hooks support. Preflight accepts the set, but execution throws no-node after adding A and removing B. This breaks the guarantee that a passing check means execution lands the structural edits.",
+   "fix": [
+    "packages/audio/src/graph/types.ts",
+    "packages/audio/src/graph/validate.ts"
+   ],
+   "size": "design",
+   "cause": "earlier patches can invoke hooks that mutate the preflighted topology",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Scheduling a stop disables buffer offset updates for a file start still booked in the future, so a later rate change leaves its offset stale",
+   "where": "packages/audio/src/graph/sources.ts:140 (createFileSourceNode stop)",
+   "severity": "low",
+   "scenario": "Start a ten-second file at second 0, schedule stop and restart at second 2, then schedule the restarted voice to stop at second 4. At second 1, step the rate from 1 to 2. The first voice now reaches buffer second 3 by the handoff, and the playhead recomputes that offset, but the second voice still starts at buffer second 2 because scheduling its stop cleared its booking and moved it out of the live slot. Scheduling the stop should preserve the seamless handoff at second 2.",
+   "size": "design",
+   "cause": "a future stop discards booking metadata for a still-pending start",
+   "confidence": "sure",
+   "recurs": "D17",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Stopping before a booked file restart leaves the previous file source playing",
+   "where": "packages/audio/src/graph/sources.ts:138 (createFileSourceNode)",
+   "severity": "medium",
+   "scenario": "Start a ten-second file at 0, stop it at 5, then book a restart at 3, moving the old node's stop to 3. Before time 2, ask the def to stop at 2. Only the node booked for 3 gets the stop at 2. The original continues to 3, and a later start resumes at offset 3 instead of 2. This uses the same ahead-of-time source hooks exercised by sources.test.ts.",
+   "fix": [
+    "packages/audio/src/graph/playhead.ts"
+   ],
+   "size": "design",
+   "cause": "stopping ignores the predecessor of a future booking",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Consecutive replacements dip below unity during overlapping fades",
+   "where": "packages/audio/src/graph/replace.ts:54 (replaceDef)",
+   "severity": "medium",
+   "scenario": "Replace unity gain A with unity gain B over 100 ms, then replace B with unity gain C after 50 ms. When A reaches zero, B has gone from 0.5 to 0.25 and C has reached 0.5, so total gain is 0.75. A stream passing through unity gain processors should keep its level across the edits.",
+   "size": "design",
+   "cause": "previous outgoing fades keep different deadlines",
+   "confidence": "sure",
+   "recurs": "D25",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
   }
  ],
  "lines": 1253,
- "reviewAt": "df9beab2088a63dda1a3c5ca0d62baa8caaff8ea",
+ "reviewAt": "f2b97629b97aed72b7c36b402214c6607fcdb80b",
  "fixMoves": [
   {
    "run": 752,
@@ -817,6 +1257,51 @@
    "from": "f5852f323bace2174e4a908c43131b1fb495f80f",
    "to": "df9beab2088a63dda1a3c5ca0d62baa8caaff8ea",
    "kept": 1
+  },
+  {
+   "after": 12,
+   "from": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "to": "f2b97629b97aed72b7c36b402214c6607fcdb80b",
+   "kept": 0.983,
+   "gained": 2
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D10",
+   "run": null,
+   "verdict": "fixed",
+   "after": 12,
+   "from": "df9beab2088a63dda1a3c5ca0d62baa8caaff8ea",
+   "to": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "changed": true
+  },
+  {
+   "id": "D14",
+   "run": null,
+   "verdict": "fixed",
+   "after": 12,
+   "from": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "to": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "changed": false
+  },
+  {
+   "id": "D15",
+   "run": null,
+   "verdict": "fixed",
+   "after": 12,
+   "from": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "to": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "changed": false
+  },
+  {
+   "id": "D16",
+   "run": null,
+   "verdict": "fixed",
+   "after": 12,
+   "from": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "to": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "changed": false
   }
  ]
 }

@@ -181,6 +181,8 @@ export function moduleInfo(code: string, file: string): ModuleInfo {
           exports.set('default', { kind: 'local', local: bare });
           break;
         } else {
+          const path = pathOf(decl);
+          if (path && path.length > 1) picks.set(DEFAULT_LOCAL, path);
           declare(DEFAULT_LOCAL, decl);
           assign(decl, DEFAULT_LOCAL);
         }

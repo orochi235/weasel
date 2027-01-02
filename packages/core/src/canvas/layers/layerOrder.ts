@@ -1,9 +1,9 @@
 import { getOwn } from '@weasel-js/registry';
 import type { RenderLayer } from '../../core/layers/render';
-import { STANDARD_SLOTS, isCustomEntry, type CustomLayerEntry } from './layerSlots';
+import { STANDARD_SLOTS, isCustomEntry, validateFixedLayer, type CustomLayerEntry } from './layerSlots';
 import type { OverlayPosition } from '@weasel-js/routing';
 
-const STANDARD_SLOT_SET = new Set<string>(STANDARD_SLOTS);
+const STANDARD_SLOT_SET: ReadonlySet<string> = new Set(STANDARD_SLOTS);
 
 /**
  * Compose the final ordered layer list from a layersMap and the resolved
@@ -38,14 +38,20 @@ export function composeOrderedLayers(
   const allCustomKeys = new Set<string>();
 
   for (const [key, value] of Object.entries(layersMap)) {
-    if (STANDARD_SLOT_SET.has(key)) continue;
+    if (STANDARD_SLOT_SET.has(key)) {
+      if (key === 'scene' && value != null) throw new Error('layers: pass built scene layers in sceneLayers.');
+      validateFixedLayer(key as (typeof STANDARD_SLOTS)[number], value);
+      continue;
+    }
     if (value === null || value === undefined) continue;
+    if (key.startsWith('scene:')) throw new Error(`layers: "${key}" uses the reserved scene: prefix.`);
     if (!isCustomEntry(value)) {
       throw new Error(`layers: "${key}" is not a slot, and its value is not a custom layer entry ({ layer }). Check the key against the slot names, or pass { layer }.`);
     }
     // An empty anchor names nothing, here as in placement.
-    if (value.after && value.before) {
-      throw new Error(`layers: custom layer "${key}" sets both after ("${value.after}") and before ("${value.before}"). Anchor it to one.`);
+    const { after, before } = value;
+    if (after && before) {
+      throw new Error(`layers: custom layer "${key}" sets both after ("${after}") and before ("${before}"). Anchor it to one.`);
     }
     allCustomKeys.add(key);
     if (value.after) {
@@ -86,9 +92,9 @@ export function composeOrderedLayers(
     if (slot === 'scene' && sceneLayers) {
       emitBefore('scene');
       for (const sl of sceneLayers) {
-        emitBefore(sl.key);
+        if (sl.key !== slot) emitBefore(sl.key);
         out.push(sl.layer);
-        emitAfter(sl.key);
+        if (sl.key !== slot) emitAfter(sl.key);
       }
       emitAfter('scene');
       continue;

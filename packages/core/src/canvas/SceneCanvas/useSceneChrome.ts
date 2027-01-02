@@ -31,36 +31,43 @@ export function useSceneHover(args: {
   /** The surface's own camera, for a point no declared view claims. */
   viewRef: { readonly current: View };
   nodeAtPointRef: { readonly current: BestHitPicker | undefined };
+  picker?: BestHitPicker | undefined;
+  layerVisibility?: object | undefined;
+  layerOrder?: readonly string[] | undefined;
   onChange?: (id: NodeId | null) => void;
   /** The scene, whose changes can move a node under a still pointer. */
   scene: Pick<SceneChanges, 'subscribe'>;
   /** The surface camera's change notice, which moves the world under a still pointer. */
   subscribeView: (fn: () => void) => () => void;
 }): HoverTracking {
-  const { canvasApiRef, viewRef, nodeAtPointRef, onChange, scene, subscribeView } = args;
+  const { canvasApiRef, viewRef, nodeAtPointRef, onChange, scene, subscribeView, picker, layerVisibility, layerOrder } = args;
   const surfaceViewRegistry = useOptionalViewRegistry();
   const subscribeChanges = useCallback((changed: () => void) => {
     const offScene = scene.subscribe(changed);
     const offView = subscribeView(changed);
-    return () => { offScene(); offView(); };
-  }, [scene, subscribeView]);
+    const offViews = surfaceViewRegistry?.subscribe(changed);
+    return () => { offScene(); offView(); offViews?.(); };
+  }, [scene, subscribeView, surfaceViewRegistry]);
+  const nodeAtClientPoint = useCallback((clientX: number, clientY: number) => {
+    const api = canvasApiRef.current;
+    if (!api) return null;
+    const target = surfaceViewRegistry?.resolver.at(null, clientX, clientY);
+    const at = worldPointAt(api, target, clientX, clientY);
+    if (!at) return null;
+    // A view judges its own layers; the surface's gate is the picker's default.
+    const hit = nodeAtPointRef.current?.(
+      { x: at[0], y: at[1] },
+      target?.id != null
+        ? pickViewFor(surfaceViewRegistry ?? null, target.id, viewRef.current)
+        : target?.view ?? viewRef.current,
+    );
+    return hit ? { id: hit.id as NodeId } : null;
+    // Surface gates and the live picker can change without a scene or camera event.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canvasApiRef, nodeAtPointRef, surfaceViewRegistry, viewRef, picker, layerVisibility, layerOrder]);
   return useHoverTracking({
     subscribeChanges,
-    nodeAtClientPoint: (clientX, clientY) => {
-      const api = canvasApiRef.current;
-      if (!api) return null;
-      const target = surfaceViewRegistry?.resolver.at(null, clientX, clientY);
-      const at = worldPointAt(api, target, clientX, clientY);
-      if (!at) return null;
-      // A view judges its own layers; the surface's gate is the picker's default.
-      const hit = nodeAtPointRef.current?.(
-        { x: at[0], y: at[1] },
-        target?.id != null
-          ? pickViewFor(surfaceViewRegistry ?? null, target.id, viewRef.current)
-          : target?.view ?? viewRef.current,
-      );
-      return hit ? { id: hit.id as NodeId } : null;
-    },
+    nodeAtClientPoint,
     ...(onChange ? { onChange } : {}),
   });
 }
@@ -104,6 +111,7 @@ export function useSurfaceChromeCaps(args: {
   /** The selection as rendered. `SelectionApi.current` can be a live getter
    *  that runs ahead of the commit the painted chrome was built from. */
   selection: readonly NodeId[];
+  getMultiActive?: (() => boolean) | undefined;
   viewRef: { readonly current: View };
   dispatcher: Pick<Dispatcher, 'getActiveAction'>;
 }): {
@@ -111,14 +119,15 @@ export function useSurfaceChromeCaps(args: {
   getIsVisible: () => (id: string) => boolean;
   getRuleCtx: () => RuleCtx | undefined;
 } {
-  const { viewRef, dispatcher } = args;
+  const { viewRef, dispatcher, getMultiActive } = args;
   const chromeCaps = useChromeCaps(args.source);
   const committedSelectionRef = useLatest(args.selection);
   const currentRuleInputs = useCallback((): ViewRuleInputs => ({
     selection: committedSelectionRef.current,
+    multiActive: getMultiActive?.() ?? false,
     view: viewRef.current,
     action: dispatcher.getActiveAction(),
-  }), [dispatcher, committedSelectionRef, viewRef]);
+  }), [dispatcher, committedSelectionRef, viewRef, getMultiActive]);
   const getIsVisible = useCallback(
     (): ((id: string) => boolean) => chromeCaps.isVisible(currentRuleInputs()),
     [chromeCaps, currentRuleInputs],
@@ -139,6 +148,7 @@ export function useSceneCanvasChrome(args: {
   rules: Parameters<typeof useChromeRules>[0];
   hover: Omit<Parameters<typeof useSceneHover>[0], 'viewRef'>;
   selection: readonly NodeId[];
+  getMultiActive?: (() => boolean) | undefined;
   viewRef: { readonly current: View };
   dispatcher: Pick<Dispatcher, 'getActiveAction'>;
 }) {
@@ -149,6 +159,7 @@ export function useSceneCanvasChrome(args: {
   const caps = useSurfaceChromeCaps({
     source: { rules: chromeRules.rules, getHover, ...args.source },
     selection: args.selection,
+    getMultiActive: args.getMultiActive,
     viewRef,
     dispatcher: args.dispatcher,
   });

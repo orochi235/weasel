@@ -22,7 +22,8 @@ import type { Dispatcher, NodeId } from '@weasel-js/routing';
 import { copyLevels, type CopyLevel } from '../bounds/copiesAbove';
 import { previewSourcesFrom } from '../nodeDraw/drawEnvelope';
 import { ghostCommands, sceneGhostCtx, slotDrawnPoseOf, underCopiesAbove, type GhostNode } from '../previews/ghostTree';
-import { isCustomEntry, type LayersMap } from '../layers/layerSlots';
+import { isCustomEntry } from '../layers/layerSlots';
+import type { BuiltSceneSlot } from './useSceneSlotLayers';
 
 const GHOST_ALPHA = 0.85;
 const NONE: readonly never[] = [];
@@ -75,7 +76,7 @@ function batchesOf<TData, TLayer extends string, TPose>(
 /** The layer painting an ongoing action's preview ghosts, repainted on every dispatcher pump. */
 export function usePreviewGhostLayer<TData, TLayer extends string, TPose>(args: {
   scene: Scene<TData, TLayer, TPose>;
-  sceneSlot: LayersMap<Node<TData, TLayer, TPose>, TPose>['scene'];
+  sceneSlot: BuiltSceneSlot<TData, TLayer, TPose>;
   /**
    * The surface's dispatcher, subscribed to only so a pump repaints — preview
    * poses mutate silently inside handles otherwise. What gets *painted* is the
@@ -110,9 +111,13 @@ export function usePreviewGhostLayer<TData, TLayer extends string, TPose>(args: 
       // not to the surface that built the layer.
       const sources = previewSourcesFrom(data);
       const sc = sceneRef.current;
-      const roots = resolveShownPreviews(sources, sc);
+      const roots = resolveShownPreviews(sources, sc, slot.sourceToPose ?? slot.toPose);
       if (roots.length === 0) return [];
 
+      const poseOf = slotDrawnPoseOf(sc, slot);
+      const anySettled = roots.some((r) => r.opaque);
+      const ghostBatches = batchesOf(sc, anySettled ? roots.filter((r) => !r.opaque) : roots, poseOf);
+      const settledBatches = anySettled ? batchesOf(sc, roots.filter((r) => r.opaque), poseOf) : [];
       // A root's containers are read as previewed too, where one is.
       let previewed: Map<string, TData> | undefined;
       const ctx = sceneGhostCtx(sc, slot, { data, view, dpr: dims.dpr }, function* (root) {
@@ -120,18 +125,14 @@ export function usePreviewGhostLayer<TData, TLayer extends string, TPose>(args: 
         for (const n of sceneAncestors((id: never) => sc.get(id), root)) {
           yield previewed.has(n.id) ? { kind: n.kind, data: previewed.get(n.id) } : nodeAsShown(sc.overrides, n);
         }
-      });
-      // Opaque is honored at subtree-root granularity: a sibling reflowing into
-      // place brings its own contents with it.
-      const poseOf = slotDrawnPoseOf(sc, slot);
-      const draw = (of: typeof roots): DrawCommand[] => {
+      }, undefined, () => ghostBatches.concat(settledBatches).flatMap((batch) => batch.roots));
+      const draw = (batches: typeof ghostBatches): DrawCommand[] => {
         const out: DrawCommand[] = [];
-        for (const b of batchesOf(sc, of, poseOf)) out.push(...underCopiesAbove(ghostCommands(b.roots, slot, ctx), b.levels, ctx));
+        for (const b of batches) out.push(...underCopiesAbove(ghostCommands(b.roots, slot, ctx), b.levels, ctx));
         return out;
       };
-      const anySettled = roots.some((r) => r.opaque);
-      const ghosted = draw(anySettled ? roots.filter((r) => !r.opaque) : roots);
-      const settled = anySettled ? draw(roots.filter((r) => r.opaque)) : [];
+      const ghosted = draw(ghostBatches);
+      const settled = draw(settledBatches);
       if (ghosted.length === 0 && settled.length === 0) return [];
       // World-space commands; drawLayers wraps in viewToMat3 automatically.
       const out: DrawCommand[] = [];

@@ -54,7 +54,9 @@ export class WeaselRenderer {
   private readonly groupState = new GroupState();
   private widthCss: number;
   private heightCss: number;
-  private dpr: number;
+  /** The density asked for, which `density` is less than where the device cannot draw a canvas that large. */
+  private askedDpr: number;
+  private density: number;
   private canvas: HTMLCanvasElement | OffscreenCanvas | null = null;
   /** Null on WebGPU, whose device is asked instead. */
   private loss: ContextLossWatch | null = null;
@@ -113,14 +115,14 @@ export class WeaselRenderer {
 
       this.widthCss = opts.width;
       this.heightCss = opts.height;
-      this.dpr = opts.dpr;
+      this.askedDpr = this.density = opts.dpr;
       this.imageMinification = opts.imageMinification ?? 'auto';
       this.flattenTolerance = opts.flattenTolerance;
       this.bakeBudget = opts.bakeBudget ?? DEFAULT_BAKE_BUDGET;
       this.textOutlineMinScreenSize = opts.textOutlineMinScreenSize ?? OUTLINE_MIN_SCREEN_PX;
 
       this.canvas = opts.gpu?.canvas ?? opts.canvas ?? null;
-      if (this.canvas) sizeCanvas(this.canvas, this.gpu, opts.width, opts.height, opts.dpr);
+      this.fitCanvas();
       this.gpu.beginFrame();
 
       const res = new ContextResources(this.gpu, this.imageMinification);
@@ -186,8 +188,19 @@ export class WeaselRenderer {
     await Promise.all(keys.map((key) => this.programs.settled(key)));
   }
 
+  /** Size the canvas this renderer owns, and take the density it got. */
+  private fitCanvas(): void {
+    this.density = this.canvas
+      ? sizeCanvas(this.canvas, this.gpu, this.widthCss, this.heightCss, this.askedDpr) : this.askedDpr;
+  }
+
+  /** Device pixels to the CSS pixel, as this renderer draws: the `dpr` it was given, or less where its canvas would
+   *  pass the largest size the device can draw, so that the whole picture shows. Build what depends on the density,
+   *  such as a layer's `dims.dpr`, from this. */
+  get dpr(): number { return this.density; }
+
   private deviceRect(): Rect {
-    return deviceRectFor(this.target, this.widthCss, this.heightCss, this.dpr);
+    return deviceRectFor(this.target, this.widthCss, this.heightCss, this.density);
   }
 
   private canvasPass(): CanvasPass {
@@ -222,6 +235,8 @@ export class WeaselRenderer {
   }
 
   private onContextRestored(): void {
+    // A size set while the context was lost was fitted to no limit.
+    if (!this.disposed) this.fitCanvas();
     this.gpu.beginFrame();
     // Every target and texture the pool held died with the context. `releaseAll` deletes handles that are already gone, which is a
     // no-op, and drops the bookkeeping that would otherwise hand a dead FBO to
@@ -297,7 +312,7 @@ export class WeaselRenderer {
     const gpu = this.gpu;
     this.beginFrame();
     this.retained.beginFrame(retainStampFor([this.programs.epoch, this.tileTextures.released, ...toleranceStamp(this.flattenTolerance),
-      this.widthCss, this.heightCss, this.dpr, this.imageMinification]));
+      this.widthCss, this.heightCss, this.density, this.imageMinification]));
     // The effect buffer a frame that threw was drawing into, and whichever
     // offscreen buffer it had bound, are still out on loan.
     this.effectTargets.reclaim();
@@ -399,7 +414,7 @@ export class WeaselRenderer {
     res.idComposite ??= createIdComposite(gpu);
     const programs = opts.drawnPrograms === true ? this.programs.lastRendered() : this.programs.current();
     const spec = {
-      ...opts, drawnProgramSource: programs.drawnProgramSource, width: device.width, height: device.height, dpr: this.dpr,
+      ...opts, drawnProgramSource: programs.drawnProgramSource, width: device.width, height: device.height, dpr: this.density,
       scaleX: device.width / this.widthCss, scaleY: device.height / this.heightCss,
     };
     this.effectTargets.reclaim('id');
@@ -440,7 +455,7 @@ export class WeaselRenderer {
       clipDepth: 0,
       clipStack: [],
       flattenTolerance: inCssPixels(this.flattenTolerance,
-        finestScale(deviceScaleFor(device.width, device.height, this.widthCss, this.heightCss), this.dpr)),
+        finestScale(deviceScaleFor(device.width, device.height, this.widthCss, this.heightCss), this.density)),
       textOutlineMinScreenSize: this.textOutlineMinScreenSize,
       viewMatrix, screenMatrix,
       effectTargets: this.effectTargets,
@@ -497,8 +512,8 @@ export class WeaselRenderer {
     if (this.disposed) return;
     this.widthCss = dims.width;
     this.heightCss = dims.height;
-    this.dpr = dims.dpr;
-    if (this.canvas) sizeCanvas(this.canvas, this.gpu, dims.width, dims.height, dims.dpr);
+    this.askedDpr = dims.dpr;
+    this.fitCanvas();
   }
 
   /** @internal */ _gpu(): GpuDevice { return this.gpu; }
@@ -509,5 +524,5 @@ export class WeaselRenderer {
   /** @internal */ _patternFill(): ShaderProgram { return this.res.patternFill.get(); }
   /** @internal */ _widthCss(): number { return this.widthCss; }
   /** @internal */ _heightCss(): number { return this.heightCss; }
-  /** @internal */ _dpr(): number { return this.dpr; }
+  /** @internal */ _dpr(): number { return this.density; }
 }

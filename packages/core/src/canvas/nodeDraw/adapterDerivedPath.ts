@@ -7,6 +7,7 @@
  */
 import { createPart } from '@weasel-js/registry';
 import type { Path } from '@weasel-js/geom';
+import { derivesPath } from 'core/scene/derived/builtInOutlines';
 import { pathAsPainted } from 'core/scene/derived/depFrame';
 import { derivedFramePose } from './derivedPath';
 import { resolveDerivedPath, type PathDerivingNode } from 'core/scene/derived/derivedPath';
@@ -26,13 +27,13 @@ export interface DerivingAdapter<TPose> {
 const scopes = createPart((_adapter: object): NodeMemoScope => createNodeMemoScope());
 
 /**
- * The path the node `id` computes from its dependencies, or `null` when it
- * derives none. Memoized against `adapter`, so every reader of one adapter
+ * The path the node `id` computes, `null` for a derivation with no outline,
+ * or `undefined` for a node without a derivation. Memoized against `adapter`, so every reader of one adapter
  * shares a route.
  */
 export function adapterDerivedPathOf<TPose>(
   adapter: DerivingAdapter<TPose>,
-): (id: string) => Path | null {
+): (id: string) => Path | null | undefined {
   const slot = scopes(adapter);
   const poseOf = (id: string): TPose =>
     (typeof adapter.getWorldPose === 'function' ? adapter.getWorldPose(id) : adapter.getPose(id));
@@ -46,14 +47,14 @@ export function adapterDerivedPathOf<TPose>(
       pose: poseOf(id),
       get path(): Path | null {
         const path = pathOf(id);
-        return path && pathAsPainted(path, this.pose, derivedFramePose(this.pose, adapter.getPose(id)));
+        return path ? pathAsPainted(path, this.pose, derivedFramePose(this.pose, adapter.getPose(id))) : null;
       },
       get children(): readonly (DerivedDep<TPose> | undefined)[] { return childrenOf(id).map(depOf); },
     };
   };
-  const pathOf = (id: string): Path | null => {
+  const pathOf = (id: string): Path | null | undefined => {
     const node = adapter.getNode(id) as PathDerivingNode<TPose> | undefined | null;
-    if (!node || node.dependsOn === undefined || node.derivePath === undefined) return null;
+    if (!node || !derivesPath(node)) return undefined;
     return resolveDerivedPath(node, depOf, childrenOf, slot, adapter);
   };
   return pathOf;

@@ -1,7 +1,7 @@
 import { pathFromD, type View } from '@weasel-js/geom';
 import { describe, expect, it, vi } from 'vitest';
 import type { DrawCommand, TileTexture } from '@weasel-js/renderer';
-import { drawLayers, type RenderLayer } from './render';
+import { drawLayers, drawOneLayer, type RenderLayer } from './render';
 import { createTileHost, type TileBaker } from './tileHost';
 import { GUTTER } from './tileSplit';
 import type { LayerDims } from './dims';
@@ -539,4 +539,27 @@ it('refreshes warm tiles when the coordinate mode changes at the same view', () 
   expect(paint(DIMS)).toBe(0);
   paint({ ...DIMS, inPlane: true });
   expect(paint({ ...DIMS, inPlane: true })).toBeGreaterThan(0);
+});
+
+it.each([false, true])('draws a tiled mask live until its coverage settles (nested: %s)', (nested) => {
+  let now = 0;
+  const host = createTileHost(fakeBaker(), { ms: 0 }, () => now);
+  const draws: string[] = [];
+  const tiled = tiledLayer({ tilePx: 64, fadeMs: 100 }, draws);
+  const layer: RenderLayer<null> = nested ? {
+    id: 'container', label: 'Container', tilesWithin: true,
+    draw: (data, view, dims) => drawOneLayer(tiled, data, view, dims, undefined, undefined, dims.tiles),
+  } : tiled;
+  const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+  const paint = () => drawLayers([layer], null, {}, undefined, view, DIMS, undefined, undefined, [
+    { id: 'mask', layers: [layer.id], composite: 'destination-in' },
+  ], undefined, false, host);
+  expect(JSON.stringify(paint())).toContain('"kind":"path"');
+  host.setBudget({ ms: Infinity, tiles: 100 });
+  expect(JSON.stringify(paint())).toContain('"kind":"path"');
+  now = 50;
+  expect(JSON.stringify(paint())).toContain('"kind":"path"');
+  now = 150;
+  expect(JSON.stringify(paint())).toContain('"kind":"tile"');
+  host.dispose();
 });

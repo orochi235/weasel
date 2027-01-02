@@ -4,10 +4,11 @@ import type { Grade } from '@weasel-js/registry';
 import { useLatest, useStableByContent } from '@weasel-js/react';
 import { deepEqual, getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
 import type { ActionForm, ActionUnavailable } from './action';
+import type { ImmediateInvoker } from './invoker';
 import type { ActionSettingsState } from './actionSettings';
 import type { BoundGesture } from './binding';
-import type { ActionParamsOf } from './actionIds';
-import { defineAction, type ActionMembersOf, type ActionOf, type ActionSettingsOf, type ActionVariantOf, type PreviewParamsOf } from './defineAction';
+import type { ActionParamsOf, DescriptorParams, DescriptorSettingsParams } from './actionIds';
+import { defineAction, type ActionMembersOf, type ActionOf, type ActionSettingsOf, type ActionVariantOf, type PreviewParamsOf, type SettingsPatch } from './defineAction';
 import { useAction } from './ActionsProvider';
 
 /** What a command offers besides its id, label and callback, its params typed `P`: its id's `ActionParamSchema`
@@ -15,18 +16,29 @@ import { useAction } from './ActionsProvider';
  *  `settings`, a form of the settings it changes, not both. A form's `read` gives the values now, and each change runs
  *  the command with the params the change makes; `read` and `params` are read each time they are asked. */
 export type CommandOptions<P = Record<string, unknown>> =
-  CommandBaseOptions<P> & ActionForm<ActionVariantOf<P>, CommandSettings<P>>;
+  | VariantCommandOptions<P>
+  | SettingsCommandOptions<P>;
+
+/** {@link CommandOptions} offering `variants`, or neither form. `P` is what its callbacks read, `Write` what its
+ *  variants and keys supply. */
+export type VariantCommandOptions<P, Write = P> = CommandBaseOptions<Write, P> & Extract<ActionForm<ActionVariantOf<Write>>, { settings?: undefined }>;
+/** {@link CommandOptions} offering a `settings` form, whose callbacks read a patch of `P`. `Write` is what its keys
+ *  supply, and `Patch` what the form does. */
+export type SettingsCommandOptions<P, Write = P, Patch = Write> = CommandBaseOptions<Write, SettingsPatch<P>> & {
+  variants?: undefined;
+  settings: CommandSettings<Patch>;
+};
 
 /** The {@link CommandOptions} but `variants` or `settings`. */
-export interface CommandBaseOptions<P = Record<string, unknown>> {
+export interface CommandBaseOptions<P = Record<string, unknown>, Read = P> {
   /** True when the command can run, else why not: an `ActionDisabledReason`, or a sentence shown as it is.
    *  Read each time it is asked, with the params the run would get: a variant's, for one variant. */
-  enabled?: (params?: Readonly<Partial<P>>) => true | ActionUnavailable;
+  enabled?: (params?: Readonly<Partial<Read>>) => true | ActionUnavailable;
   /** Whether it reads as held down, for the variant `params` names. Read each time it is asked. */
-  active?: (params?: Readonly<Partial<P>>) => boolean;
+  active?: (params?: Readonly<Partial<Read>>) => boolean;
   /** Show what running it with `params` would do, and change nothing; returns what takes that down. Read each
    *  time it is asked. See `Action.preview`. */
-  preview?: (params?: Readonly<Partial<PreviewParamsOf<P>>>) => (() => void) | void;
+  preview?: (params?: Readonly<Partial<PreviewParamsOf<Read>>>) => (() => void) | void;
   /** Display text for its shortcut, in place of the one written out from `keys`. */
   shortcut?: string;
   /** What it does, in a sentence: a tooltip or a hint. */
@@ -62,7 +74,28 @@ export function useCommand<const Id extends string>(
   id: Id,
   label: string,
   run: (params?: Readonly<Partial<ActionParamsOf<Id>>>) => void,
-  options?: CommandOptions<ActionParamsOf<Id>>,
+  options?: VariantCommandOptions<ActionParamsOf<Id>, DescriptorParams<Id>>,
+): void;
+export function useCommand<const Id extends string>(
+  id: Id,
+  label: string,
+  run: (params?: Readonly<SettingsPatch<ActionParamsOf<Id>>>) => void,
+  options: SettingsCommandOptions<ActionParamsOf<Id>, DescriptorParams<Id>, DescriptorSettingsParams<Id>>,
+): void;
+export function useCommand<const Id extends string>(
+  id: Id,
+  label: string,
+  run: (params?: Readonly<Partial<ActionParamsOf<Id>> | SettingsPatch<ActionParamsOf<Id>>>) => void,
+  options?: VariantCommandOptions<ActionParamsOf<Id>, DescriptorParams<Id>>
+    | SettingsCommandOptions<ActionParamsOf<Id>, DescriptorParams<Id>, DescriptorSettingsParams<Id>>,
+): void;
+export function useCommand<const Id extends string>(
+  id: Id,
+  label: string,
+  run: ((params?: Readonly<Partial<ActionParamsOf<Id>>>) => void)
+    | ((params?: Readonly<SettingsPatch<ActionParamsOf<Id>>>) => void),
+  options?: VariantCommandOptions<ActionParamsOf<Id>, DescriptorParams<Id>>
+    | SettingsCommandOptions<ActionParamsOf<Id>, DescriptorParams<Id>, DescriptorSettingsParams<Id>>,
 ): void {
   const latest = useLatest({ run, options });
   const keys = useStableByContent(options?.keys, sameKeys);
@@ -77,23 +110,26 @@ export function useCommand<const Id extends string>(
   const { group, shortcut, description, grade } = options ?? {};
   const action = useMemo(() => {
     const read = () => latest.current.options;
-    const a: ActionMembersOf<Id> = {
+    // The overloads tie the settings form to the callbacks that accept its patches.
+    type Params = ActionParamsOf<Id>;
+    type Read = Params | SettingsPatch<Params>;
+    const a: Omit<ActionMembersOf<Id, Params, Read>, 'invoker'> & { invoker: ImmediateInvoker<Read> } = {
       id,
       label,
-      invoker: { timing: 'immediate', run: (_deps, params) => latest.current.run(params) },
+      invoker: { timing: 'immediate', run: (_deps, params) => latest.current.run(params as never) },
     };
     if (keys !== undefined) a.defaultBinding = bindingOf(live(keys, () => read()?.keys));
     if (tags !== undefined) a.tags = tags;
-    if (hasEnabled) a.enabled = (_deps, _at, _carried, params) => read()?.enabled?.(params) ?? true;
-    if (hasActive) a.active = (_deps, params) => read()?.active?.(params) ?? false;
-    if (hasPreview) a.preview = (_deps, params) => read()?.preview?.(params);
+    if (hasEnabled) a.enabled = (_deps, _at, _carried, params) => read()?.enabled?.(params as never) ?? true;
+    if (hasActive) a.active = (_deps, params) => read()?.active?.(params as never) ?? false;
+    if (hasPreview) a.preview = (_deps, params) => read()?.preview?.(params as never);
     if (icon !== undefined) a.icon = icon;
     if (group !== undefined) a.group = group;
     if (shortcut !== undefined) a.shortcut = shortcut;
     if (description !== undefined) a.description = description;
     if (grade !== undefined) a.grade = grade;
     if (schema === undefined) return defineAction<Id>({ ...a, ...(variants !== undefined ? { variants } : {}) });
-    const settings: ActionSettingsOf<ActionParamsOf<Id>> = { schema, read: () => read()?.settings?.read() ?? { values: {} } };
+    const settings: ActionSettingsOf<DescriptorSettingsParams<Id>> = { schema, read: () => read()?.settings?.read() ?? { values: {} } };
     if (hasSettingsParams) settings.params = (path, value) => read()?.settings?.params?.(path, value) ?? null;
     return defineAction<Id>({ ...a, settings });
   }, [id, label, icon, group, shortcut, description, grade, keys, tags, variants, schema,
@@ -114,21 +150,25 @@ type Fn = (...args: unknown[]) => unknown;
 /** `keys` equal by value, any two functions in the same place counting as equal when their own fields are: thunked
  *  params and target predicates are new on every render, and the registered binding calls the latest through
  *  {@link live}. */
-function sameKeys(a: unknown, b: unknown, comparing = new Map<object, Set<unknown>>()): boolean {
-  if (typeof a === 'function' && typeof b === 'function') return sameKeys({ ...a }, { ...b }, comparing);
+function sameKeys(a: unknown, b: unknown, comparing = new Map<object, object>(), reverse = new Map<object, object>()): boolean {
+  if (typeof a === 'function' && typeof b === 'function') return sameKeys({ ...a }, { ...b }, comparing, reverse);
   if (a === null || b === null || typeof a !== 'object' || typeof b !== 'object') return Object.is(a, b);
-  // A pair already being compared further up a cyclic value counts as equal here; the outer comparison decides.
-  const against = comparing.get(a) ?? new Set<unknown>();
-  if (against.has(b)) return true;
-  against.add(b);
-  comparing.set(a, against);
-  if (Array.isArray(a) || Array.isArray(b)) {
-    return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((v, i) => sameKeys(v, b[i], comparing));
+  if (comparing.has(a)) return comparing.get(a) === b;
+  if (reverse.has(b)) return false;
+  comparing.set(a, b);
+  reverse.set(b, a);
+  try {
+    if (Array.isArray(a) || Array.isArray(b)) {
+      return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((v, i) => sameKeys(v, b[i], comparing, reverse));
+    }
+    if (!isPlainObject(a) || !isPlainObject(b)) return Object.is(a, b);
+    const names = Object.keys(a);
+    return names.length === Object.keys(b).length
+      && names.every((k) => Object.hasOwn(b, k) && sameKeys(getOwn(a, k), getOwn(b, k), comparing, reverse));
+  } finally {
+    comparing.delete(a);
+    reverse.delete(b);
   }
-  if (!isPlainObject(a) || !isPlainObject(b)) return Object.is(a, b);
-  const names = Object.keys(a);
-  return names.length === Object.keys(b).length
-    && names.every((k) => Object.hasOwn(b, k) && sameKeys(getOwn(a, k), getOwn(b, k), comparing));
 }
 
 /** `value` with each function in it replaced by one calling the function at the same place in `at()`, its own

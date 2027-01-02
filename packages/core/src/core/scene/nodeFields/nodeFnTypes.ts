@@ -23,10 +23,14 @@ export interface DerivedDep<TPose, TData = unknown, TLayer extends string = stri
   /** Maps world points into the same frame as `pose` and `path` when read by a derivation.
    *  Omitted or `null` when the lookup supplies no map. */
   readonly worldToFrame?: Affine | null;
+  /** The complete painted pose in world coordinates, when the lookup supplies one. */
+  readonly worldPose?: TPose | undefined;
   /** What its `'inherit'` fill and stroke take from its containers, or
    *  `undefined` when it inherits nothing. A dependency built by hand rather
    *  than by the scene may leave it out, and then inherits nothing. */
   readonly inherited?: InheritedPaint;
+  /** Whether the dependency’s own scene layer is visible. Hand-built dependencies default to visible. */
+  readonly layerVisible?: boolean | undefined;
   /** Its children, as dependencies in the frame its own pose is in: what a
    *  derivation reading through a group to its contents walks. Resolved on
    *  each read; absent where the lookup cannot list them. */

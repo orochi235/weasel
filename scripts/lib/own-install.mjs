@@ -42,6 +42,13 @@ export function exitUnlessOwnInstall(root) {
   process.exit(1);
 }
 
+/** The checkout `packageDir` is in: the nearest directory above it with a manifest, as neither `packages/` nor a family has one. */
+const checkoutOf = (packageDir) => {
+  let dir = dirname(packageDir);
+  while (!existsSync(join(dir, 'package.json')) && dir !== dirname(dir)) dir = dirname(dir);
+  return dir;
+};
+
 /**
  * For a package's own build config: refuses a checkout with no install, and a vitest run, which
  * would otherwise read the build config as its test config from inside the package and run the
@@ -49,7 +56,7 @@ export function exitUnlessOwnInstall(root) {
  * @param {string} packageDir
  */
 export function assertPackageBuild(packageDir) {
-  assertOwnInstall(join(packageDir, '..', '..'));
+  assertOwnInstall(checkoutOf(packageDir));
   if (!process.env.VITEST) return;
   throw new Error(
     `${packageDir}/vite.config.ts builds the package and is no test config. ` +

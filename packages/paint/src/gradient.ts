@@ -34,7 +34,8 @@ export function lerpPremultiplied(
  * Retarget a gradient to a different kind, preserving stops, `units`,
  * `interpolate`, `hue`, and `opacity`. Linear carries a segment; radial and conic carry a center.
  * Converting between them keeps the center fixed and reads the radius /
- * angle off the segment.
+ * angle off the segment. Radial and conic keep each other's `transform`; a linear
+ * gradient takes it into its segment.
  *
  * Lossy in both directions: a radial gradient stores no angle, so a round
  * trip through one leaves the segment horizontal; a conic stores no radius,
@@ -49,10 +50,14 @@ export function withGradientKind(paint: GradientPaint, kind: GradientKind): Grad
     interpolate: paint.interpolate, hue: paint.hue, opacity: paint.opacity,
   };
   const { center, radius, angle } = gradientGeometry(paint);
+  const transform = paint.kind === 'linear-gradient' ? undefined : paint.transform;
 
   if (kind === 'linear-gradient') {
-    const dx = Math.cos(angle) * radius;
-    const dy = Math.sin(angle) * radius;
+    const [a, b, c, d] = transform ?? [1, 0, 0, 1];
+    const x = Math.cos(angle) * radius;
+    const y = Math.sin(angle) * radius;
+    const dx = a * x + c * y;
+    const dy = b * x + d * y;
     return {
       kind: 'linear-gradient',
       from: { x: center.x - dx, y: center.y - dy },
@@ -60,16 +65,18 @@ export function withGradientKind(paint: GradientPaint, kind: GradientKind): Grad
       ...common,
     };
   }
+  const shape = transform === undefined ? common : { ...common, transform };
   if (kind === 'radial-gradient') {
-    return { kind: 'radial-gradient', center, radius, ...common };
+    return { kind: 'radial-gradient', center, radius, ...shape };
   }
-  return { kind: 'conic-gradient', center, angle, ...common };
+  return { kind: 'conic-gradient', center, angle, ...shape };
 }
 
 /**
  * Center / radius / angle for any gradient kind. For a linear gradient the
  * center is the segment midpoint, the radius is half its length, and the
- * angle is its direction.
+ * angle is its direction. A radial or conic gradient's are those its
+ * `transform` is applied to.
  */
 export function gradientGeometry(paint: GradientPaint): {
   center: { x: number; y: number };

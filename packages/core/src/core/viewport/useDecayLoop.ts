@@ -26,8 +26,9 @@ export interface InertiaOptions {
 }
 
 /** How a decay should run: its starting velocity, how fast it slows, and what
- *  happens if it reaches the pan limits. */
-export interface DecayLoopOptions {
+ *  happens if it reaches the pan limits. A coast with both a boundary policy and
+ *  view bounds needs a position to start from. */
+export type DecayLoopOptions = {
   velocity: { vx: number; vy: number };
   friction?: number;
   minSpeed?: number;
@@ -58,7 +59,12 @@ export interface DecayLoopOptions {
    *  own coast is running, so a coast started from here replaces that one: two that each start
    *  another on `'cancel'` would replace each other without end. */
   onEnd?: (reason: 'end' | 'cancel') => void;
-}
+} & (
+  | { position: () => { x: number; y: number } }
+  | { initialPosition: { x: number; y: number } }
+  | { boundary?: undefined }
+  | { viewBounds?: undefined }
+);
 
 /** What each `boundary` is as a blits glide edge: `'spring'` keeps half the speed per bounce. */
 const EDGES: Record<NonNullable<DecayLoopOptions['boundary']>, GlideEdge> = {
@@ -85,12 +91,20 @@ interface Coast {
   k: { x: number; y: number };
   /** Whether the glide is cued yet: that happens on the first frame, at its time. */
   cued: boolean;
+  lastFrame: number | null;
   /** What a glide re-cued from a live position is built from. */
   config: DecayLoopOptions;
   friction: number;
   position?: () => { x: number; y: number };
   onTick: (dx: number, dy: number) => void;
   onEnd?: (reason: 'end' | 'cancel') => void;
+}
+
+function outsideBounds(at: { x: number; y: number }, config: DecayLoopOptions): boolean {
+  const { viewBounds: b, boundary } = config;
+  return b !== undefined && boundary !== undefined
+    && (at.x < (b.minX ?? -Infinity) || at.x > (b.maxX ?? Infinity)
+      || at.y < (b.minY ?? -Infinity) || at.y > (b.maxY ?? Infinity));
 }
 
 /** A blits glide for `config` from `from`: per-axis bounds only where `boundary` and `viewBounds` are both set. */
@@ -145,8 +159,9 @@ export function useDecayLoop() {
   const tick = useCallback((now: number, frameLoop: VisibleRaf) => {
     const c = coastRef.current;
     if (!c) return;
-    c.mix.sync(now);
     if (!c.cued) {
+      c.mix.sync(now);
+      c.lastFrame = now;
       // Cued at the first frame's time, so the coast starts at the frame that first shows it.
       c.mix.cue({ patch: c.glide });
       c.cued = true;
@@ -154,7 +169,9 @@ export function useDecayLoop() {
       return;
     }
     const live = c.position?.();
-    if (live && (live.x !== c.at[0] || live.y !== c.at[1])) recue(c, live, now);
+    if (live && (live.x !== c.at[0] || live.y !== c.at[1])) recue(c, live, c.lastFrame ?? now);
+    c.mix.sync(now);
+    c.lastFrame = now;
     const p = c.mix.probe(VIEW).p;
     const [x, y] = [p[0] as number, p[1] as number];
     const dx = x - (c.at[0] as number);
@@ -178,7 +195,13 @@ export function useDecayLoop() {
       phase: 'update',
       // Coasting does not continue while suspended: the resuming frame picks
       // up where the coast was rather than an hour further on.
-      onResume: useCallback(() => { coastRef.current?.mix.rebase(); }, []),
+      onResume: useCallback(() => {
+        const coast = coastRef.current;
+        if (coast) {
+          coast.mix.rebase();
+          coast.lastFrame = null;
+        }
+      }, []),
     },
   );
 
@@ -194,13 +217,14 @@ export function useDecayLoop() {
     const { velocity, friction = 0.92, minSpeed = 0.01, position, initialPosition, onTick, onEnd } = config;
     const k = { x: Math.abs(config.speedScale?.x ?? 1), y: Math.abs(config.speedScale?.y ?? 1) };
     const speed = Math.hypot(velocity.vx * k.x, velocity.vy * k.y);
-    // A non-finite velocity is a bad measurement, not a fling: friction never brings it down.
-    if (!Number.isFinite(speed) || speed < minSpeed) {
+    const at = Number.isFinite(speed) && (speed >= minSpeed || (config.boundary && config.viewBounds))
+      ? position?.() ?? initialPosition ?? { x: 0, y: 0 }
+      : null;
+    if (at === null || (speed < minSpeed && !outsideBounds(at, config))) {
       end(frameLoop)?.onEnd?.('cancel');
       onEnd?.('end');
       return;
     }
-    const at = position?.() ?? initialPosition ?? { x: 0, y: 0 };
     const from = [at.x, at.y];
     const coast: Coast = {
       mix: mix<object, Pan>(PAN, PAN_MIX),
@@ -209,6 +233,7 @@ export function useDecayLoop() {
       minSpeed,
       k,
       cued: false,
+      lastFrame: null,
       config,
       friction,
       position,

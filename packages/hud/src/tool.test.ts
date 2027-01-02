@@ -157,6 +157,17 @@ describe('the non-pointer gestures', () => {
     ]);
   });
 
+  it('hud.wheel uses the mapped world point when the canvas overrides client mapping', () => {
+    const seen: HudPointerEvent[] = [];
+    const widget = stubWidget(seen);
+    runImmediate('hud.wheel', {
+      world: { x: 0, y: 0 }, clientX: 12, clientY: 34, deltaY: 10, affordance: affordanceFor({ ...widget, claims: ['wheel'] }),
+    });
+    expect(seen).toEqual([
+      { type: 'wheel', ...SCREEN_OF_ORIGIN, deltaX: 0, deltaY: 10, native: null },
+    ]);
+  });
+
   it('every action ignores an affordance carrying no widget', () => {
     for (const id of ['hud.doubleClick', 'hud.contextMenu', 'hud.longPress', 'hud.wheel']) {
       expect(() => runImmediate(id, { world: { x: 0, y: 0 }, clientX: 0, clientY: 0 })).not.toThrow();

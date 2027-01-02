@@ -8,6 +8,7 @@ import { readMarker } from './entry-marker.ts';
 import { isChangesetFile } from './bumps.mjs';
 import { type FixNote, readPendingFixes, readReleasedFixes } from './fixes.ts';
 import { splitSummary } from './summary.ts';
+import { packageDir, packageDirs } from '../lib/package-dirs.mjs';
 
 /** One package's changelog, as the pure parser wants it. */
 export interface ChangelogSource {
@@ -23,14 +24,10 @@ export const HISTORY_META = 'scripts/release/history-meta.json';
 
 /** Every release, newest first, with pending changesets leading as Unreleased. */
 export function readReleases(root: string): Release[] {
-  const packagesDir = resolve(root, 'packages');
   const sources: ChangelogSource[] = [];
-  if (existsSync(packagesDir)) {
-    for (const dir of readdirSync(packagesDir, { withFileTypes: true })) {
-      if (!dir.isDirectory()) continue;
-      const file = resolve(packagesDir, dir.name, 'CHANGELOG.md');
-      if (existsSync(file)) sources.push({ pkg: dir.name, text: readFileSync(file, 'utf8') });
-    }
+  for (const { name, dir } of packageDirs(root)) {
+    const file = resolve(dir, 'CHANGELOG.md');
+    if (existsSync(file)) sources.push({ pkg: name, text: readFileSync(file, 'utf8') });
   }
 
   const historyFile = resolve(root, HISTORY_META);
@@ -264,7 +261,9 @@ function renderBlock(markdown: string): string {
  */
 function changelogLog(pkg: string, cwd: string): string {
   try {
-    return execSync(`git log --reverse --format=%x00%aI -p --unified=0 -- "packages/${pkg}/CHANGELOG.md"`, {
+    // Both paths of a package that moved into a family, so git reads the move as a rename and not as every line added.
+    const paths = [...new Set([`packages/${pkg}`, relative(cwd, packageDir(pkg, cwd))])].map((dir) => `"${dir}/CHANGELOG.md"`);
+    return execSync(`git log --reverse --format=%x00%aI -M -p --unified=0 -- ${paths.join(' ')}`, {
       cwd,
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'ignore'],

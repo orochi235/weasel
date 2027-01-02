@@ -1,50 +1,46 @@
 import { useEffect, useRef } from 'react';
 import type { LoupeLens } from './types';
 
-/** The callback that holds the shown lens, and the lens it was last told, as a key, and as the object it was told. */
-interface Told {
-  to: ((lens: LoupeLens | null) => void) | undefined;
-  key: string;
-  lens: LoupeLens | null;
+function sameLens(a: LoupeLens | null, b: LoupeLens | null): boolean {
+  return (
+    a === b ||
+    (a !== null &&
+      b !== null &&
+      a.center.x === b.center.x &&
+      a.center.y === b.center.y &&
+      a.shows.x === b.shows.x &&
+      a.shows.y === b.shows.y &&
+      a.width === b.width &&
+      a.height === b.height &&
+      a.factor === b.factor &&
+      a.shape === b.shape)
+  );
 }
 
-const NONE = JSON.stringify(null);
-
-/** Tell `onLens` the lens that shows, or null, on a change in value rather than on every render: a host drawing
- *  into this box would otherwise redraw for each one. A new `onLens` is told the lens that shows, and the one it
- *  replaced is told null, so the drawing moves to its new owner. Unmounting reports null. */
+/** Reports a lens only when it changes, and clears the previous callback when ownership changes. */
 export function useLensReport(
   onLens: ((lens: LoupeLens | null) => void) | undefined,
   shownLens: LoupeLens | null,
 ): void {
-  const told = useRef<Told>({ to: onLens, key: NONE, lens: null });
-  const shownKey = JSON.stringify(shownLens);
+  const told = useRef({ to: onLens, lens: null as LoupeLens | null });
   useEffect(() => {
     const t = told.current;
-    if (t.to !== onLens) {
-      const was = t.to;
-      t.to = onLens;
-      if (t.key !== NONE) {
-        was?.(null);
-        // The same object again, so a host keeping it in state sees no change.
-        if (shownKey === t.key) {
-          onLens?.(t.lens);
-          return;
-        }
-        t.key = NONE;
-        t.lens = null;
-      }
-    }
-    if (shownKey === t.key) return;
-    t.key = shownKey;
-    t.lens = JSON.parse(shownKey) as LoupeLens | null;
-    onLens?.(t.lens);
-  }, [shownKey, onLens]);
+    const changed = !sameLens(t.lens, shownLens);
+    const replaced = t.to !== onLens;
+    if (replaced && t.lens) t.to?.(null);
+    t.to = onLens;
+    if (changed)
+      t.lens = shownLens && {
+        ...shownLens,
+        center: { ...shownLens.center },
+        shows: { ...shownLens.shows },
+      };
+    if (changed || (replaced && t.lens)) onLens?.(t.lens);
+  }, [shownLens, onLens]);
   useEffect(
     () => () => {
       const t = told.current;
-      if (t.key === NONE) return;
-      t.key = NONE;
+      if (!t.lens) return;
       t.lens = null;
       t.to?.(null);
     },

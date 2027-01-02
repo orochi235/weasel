@@ -2,17 +2,21 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { heldPointers } from '@weasel-js/gestures';
 import { useKitSetting, useLatest } from '@weasel-js/react';
 import { after } from '@weasel-js/registry';
+import { isTabbable, TABBABLE } from '../../../createDomFocusScope';
+import { isHtmlElement } from '../../../isHtmlElement';
 import type {} from '../../../kitSettings';
 
-const CONTROLS = 'input, select, textarea, button, [tabindex]:not([tabindex="-1"])';
+const CONTROLS = `${TABBABLE}, output[data-readout]`;
+export function findRowControl(row: Element, serves: (node: HTMLElement) => boolean): HTMLElement | undefined {
+  const controls = [...row.querySelectorAll(CONTROLS)].filter(isHtmlElement).filter(serves);
+  const readout = controls.find((el) => el.matches('output[data-readout]'));
+  const fields = controls.filter((el) => !el.matches('output[data-readout]')
+    && !el.closest('[hidden], [inert]') && !el.matches('input[type="hidden"]'));
+  return fields.find(isTabbable) ?? fields[0] ?? readout;
+}
+
 /** On a part beside the label that is the row's control, not the row's own: a slider's editable readout. */
 export const ROW_READOUT_ATTR = 'data-row-readout';
-
-/**
- * Whether Tab can reach `el`. An `aria-disabled` control stays one, since the kit keeps those focusable; a
- * `:disabled` one, by its own attribute or a disabled fieldset's, does not, whatever its `tabIndex` reads.
- */
-const isTabStop = (el: Element): boolean => (el as HTMLElement).tabIndex >= 0 && !el.matches(':disabled');
 
 /** How long keyboard focus rests on a row's control before its help opens. */
 export const FOCUS_DELAY = 600;
@@ -52,6 +56,7 @@ export function useRowHelp(cue: RefObject<HTMLElement | null>, within: string | 
     if (!row) return;
     const ids = (el: Element): string[] =>
       (el.getAttribute('aria-describedby') ?? '').split(/\s+/).filter((x) => x !== '' && x !== id);
+    let focused: Node | null = null;
     let described: Element | undefined;
     // Whether the id on `described` is this hook's: a control told the row's reason may name the help itself.
     let added = false;
@@ -75,9 +80,7 @@ export function useRowHelp(cue: RefObject<HTMLElement | null>, within: string | 
     // One of this row's controls: what the help describes, what focus opens it on, and what keeps it open.
     const serves = (node: Node): boolean => !own(node) && inRow(node);
     const describe = (): void => {
-      const controls = [...row.querySelectorAll(CONTROLS)].filter(serves);
-      // The tab stop, where the first control is not one: an inline slider's track gives its readout the stop.
-      const first = controls.find(isTabStop) ?? controls[0];
+      const first = findRowControl(row, serves);
       if (first !== described) release();
       described = first;
       if (first && !first.getAttribute('aria-describedby')?.split(/\s+/).includes(id)) {
@@ -93,14 +96,21 @@ export function useRowHelp(cue: RefObject<HTMLElement | null>, within: string | 
     const watch = new MutationObserver((records) => {
       heard(records);
       describe();
+      if (focused && !row.contains(focused)) {
+        focused = null;
+        setOpen(false);
+      }
     });
-    watch.observe(row, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-describedby', 'tabindex', 'disabled'] });
+    watch.observe(row, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-describedby', 'tabindex', 'disabled', 'hidden', 'inert', 'href', 'style', 'class', 'type', 'open', 'controls', 'contenteditable'] });
     describe();
     // A press in the row is what brought the focus that follows it. `:focus-visible` cannot say so: a text field
     // matches it however it was focused.
     const pressed = heldPointers(row);
     const onFocus = (e: Event): void => {
-      if (pressed.count() > 0 || !serves(e.target as Node)) return;
+      if (!serves(e.target as Node)) return;
+      describe();
+      if (focused || pressed.count() === 0) focused = e.target as Node;
+      if (pressed.count() > 0) return;
       pending.current();
       pending.current = after(delay.current, () => setShown(true));
     };
@@ -108,6 +118,7 @@ export function useRowHelp(cue: RefObject<HTMLElement | null>, within: string | 
       const next = (e as FocusEvent).relatedTarget as Node | null;
       // Focus moving to the row's own reset or toggle, or a nested row's field, leaves this help behind.
       if (next && row.contains(next) && serves(next)) return;
+      focused = null;
       setOpen(false);
     };
     row.addEventListener('focusin', onFocus);

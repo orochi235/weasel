@@ -50,6 +50,8 @@ export type PathDrawCommand = {
 export interface GroupDrawCommand {
   kind: 'group';
   transform?: GlMat3;
+  /** Place the geometry while keeping local paints in the enclosing paint frame. Defaults to false. */
+  keepPaintFrame?: boolean;
   alpha?: number;
   /**
    * Optional 4×5 color matrix (row-major, 20 numbers) — `out = M₄ₓ₄ * in + bias`.
@@ -331,7 +333,7 @@ export interface SpritesDrawCommand {
  * The kit sets `u_bounds`, `u_view`, `u_proj`, `u_screenToLocal`,
  * `u_worldOrigin`, `u_worldPhase`, `u_fragOrigin` and `u_fragOriginTop` (WGSL's
  * `kit.fragOrigin`), and on WGSL also `u_weaselId`, `u_weaselIdMap`,
- * `weasel_fade`, `weasel_colorDelta` and `weasel_colorBias`; `registerProgram`
+ * `weasel_colorAlpha`, `weasel_colorMatrix` and `weasel_colorBias`; `registerProgram`
  * says what each means. `uniforms` is written after them, so a key naming one
  * of them replaces the kit's value, except that in an id frame the kit writes
  * `u_weaselId` and `u_weaselIdMap` last, from the group's `pickId`. Leave all

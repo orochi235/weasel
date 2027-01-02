@@ -10,7 +10,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { mat3, pathFromD } from '@weasel-js/geom';
 import { composePatternTransform } from '@weasel-js/paint';
 import { registerFont } from '@weasel-js/font';
-import { registerTexture, unregisterTexture, type TextureHandle } from '@weasel-js/renderer';
+import { registerProgram, registerTexture, unregisterTexture, type TextureHandle } from '@weasel-js/renderer';
 import type { DrawCommand } from '../../DrawCommand';
 import type { ImageMinification } from '../../cache/GLImageCache';
 import {
@@ -184,6 +184,32 @@ describe('WebGL and WebGPU sample and read back the same', () => {
     const line = report('readPixels sub-rect', d);
     expect(Array.from(gl.subarray(0, 4)), line).toEqual([128, 0, 0, 128]);
     expect(d.over, line).toBe(0);
+  });
+
+  it('claims custom shader pixels at the exact alpha threshold on both backends', async () => {
+    const b = await openBackends({ width: W, height: H, dpr: 1 });
+    const program = registerProgram('parity-alpha-threshold', {
+      glsl: { frag: '#version 300 es\nprecision highp float;\nout vec4 c;\nvoid main() { c = vec4(1.0); }' },
+      wgsl: { frag: 'fn fragment(in: Varyings) -> vec4f { return vec4f(1.0); }' },
+    });
+    const child: DrawCommand = {
+      kind: 'group', pickId: 17, children: [
+        { kind: 'shader', program, uniforms: {}, bounds: { x: 0, y: 0, width: W, height: H } },
+      ],
+    };
+    for (const r of [b.gl, b.gpu]) {
+      await r.registerProgramAsync(program);
+      for (const coefficient of [0.1, 0.2, 0.3, 0.7]) {
+        const matrix = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, coefficient, 0];
+        for (const isolate of [false, true]) {
+          for (const mapping of [{ alpha: coefficient }, { colorMatrix: matrix }]) {
+            const commands: DrawCommand[] = [{ kind: 'group', isolate, ...mapping, children: [child] }];
+            const ids = await r.renderIdsAsync(commands, undefined, { minAlpha: coefficient });
+            expect(ids.data[2 * ids.width + 2]).toBe(17);
+          }
+        }
+      }
+    }
   });
 
   it('an id read of an off-center rect at dpr 2 names the same pixels', async () => {

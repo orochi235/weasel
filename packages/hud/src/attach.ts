@@ -1,5 +1,6 @@
 import type { Hud } from './hud';
-import type { HudHost } from './host';
+import { canvasBinding, type HudHost } from './host';
+import { cleanupScope } from './cleanup';
 import { recordHudOn } from './loupe/loupeRoutes';
 import type { CanvasExtensionApi, RenderLayer, LayerHit } from '@weasel-js/core';
 import type { ClaimableGesture } from '@weasel-js/gestures';
@@ -8,7 +9,7 @@ import { viewToTransform } from '@weasel-js/core';
 import { worldToScreen } from '@weasel-js/core';
 import { DEFAULT_FONT_FAMILY, type FontAtlasUrls } from './fonts/registerDefaultFont';
 import { onDefaultFont } from './fonts/defaultFontWaiters';
-import { claimsOf, cursorOf, type Widget, type HudDrawCtx } from './widget';
+import { claimsOf, cursorOf, widgetShowing, type Widget, type HudDrawCtx } from './widget';
 import type { HudHitPayload } from './tool';
 import { resolveTheme, weaselTheme, type ColorSourceContext, type ResolvedTheme } from '@weasel-js/theme';
 import { createValueStore, type ValueStore } from '@weasel-js/registry';
@@ -106,17 +107,7 @@ export function attachHud(
 export function attachStyledHud(
   api: CanvasExtensionApi, hud: Hud, font: AttachHudOptions['font'], style: ValueStore<HudStyle>,
 ): () => void {
-  const detach = bindHud(api, hud, font, style);
-  // Recorded so a HUD entry built without this HUD finds its loupes.
-  const forget = recordHudOn(api, hud);
-  let over = false;
-  return () => {
-    // A second call would tear down whatever the HUD is attached to by then.
-    if (over) return;
-    over = true;
-    forget();
-    detach();
-  };
+  return bindHud(api, hud, font, style);
 }
 
 /** What lies under a point: the topmost widget that takes any gesture there, and for each gesture, the topmost
@@ -134,7 +125,7 @@ function hitsAt(hud: Hud, sx: number, sy: number): HudHits | null {
   const claimants: Partial<Record<ClaimableGesture, Widget>> = {};
   for (let i = list.length - 1; i >= 0; i--) {
     const w = list[i];
-    if (w.hidden) continue;
+    if (!widgetShowing(w)) continue;
     if (w.passes?.(sx, sy)) break;
     // Decoration is skipped rather than downgraded: a hit at all would let
     // `hud.press` consume the press, and the walk has to keep descending to
@@ -156,8 +147,6 @@ function bindHud(api: CanvasExtensionApi, hud: Hud, font: AttachHudOptions['font
   // which lays out as nothing until then. A named family is the host's to have
   // registered, so there is nothing to fetch and nothing to wait for.
   const defaultFont = typeof font === 'string' ? font : DEFAULT_FONT_FAMILY;
-  const unwait = typeof font === 'string' ? () => {} : onDefaultFont(font, () => { api.requestRedraw(); });
-
   const hitAt = (sx: number, sy: number): Widget | null => hitsAt(hud, sx, sy)?.top ?? null;
   const hover = createHover(() => api.requestRedraw(), (w) => onHud(hud, w));
 
@@ -184,7 +173,9 @@ function bindHud(api: CanvasExtensionApi, hud: Hud, font: AttachHudOptions['font
       const [sx, sy] = worldToScreen(worldX, worldY, t);
       const hits = hitsAt(hud, sx, sy);
       if (!hits) return null;
-      const cursor = cursorOf(hits.top, sx, sy);
+      const pointer = hits.claimants.pointer;
+      const cursor = cursorOf(hits.top, sx, sy)
+        ?? (pointer && pointer !== hits.top ? cursorOf(pointer, sx, sy) : undefined);
       // Report which widget each gesture goes to. `<SceneCanvas>` folds this
       // into its `affordanceAt` thunk, so the hit reaches actions as an
       // `AffordanceHit` of kind `layer:weasel-hud` carrying this payload.
@@ -206,29 +197,36 @@ function bindHud(api: CanvasExtensionApi, hud: Hud, font: AttachHudOptions['font
     onUncapturedLeave: () => { hover.leave(); },
   };
 
-  const detachLayer = api.registerLayer(layer);
   const pressedAt = (cx: number, cy: number) => {
-    // Through the canvas, as a press is routed: a hidden HUD, or one under another layer that takes the press, gets none.
     const at = api.clientToWorld(cx, cy);
     const payload = at && api.hitTestExtras(...at)?.hit.initialScratch as Partial<HudHitPayload> | undefined;
     return payload?.hud === hud ? payload.claimants?.pointer ?? null : null;
   };
-  const detachFocus = api.element ? wireFocus(api.element, hud, pressedAt, () => api.isLayerPainted(layer)) : () => {};
-
-  hud.bind(canvasHost(api));
-  const unstyle = style.subscribe(() => { api.requestRedraw(); });
-
+  const scope = cleanupScope();
+  scope.add(hover.clear);
+  const host = canvasHost(api);
+  const painted = () => api.isLayerPainted(layer);
+  canvasBinding.set(host, { release: scope.close, painted });
+  try {
+    hud.bind(host);
+    if (typeof font !== 'string') scope.add(onDefaultFont(font, () => { api.requestRedraw(); }));
+    scope.add(api.registerLayer(layer));
+    if (api.element) scope.add(wireFocus(api.element, hud, pressedAt, painted));
+    scope.add(style.subscribe(() => { api.requestRedraw(); }));
+    if (!scope.closed) scope.add(recordHudOn(api, hud));
+  } catch (err) {
+    try {
+      if (!scope.closed) hud.unbind();
+    } catch (cleanupError) {
+      console.error('weasel-hud: attachment rollback threw', cleanupError);
+    } finally {
+      scope.close();
+    }
+    throw err;
+  }
   return () => {
-    unwait();
-    unstyle();
-    // Widgets outlive the attachment. Leaving one believing the pointer is
-    // still over it strands it painted as hovered, and a re-attach starts
-    // with nothing hovered so it never sees the leave.
-    hover.clear();
-    // Ahead of `detachFocus`, so the mirror, the live region, and a running composition hear the blur it makes.
-    hud.unbind();
-    detachFocus();
-    detachLayer();
+    if (scope.closed) return;
+    try { hud.unbind(); } finally { scope.close(); }
   };
 }
 

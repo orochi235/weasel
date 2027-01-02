@@ -3,7 +3,8 @@
  * children it consumes are drawn only through the group's result, so without these only the
  * selection chrome says where they are.
  */
-import type { Path } from '@weasel-js/geom';
+import type { Path, View } from '@weasel-js/geom';
+import type { DrawnOutlineReader } from 'domains/pathEffects/useEffectSourcesLayer';
 import type { Scene } from 'core/scene/types';
 import type { NodeId } from '@weasel-js/routing';
 import { operandParts } from 'core/scene/derived/booleanOfChildren';
@@ -15,15 +16,19 @@ import { sceneDepLookup } from 'canvas/nodeDraw/derivedPath';
 export function enteredOperandOutlines<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
   entered: NodeId,
+  drawn?: { reader: DrawnOutlineReader<TPose>; view: View },
 ): Path[] {
   let top: NodeId | null = null;
   for (let at: NodeId | null = entered; at !== null; at = scene.get(at)?.parent ?? null) {
     if (scene.get(at)?.consumesChildren === true) top = at;
   }
   if (top === null) return [];
-  const depOf = sceneDepLookup(scene);
+  const depOf = drawn?.reader.depOf ?? sceneDepLookup(scene);
+  const owner = top;
   return scene.childrenOf(top).flatMap((id) => {
     const dep = depOf(id);
-    return dep === undefined ? [] : operandParts(dep as never);
+    if (dep === undefined) return [];
+    const paths = operandParts(dep as never);
+    return drawn ? paths.map((path) => drawn.reader.project(path, owner, drawn.view)) : paths;
   });
 }

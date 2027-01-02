@@ -1,12 +1,13 @@
 /** Who live input belongs to, and holding it off a canvas while a replay plays there. */
-import { focusedElementOf, inModalOver, isEditableTarget, keyOwner, replayedInputSurface } from '@weasel-js/gestures';
+import { focusedElementOf, inModalOver, pressedElementOf, isEditableTarget, keyOwner, replayedInputSurface } from '@weasel-js/gestures';
 
 export { keyOwner as ownerOf };
 
 /** Whether a paste is one the dispatcher's paste channel would leave alone: typed into a field, or into a modal the
  *  canvas is not inside. */
 export function pasteOwnedElsewhere(e: Event, canvas: Element | null): boolean {
-  return isEditableTarget(e.target) || inModalOver(focusedElementOf(e.target), canvas);
+  const origin = pressedElementOf(e);
+  return isEditableTarget(origin) || inModalOver(focusedElementOf(origin), canvas);
 }
 
 /** Pointer, mouse and touch input a canvas hears, held off it while a replay plays. */

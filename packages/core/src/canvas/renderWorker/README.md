@@ -42,8 +42,8 @@ with `params` that cross as data. A program returns the handle of what it starte
 cancel, pause or rescale it, and the animator's own `pauseKey`, `cancelAll` and the rest reach the
 worker the same way. `animator` is not a prop of a worker view. Animations change paint: vertex
 colors and stroke trims, through the animator's override registries. A program that writes to the
-worker's copy of the scene is overwritten by the page's next change to it, since the page's scene
-is the document.
+worker's document state is overwritten by the page's next change to it. The program's pose
+overrides and proposed nodes stand alongside the page's as separate writers.
 
 `alphaFor` is the one function a worker view takes: the page calls it for every node each frame
 and sends the alphas that changed.
@@ -62,7 +62,7 @@ A host that is not React calls `startSceneRenderWorker(worker, canvas, inputs)` 
 | The nodes a gesture would add, which the overrides propose, in saved form | with the pose overrides |
 | Scroll offsets, all of them | a frame after any changed |
 | Alphas from `alphaFor`, the changed ones | a frame where one changed |
-| View, size and density, layer visibility and order, `cull`, `lod` | a frame where one changed |
+| View, size and density, layer visibility and order, `cull`, `lod`, selection | a frame where one changed |
 | Whether the reader asks for reduced motion, which stops a level-of-detail fade | a frame where it changed, and never while it has been off |
 | Which layers are tiled and how (`tiles`, data only), and `tileBudget` | a frame where one changed |
 | `extraCommands` | a frame where the array changed |

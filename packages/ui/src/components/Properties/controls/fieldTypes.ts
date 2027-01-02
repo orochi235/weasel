@@ -132,7 +132,7 @@ export interface PropertyNumberFieldProps extends PropertyFieldBase {
   display?: Display;
   /** A slider readout's text, for what no display expresses — a derived
    *  value. Wins over `display`, and is spoken as shown. */
-  format?: (value: number) => ReactNode;
+  format?: (value: number) => string;
   /** Reads text typed into a slider's readout as a value, NaN for none: the inverse of a `format` that shows a
    *  derived value. Typed text goes to it alone, with a plain `-` for a minus: `display` and `accepts` read none of
    *  it, and `+=` is no offset. Without it, typed text is read as the value itself whatever `format` shows. */

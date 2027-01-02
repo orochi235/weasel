@@ -33,17 +33,19 @@ export function instantMsOf(text: string, reading: InstantReading, locale: strin
 }
 
 function isoMs(m: RegExpExecArray, reading: InstantReading): number {
+  const fraction = (m[7] ?? '').padEnd(3, '0');
+  const subMs = Number(`0.${fraction.slice(3)}`);
   const written: WallTime = {
     year: Number(m[1]), month: Number(m[2]), day: Number(m[3]),
     hour: Number(m[4] ?? 0), minute: Number(m[5] ?? 0), second: Number(m[6] ?? 0),
-    ms: Number(`0.${m[7] ?? '0'}`) * 1000,
+    ms: Number(fraction.slice(0, 3)),
   };
-  const wall = isDayEnd(written) ? wallOf(utcMs(written), 'UTC') : written;
+  const wall = subMs === 0 && isDayEnd(written) ? wallOf(utcMs(written), 'UTC') : written;
   if (wall === undefined || !isValid(wall)) return Number.NaN;
   const zone = m[8];
-  if (zone === undefined) return isoMsInZone(wall, m[4] !== undefined, m[6] !== undefined, reading.timeZone);
-  if (zone.toUpperCase() === 'Z') return utcMs(wall);
-  return utcMs(wall) - offsetMs(zone);
+  if (zone === undefined) return isoMsInZone(wall, m[4] !== undefined, m[6] !== undefined, reading.timeZone) + subMs;
+  const offset = zone.toUpperCase() === 'Z' ? 0 : offsetMs(zone);
+  return utcMs(wall) - offset + subMs;
 }
 
 /** Whether `wall` is a real date at `24:00`, the midnight that ends it. */

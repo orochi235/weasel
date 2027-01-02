@@ -2,7 +2,7 @@ import { createEmitter } from '@weasel-js/registry';
 import type { Op } from './op';
 import { cancelSteps } from './cancelSteps';
 import { entryMethods } from './journalEntries';
-import { _ownJournalInternal } from './journalHandles';
+import { _ownJournalInternal, registerOpenJournal, unregisterOpenJournal } from './journalHandles';
 import { appliedIn, closeScope, openScope, type WriteScope } from './writeLog';
 import { holdingSkips } from './heldSkips';
 import type { Halves } from './runs';
@@ -44,7 +44,6 @@ interface Parts {
 }
 
 const PARTS = new WeakMap<Journal, Parts>();
-
 /** The history holding an unclosed journal's entries. Not part of the public API. */
 export function _journalHistoryInternal(journal: Journal): History | undefined {
   return PARTS.get(journal)?.inner;
@@ -271,7 +270,7 @@ export function createJournalInternal(
     version++;
     changed.emit();
   }
-  inner.subscribe(bump);
+  inner.subscribe(changed.emit);
   const forkedAtEntryId = parent.nextEntryId();
   // The whole session collapses to one parent entry, so the selection that
   // entry restores is the one the session opened under — not whatever the
@@ -285,6 +284,7 @@ export function createJournalInternal(
   const close = () => {
     state = 'closed';
     RESUMERS.delete(journal);
+    unregisterOpenJournal(journal);
     const enclosing = ENCLOSING.get(journal);
     if (enclosing) PARTS.get(enclosing)?.children.delete(journal);
     onState?.('closed');
@@ -310,7 +310,7 @@ export function createJournalInternal(
       journalChanged.emit();
     },
     observeJournal: journalChanged.subscribe,
-    getVersion: () => version,
+    getVersion: () => version + inner.getVersion(),
     subscribe: changed.subscribe,
     commit(label: string = opts.label): void {
       requireActive();
@@ -367,6 +367,7 @@ export function createJournalInternal(
     },
   };
 
+  registerOpenJournal(journal);
   PARTS.set(journal, {
     owner: parent,
     inner,

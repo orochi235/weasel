@@ -23,7 +23,7 @@ export interface SceneMirror {
   /** The copy, or `null` before the first reset. */
   readonly scene: AnyScene | null;
   apply(delta: SceneDelta): void;
-  /** Show `entries` and `proposed`, and nothing shown before. */
+  /** Replace the page’s overrides and proposals. */
   setOverrides(entries: readonly WireOverride[], proposed?: readonly WireProposed[]): void;
   setScroll(entries: readonly WireScroll[]): void;
 }
@@ -35,6 +35,9 @@ export function createSceneMirror(options: SceneMirrorOptions = {}): SceneMirror
   let order: string[] = [];
   let specs = new Map<string, AnySpec>();
   let specList: AnySpec[] = [];
+  const pageEntries = new Map<NodeId, Parameters<AnyScene['overrides']['set']>[1]>();
+  const seen = new Set<NodeId>();
+  let pageProposals: ReturnType<AnyScene['overrides']['hold']> | undefined;
 
   const specsOf = (wire: readonly WireNode[], quiet = false): AnySpec[] =>
     specsFromSerialized({ version: 3, systemLayers: layers, nodes: wire }, scene!.registry, quiet ? { ...options, onSkip: undefined } : options);
@@ -90,21 +93,37 @@ export function createSceneMirror(options: SceneMirrorOptions = {}): SceneMirror
     setOverrides(entries, proposed = []) {
       if (!scene) return;
       const { overrides } = scene;
-      overrides.clearAll();
+      if (entries.length === 0 && pageEntries.size === 0 && proposed.length === 0 && !pageProposals) return;
+      seen.clear();
       for (const e of entries) {
-        if (!scene.get(e.id as NodeId)) continue;
+        const id = e.id as NodeId;
+        if (!scene.get(id)) continue;
+        seen.add(id);
+        let entry = pageEntries.get(id);
+        if (!entry) {
+          entry = {};
+          pageEntries.set(id, entry);
+        }
         const shown = e.data;
-        overrides.set(e.id as NodeId, {
-          ...(e.pose !== undefined ? { pose: e.pose } : {}),
-          ...(e.alpha !== undefined ? { alpha: e.alpha } : {}),
-          ...(e.hidden !== undefined ? { hidden: e.hidden } : {}),
-          ...(e.path !== undefined ? { path: e.path as never } : {}),
-          ...(e.shows ? { data: () => shown } : {}),
-        });
+        entry.pose = e.pose;
+        entry.alpha = e.alpha;
+        entry.hidden = e.hidden;
+        entry.path = e.path as typeof entry.path;
+        entry.data = e.shows ? () => shown : undefined;
+        if (!overrides.has(id, entry)) overrides.set(id, entry);
+      }
+      for (const [id, entry] of pageEntries) {
+        if (seen.has(id)) continue;
+        overrides.clear(id, entry);
+        pageEntries.delete(id);
       }
       if (proposed.length > 0) {
         const nodes = specsOf(proposed).map((spec, i) => ({ ...spec, index: proposed[i]!.index }));
-        overrides.hold().show([], nodes as ProposedNode[]);
+        (pageProposals ??= overrides.hold()).show([], nodes as ProposedNode[]);
+      } else {
+        pageProposals?.drop();
+        pageProposals = undefined;
+        overrides.commit();
       }
     },
   };

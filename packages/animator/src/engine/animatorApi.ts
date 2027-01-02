@@ -169,7 +169,10 @@ export function createAnimatorApi(host: ApiHost): Animator {
       for (const a of key == null ? animations.values() : table.under(key)) if (!a.ended && !a.finishing) return true;
       return false;
     },
-    canMove: (target) => !ctx.targets.elsewhere(stateOf(target) as never),
+    canMove(target) {
+      const s = stateOf(target);
+      return !s.closed && !ctx.targets.elsewhere(s as never);
+    },
     isTicking: host.ticking,
     pause: () => { handoffs.settle(); clock.paused = true; handoffs.retime(); },
     resume: () => { handoffs.settle(); clock.paused = false; handoffs.retime(); },

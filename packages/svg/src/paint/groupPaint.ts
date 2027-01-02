@@ -1,3 +1,4 @@
+import { tagOf } from '../read/svgTag';
 /**
  * Which paint a parsed node takes from its enclosing `<g>` rather than sets
  * itself — what lets a group's `fill` and `stroke` import as its container's
@@ -55,6 +56,10 @@ export function inheritsFrom(el: Element, from: GroupPaintFrom, style: StyleCont
   return fill || stroke ? { inherits: { ...(fill ? { fill: true } : {}), ...(stroke ? { stroke: true } : {}) } } : {};
 }
 
+const hasViewportStroke = (style: StyleContext): boolean =>
+  style['stroke-width']?.includes('%') === true || style['stroke-dasharray']?.includes('%') === true
+    || style['stroke-dashoffset']?.includes('%') === true;
+
 const quiet = (): void => {};
 
 /**
@@ -69,12 +74,14 @@ export function contentPaintFrom(
 ): GroupPaintFrom {
   if (!from.fill && !from.stroke) return NO_GROUP_PAINT;
   const fill = from.fill ? readPaint(style, 'fill', gradients, quiet) : undefined;
-  const stroke = from.stroke ? readStroke(style, gradients, quiet) : undefined;
+  const stroke = from.stroke ? readStroke(style, gradients, quiet, false, false, false, el) : undefined;
   const taken = inheritsFrom(el, from, style, leafBakeOf(own, fill, stroke)).inherits;
   const same = (group: unknown, content: () => unknown): boolean => within === gradients || deepEqual(group, content());
+  const tag = tagOf(el);
   return {
     fill: taken?.fill === true && same(fill, () => readPaint(style, 'fill', within, quiet)),
-    stroke: taken?.stroke === true && same(stroke, () => readStroke(style, within, quiet)),
+    stroke: taken?.stroke === true && !((tag === 'svg' || tag === 'symbol') && hasViewportStroke(style))
+      && same(stroke, () => readStroke(style, within, quiet, false, false, false, el)),
   };
 }
 
@@ -102,7 +109,7 @@ export function groupPaint(
   const fill = children.fill ? readPaint(style, 'fill', gradients, onWarn) : undefined;
   if (fill?.kind === 'gradient' && needsBox(fill.paint, ctm)) children.fill = false;
   else if (fill) paint.fill = paintThroughMatrix(fill, ctm);
-  const read = children.stroke ? readStroke(style, gradients, onWarn) : undefined;
+  const read = children.stroke ? readStroke(style, gradients, onWarn, false, false, false, el) : undefined;
   // A `none` a group sets is stated, as its fill's is: absent, a group says nothing of its stroke. `initial` leaves no value in `style`.
   const none = children.stroke && !read && (style['stroke'] != null || setsOwn(el, 'stroke')) ? NO_STROKE : undefined;
   const stroke = read ? withNonFiniteDash(el, read) : none;

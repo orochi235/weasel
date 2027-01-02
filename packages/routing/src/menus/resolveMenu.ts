@@ -10,8 +10,9 @@ import {
 } from '@weasel-js/prefs-schema';
 import { actionItems, type ActionItem } from '../interactions/actions/actionItems';
 import { actionItemShortcuts, type ActionShortcut } from '../interactions/actions/actionShortcuts';
-import { checkActive, type ActionEnabledResult } from '../interactions/actions/actionEnabled';
-import { eligibleViewFor, enabledFor } from '../interactions/actions/runGates';
+import { ActionDisabledReason, type Action } from '../interactions/actions/action';
+import { checkActive, warnThrew, type ActionEnabledResult } from '../interactions/actions/actionEnabled';
+import { eligibleViewFor, enabledFor, withRunParams } from '../interactions/actions/runGates';
 import { actionSettingsParams, readActionSettings } from '../interactions/actions/actionSettings';
 import { isDev } from '@weasel-js/registry';
 import { itemsNamed } from './itemsNamed';
@@ -51,13 +52,23 @@ function shownOf(it: ActionItem, own: ActionOwn) {
   };
 }
 
+function menuRunState(src: MenuSources, action: Action, params: Record<string, unknown>, deps: ReturnType<MenuSources['depsFor']>): ActionEnabledResult {
+  const state = src.runState?.(action, params);
+  if (state) return state;
+  try {
+    return withRunParams(action, params, (resolved) => src.eligible?.(action, eligibleViewFor(action, resolved)) === false
+      ? { enabled: false }
+      : enabledFor(action, deps, resolved));
+  } catch (err) {
+    warnThrew('enabled', action, err, 'disabled');
+    return { enabled: false, reason: ActionDisabledReason.PredicateThrew };
+  }
+}
+
 function itemOf(ctx: Ctx, it: ActionItem, key: string, label: string, off: boolean, own: ActionOwn = {}): MenuEntry {
   const deps = ctx.src.depsFor(it.action);
   const params = { ...ctx.params, ...it.params, ...(ctx.at ? { world: ctx.at } : {}) };
-  const { enabled, reason }: ActionEnabledResult = ctx.src.runState?.(it.action, params)
-    ?? (ctx.src.eligible?.(it.action, eligibleViewFor(it.action, params)) === false
-      ? { enabled: false }
-      : enabledFor(it.action, deps, params));
+  const { enabled, reason } = menuRunState(ctx.src, it.action, params, deps);
   const why = !off && reason !== undefined ? { disabledReason: reason } : {};
   if (it.action.settings) return settingsOf(ctx, it, params, key, label, off || !enabled, why, own);
   return {
@@ -111,7 +122,7 @@ function settingsOf(
     entry: undefined,
     inside: new Set(),
     forms: new Set([...ctx.forms, it.action.id]),
-    src: { ...ctx.src, values, onChange, over: settings.schema },
+    src: { ...ctx.src, values, mixedAt: (path) => mixed.has(path), onChange, over: settings.schema },
     roots: [settings.schema],
     read: prefRootConditionReader((path, from) => (from === 'item' ? undefined : values(path))),
   };
@@ -185,10 +196,10 @@ function rowsOf(ctx: Ctx, leaf: PrefLeaf, key: string, path: string, owner: Pref
     case 'quantity': return quantityRows(ctx.src, leaf as PrefQuantity, key, path, off);
     case 'color': return colorRows(ctx.src, leaf as PrefColor, key, path, off);
     case 'string': return stringRows(ctx.src, leaf as PrefString, key, path, off);
-    case 'object': return compound((draw) => objectRows(draw, leaf as PrefObject, key, path));
-    case 'list': return compound((draw) => listRows(draw, leaf as PrefList, key, path));
-    case 'map': return compound((draw) => mapRows(draw, leaf as PrefMap, key, path));
-    case 'union': return compound((draw) => unionRows(draw, leaf as PrefUnion, key, path));
+    case 'object': return ctx.src.mixedAt?.(path) ? [] : compound((draw) => objectRows(draw, leaf as PrefObject, key, path));
+    case 'list': return ctx.src.mixedAt?.(path) ? [] : compound((draw) => listRows(draw, leaf as PrefList, key, path));
+    case 'map': return ctx.src.mixedAt?.(path) ? [] : compound((draw) => mapRows(draw, leaf as PrefMap, key, path));
+    case 'union': return ctx.src.mixedAt?.(path) ? [] : compound((draw) => unionRows(draw, leaf as PrefUnion, key, path));
     case 'field': return compound((draw) => fieldRows(draw, leaf as PrefField, key, path));
     case 'paint': return compound((draw) => paintRows(draw, leaf as PrefPaint, key, path));
     case 'separator': return [sep(key)];

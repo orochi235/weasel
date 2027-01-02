@@ -22,6 +22,17 @@ describe('createEnteredGroupFrameLayer', () => {
     expect(layer.draw({}, VIEW, DIMS)).toEqual([]);
   });
 
+  it('outlines operands even when the group has no box', () => {
+    const layer = createEnteredGroupFrameLayer({
+      entered: entered('g'),
+      boundsOf: () => null,
+      outlinesOf: () => [{ kind: 'rect', x: 10, y: 20, width: 10, height: 10 }],
+    });
+    expect(layer.draw({}, VIEW, DIMS)).toMatchObject([
+      { kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 20, height: 20 } },
+    ]);
+  });
+
   it('frames the entered group box with one dashed outline, in screen space', () => {
     const layer = createEnteredGroupFrameLayer({
       entered: entered('g'), boundsOf: (id) => (id === 'g' ? { x: 5, y: 5, width: 10, height: 10 } : null),

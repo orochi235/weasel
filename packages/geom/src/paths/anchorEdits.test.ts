@@ -60,3 +60,9 @@ describe('segmentAt', () => {
     expect(segmentAt(set, 3, 3, { tolerancePx: 5 })).toBeNull();
   });
 });
+
+it('preserves a cubic beside a deleted point segment', () => {
+  const path = new PathBuilder().moveTo(0, 0).curveTo(0, 0, 0, 0, 0, 0).curveTo(0, 100, 100, 100, 100, 0).build();
+  const out = editAnchorSet(path, (set) => deleteAnchorsAt(set, [1]))!;
+  expect(Array.from(out.coords)).toEqual([0, 0, 0, 100, 100, 100, 100, 0]);
+});

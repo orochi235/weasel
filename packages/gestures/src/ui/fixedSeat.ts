@@ -20,8 +20,16 @@ const HOST_SELECTOR = HOST_ATTRIBUTES.map((name) => `[${name}]`).join(',');
  * content into its slot.
  */
 export function nearestPortalHost(from: Element | null | undefined): HTMLElement | null {
-  for (let el = from ?? null; el; el = composedParentOf(el)) {
-    if (el.matches(HOST_SELECTOR) && drawsHtmlChildren(el)) return el as HTMLElement;
+  let crossed: ShadowRoot | null = null;
+  for (let el = from ?? null; el; ) {
+    if (el.matches(HOST_SELECTOR) && drawsHtmlChildren(el, crossed ?? el.shadowRoot))
+      return el as HTMLElement;
+    const parent = el.parentNode;
+    const next = composedParentOf(el);
+    crossed = parent?.nodeType === 11 && (parent as ShadowRoot).host === next
+      ? parent as ShadowRoot
+      : null;
+    el = next;
   }
   return null;
 }

@@ -162,7 +162,7 @@ matrix in force and the paint's `opacity`, so a paint's alpha, its opacity, and 
 | `texture` | A tiling pattern (type 1) over the registered texture's image. Nothing is drawn, and the skip is reported, when the texture is not registered or its placement has no inverse. |
 | A registered paint kind | Rasterized through the hook. |
 
-A gradient fill clips to the path and paints the shading under it. The ramp is written as linear pieces, flat past the
+A gradient fill clips to the path and paints the shading under it, drawn through a radial or conic gradient's `transform`. The ramp is written as linear pieces, flat past the
 end stops.
 
 - **Interpolation.** A ramp with `interpolate` other than `'rgb'`, or a span with an `ease`, is cut into as many pieces as
@@ -327,7 +327,7 @@ allocated are dropped, and a raster of the page made later leaves it out too.
 
 `apps/draw/src/exportPage.ts` registers `pdf` beside `svg` in `registerDrawExports`, then writes pages with
 `exportPages(scene, pages, format.id, opts)` from `@weasel-js/export`. `@weasel-js/diagram-formats`'
-`exportPagesPdf(scene, pages, opts)` (`packages/diagram-formats/src/pageSvg.ts`) calls
+`exportPagesPdf(scene, pages, opts)` (`packages/diagram/diagram-formats/src/pageSvg.ts`) calls
 `exportRegionsPdf(scene, regions, { ...opts, background: pageBackground(opts.background) })`, painting the diagram
 theme's page color unless told otherwise.
 
@@ -340,7 +340,7 @@ theme's page color unless told otherwise.
 and `README.md`; `packages/font/src/outline/parsing/OutlineFace.ts` and `fontEmbedding.ts`;
 `packages/renderer/src/effects/compositeOp.ts`; `packages/core/src/canvas/headless/commandRasterizer.ts`;
 `packages/export/src/exportTypes.ts`; and, for the callers, `apps/draw/src/exportPage.ts` and
-`packages/diagram-formats/src/pageSvg.ts` (2026-12-13).
+`packages/diagram/diagram-formats/src/pageSvg.ts` (2026-12-13).
 
 Not yet covered here, and still to be read from the source: the subsetter's table handling and checks
 (`checkTrueType`, `subsetTrueType`), the precision rules of the content stream (`affinePlaces`), and the text

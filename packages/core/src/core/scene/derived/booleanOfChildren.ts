@@ -1,5 +1,6 @@
 /** A boolean group's path, from its children: see `booleanGroup.ts`. */
-import { pathThroughPoseFrame, type Path } from '@weasel-js/geom';
+import { invert, multiply, pathThroughPoseFrame, type Path } from '@weasel-js/geom';
+import { clipPathOutline } from '@weasel-js/geom/booleans';
 import { isRectPose } from '../../geometry/autoPoseDescriptor';
 import { booleanOfPaths, type BooleanShapeOp } from '../../geometry/booleanOfPaths';
 import { boxPath, builtInOutline } from './builtInOutlines';
@@ -76,7 +77,7 @@ function unionParts(paths: Path[]): Path[] {
 }
 
 function shownOutlines(dep: DerivedDep<unknown>, combine: (paths: Path[]) => Path[]): Path[] {
-  const parts = drawnParts(dep.node, true);
+  const parts = drawnParts(dep.node, dep.layerVisible ?? true);
   const own = (parts & DRAWS_SELF) === 0 ? null : outlineOf(dep);
   const shown = own === null ? [] : [own];
   if ((parts & DRAWS_CHILDREN) === 0) return shown;
@@ -84,10 +85,21 @@ function shownOutlines(dep: DerivedDep<unknown>, combine: (paths: Path[]) => Pat
   const inside = combine((dep.children ?? []).flatMap((child) => child === undefined ? [] : shownOutlines(child, combine)));
   if (inside.length === 0) return shown;
   const clip = depClipOf(dep);
-  const clipped = clip === null ? inside : inside.map((path) => booleanOfPaths('intersect', [path, clip]));
+  const clipped = clip === null ? inside : inside.map((path) => clipPathOutline(path, clip));
   for (const path of clipped) shown.push(path);
-  for (const copy of ownCopiesOf(dep.node, dep.pose)) for (const path of clipped) shown.push(carryPathBy(path, copy));
+  appendCopies(dep, clipped, shown);
   return shown;
+}
+
+function appendCopies(dep: DerivedDep<unknown>, paths: readonly Path[], into: Path[]): void {
+  if (typeof dep.node.copiesFromPose !== 'function') return;
+  const fromWorld = dep.worldToFrame ?? null;
+  const toWorld = fromWorld && invert(fromWorld);
+  if (fromWorld && !toWorld) return;
+  for (const copy of ownCopiesOf(dep.node, dep.worldPose ?? dep.pose)) {
+    const inFrame = fromWorld && toWorld ? multiply(multiply(fromWorld, copy), toWorld) : copy;
+    for (const path of paths) into.push(carryPathBy(path, inFrame));
+  }
 }
 
 /** An operand's visible parts, individually outlined for entered-group chrome. */

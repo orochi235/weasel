@@ -27,9 +27,20 @@ describe('what a module declares', () => {
     '/icons.ts': 'export const Star = 1;\n',
     '/other.ts': 'export const Icons = 2;\n',
     '/asserted.ts': "import { meta } from './forge';\nexport default (meta as typeof meta);\n",
+    '/default-member.ts': "import * as forge from './forge'; export default forge.meta;",
+    '/barrel.ts': "export * as forge from './forge';",
+    '/alias.ts': "import { forge } from './barrel'; const alias = forge; export const define = alias.meta;",
     '/forwarded.ts': "import * as forge from './forge';\nexport const defineMeta = forge.meta;\n",
   };
   const trace = () => createTracer((file) => files[file]!)(async (spec) => `/${spec.slice(2)}.ts`);
+
+  it('follows default member exports and member aliases through re-exported namespaces', async () => {
+    const lookup = trace();
+    expect(await lookup.declaring('/default-member.ts', 'default')).toBe('/forge.ts#meta');
+    expect(await lookup.declaring('/alias.ts', 'define')).toBe('/forge.ts#meta');
+    expect(await lookup.declaring('/barrel.ts', 'forge', ['story'])).toBe('/forge.ts#story');
+    expect(await lookup.declaring('/barrel.ts', 'forge')).toBeNull();
+  });
 
   it('follows a name destructured off a namespace import to its declaration', async () => {
     expect(await trace().declaring('/kit.ts', 'meta')).toBe('/forge.ts#meta');

@@ -13,16 +13,16 @@
  * the entry says how many it covers and why.
  */
 
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { judgeUses, matchLines, sourceFiles } from './lib/allowlisted-uses.mjs';
 import { cli } from './lib/help.mjs';
+import { packageDirs } from './lib/package-dirs.mjs';
 
 /** Paths that may build a `Set` of functions, and why. `[why, uses]` covers more than one use. */
 const ALLOWED = new Map([
   ['packages/gestures/src/ui/heldPointers.ts', "not subscribers: the unsubscribes of one reader's subscriptions, run when it is released"],
-  ['packages/ui/src/components/Toast/queue.ts', 'not subscribers: the default-ttl readers of the mounted regions, of which only the latest is read'],
   ['packages/forge/src/shell/framePool.ts', 'not subscribers: the stop for each frame still loading, whose count sizes the pool'],
   ['packages/core/src/core/scene/store/notifier.ts', 'not subscribers: the notices one hold queued, deduplicated, run once when it settles and cleared'],
   ['packages/labkit/src/trial/trialHistory.ts', 'not subscribers: the re-renders a mount or release put off from an insertion effect, deduplicated, run once from layout and cleared'],
@@ -73,9 +73,8 @@ export const listenerSetLines = (source) => matchLines(source, LISTENER_COLLECTI
 /** Each kit package's `src` and each app, under `root`. */
 function sourceRoots(root) {
   const roots = [];
-  const packages = join(root, 'packages');
-  for (const pkg of readdirSync(packages)) {
-    const src = join(packages, pkg, 'src');
+  for (const { dir } of packageDirs(root)) {
+    const src = join(dir, 'src');
     try {
       if (statSync(src).isDirectory()) roots.push(src);
     } catch {

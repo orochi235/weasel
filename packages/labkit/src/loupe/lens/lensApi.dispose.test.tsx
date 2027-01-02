@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
-import { StrictMode } from 'react';
+import { StrictMode, useLayoutEffect } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { requireValue } from '../../testing/require';
 import { createCloneSource } from './cloneSource';
@@ -48,6 +48,32 @@ describe('a disposed lens api', () => {
     expect(lensesOf(scene)).toHaveLength(2);
   });
 
+  it('publishes a stationary Follow point again after overrides are cleared', () => {
+    const scene = createLensScene<null>();
+    const api = createLensApi(scene, refs());
+    const lensId = requireValue(api.add());
+    api.apply(setAimOps(scene, lensId, 'follow'));
+    const point = { x: 40, y: 40 };
+    api.follow(point);
+    scene.overrides.clearAll();
+    api.follow(point);
+    expect(scene.overrides.has(`${lensId}:reticle` as never)).toBe(true);
+    api.dispose();
+  });
+
+  it('retires the compare menu callback with the API', () => {
+    const open = vi.fn();
+    const api = createLensApi(createLensScene<null>(), { ...refs(), compare: { current: open } });
+    const compare = requireValue(api.openCompareMenu);
+    compare('lens');
+    expect(open).toHaveBeenCalledWith('lens');
+    open.mockClear();
+    api.dispose();
+    compare('lens');
+    expect(open).not.toHaveBeenCalled();
+    expect(api.openCompareMenu).toBeUndefined();
+  });
+
   it('writes and holds nothing after', () => {
     const scene = createLensScene<null>();
     const api = createLensApi(scene, refs());
@@ -64,6 +90,22 @@ describe('a disposed lens api', () => {
 });
 
 describe('useLensApi', () => {
+  it('gives layout effects the API for a replacement scene', () => {
+    const first = createLensScene<null>();
+    const second = createLensScene<null>();
+    const inputs = refs();
+    const { rerender } = renderHook(
+      (scene) => {
+        const api = useLensApi(scene, inputs);
+        useLayoutEffect(() => {
+          expect(api.scene).toBe(scene);
+        }, [api, scene]);
+      },
+      { initialProps: first },
+    );
+    rerender(second);
+  });
+
   it('disposes its api on unmount, and hands back a live one under StrictMode', () => {
     const { scene, open } = countedScene();
     const { result, unmount } = renderHook(() => useLensApi(scene, refs()), {

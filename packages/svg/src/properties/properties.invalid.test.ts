@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { parseUrlRef } from './color';
 import { parseSvg } from '../read/parse';
 import { isDeclarationHonored, isDeclarationInvalid, readProperty, READ_PROPERTIES } from './properties';
 import { longhandsOf } from '../cascade/shorthands';
@@ -76,7 +77,8 @@ describe('a text-decoration line CSS rejects', () => {
 
 describe('a font-variant shorthand CSS rejects', () => {
   it.each(['small-caps normal', 'normal small-caps', 'none small-caps', 'small-caps small-caps', 'small-caps unicase', 'small-cap',
-    'common-ligatures no-common-ligatures', 'lining-nums swash(a) swash(b)'])(
+    'common-ligatures no-common-ligatures', 'lining-nums swash(a) swash(b)', 'styleset()',
+    'styleset(a,)', 'character-variant(a b)', 'stylistic(a,b)', 'swash(inherit)', 'blur(2px)'])(
     'is invalid as %s', (v) => {
       expect(isDeclarationInvalid('font-variant', v)).toBe(true);
       expect(readProperty('font-variant', v)).toBeUndefined();
@@ -95,9 +97,9 @@ describe('a font-variant shorthand CSS rejects', () => {
   };
 
   it('resets small caps by any valid value naming no caps', () => {
-    expect(inSmallCaps('font-variant:none')).toEqual({ caps: 'normal', warnings: 0 });
+    expect(inSmallCaps('font-variant:none')).toEqual({ caps: 'normal', warnings: 1 });
     expect(inSmallCaps('font-variant:common-ligatures')).toEqual({ caps: 'normal', warnings: 1 });
-    expect(inSmallCaps('font-variant:STYLISTIC(a b) ruby')).toMatchObject({ caps: 'normal' });
+    expect(inSmallCaps('font-variant:STYLISTIC(a) ruby')).toMatchObject({ caps: 'normal' });
   });
 
   it('keeps inherited small caps under a word the property does not have', () => {
@@ -196,9 +198,71 @@ describe('a paint-server reference with a fallback', () => {
   });
 
   it('keeps the reference under a fallback function it cannot read, but does not honor it', () => {
-    expect(isDeclarationInvalid('fill', 'url(#a) color(display-p3 9 9 9 / bad)')).toBe(false);
-    expect(isDeclarationHonored('fill', 'url(#a) color(display-p3 9 9 9 / bad)')).toBe(false);
+    expect(isDeclarationInvalid('fill', 'url(#a) color(display-p3 9 9 9 / bad)')).toBe(true);
+    expect(isDeclarationInvalid('fill', 'url(#a) rgb(from red r g b)')).toBe(false);
+    expect(isDeclarationHonored('fill', 'url(#a) rgb(from red r g b)')).toBe(false);
+    expect(isDeclarationHonored('fill', 'url(#a) color(display-p3 0.2 0.3 0.4)')).toBe(true);
     expect(isDeclarationHonored('fill', 'url(#a) red')).toBe(true);
     expect(isDeclarationHonored('fill', 'url(#a) none')).toBe(true);
   });
+});
+
+it('reports external marker references on every marker longhand', () => {
+  for (const prop of ['marker-start', 'marker-mid', 'marker-end'] as const) {
+    const warnings: string[] = [];
+    expect(readProperty(prop, 'url(other.svg#arrow)', (warning) => warnings.push(warning))).toBeUndefined();
+    expect(warnings).toEqual([expect.stringContaining('outside this document')]);
+  }
+});
+
+it('reports that font-variant none cannot suppress ligatures', () => {
+  expect(isDeclarationHonored('font-variant', 'none')).toBe(false);
+  expect(isDeclarationHonored('font-variant', 'normal')).toBe(true);
+});
+
+describe('escaped paint URLs', () => {
+  it.each([
+    String.raw`url("#my\2d gradient")`,
+    String.raw`url(#my\2d gradient)`,
+    String.raw`url("\23 my-gradient")`,
+  ])('decodes the fragment in %s and keeps the fallback source', (url) => {
+    expect(parseUrlRef(`${url} currentColor`)).toEqual({ id: 'my-gradient', rest: 'currentColor' });
+  });
+
+  it('keeps external URLs external and rejects malformed unquoted URLs', () => {
+    expect(parseUrlRef(String.raw`url(other\2e svg#id)`)).toEqual({ id: null, rest: '' });
+    expect(parseUrlRef('url(#missing close)')).toBeNull();
+    expect(parseUrlRef(String.raw`url(#escaped\)`)).toBeNull();
+  });
+});
+
+it.each(['oblique 120deg', 'oblique -101grad', 'oblique 2rad', 'oblique .3turn'])(
+  'rejects an out-of-range font angle %s', (value) => {
+    expect(isDeclarationInvalid('font-style', value)).toBe(true);
+  },
+);
+
+it.each(['0%', '0turn', '-1', '-2em'])('rejects an invalid tab size %s', (value) => {
+  expect(isDeclarationInvalid('tab-size', value)).toBe(true);
+});
+
+it.each(['0em', 'calc(0px)', 'calc(-1px)'])('reads zero tab size %s without warning', (value) => {
+  const warnings: string[] = [];
+  expect(readProperty('tab-size', value, (warning) => warnings.push(warning))).toBe(0);
+  expect(warnings).toEqual([]);
+});
+
+it('silently accepts zero word spacing written with an exponent', () => {
+  expect(parse('<text word-spacing="0e0px">a</text>').warnings).toEqual([]);
+});
+
+it.each(['rgb(bogus)', 'url(#g) blur(2px)'])('keeps a lower-ranked fill under %s', (value) => {
+  const { nodes } = parse(`<path d="M0 0h9v9z" fill="blue" style="fill: ${value}"/>`);
+  expect((leafOf(nodes[0]) as SvgPathNode).fill).toMatchObject({ color: '#0000ff' });
+});
+
+it('rejects filter functions in decoration and numeric properties', () => {
+  expect(longhandsOf('text-decoration', 'underline blur(2px)')).toBeNull();
+  expect(isDeclarationInvalid('stroke-width', 'blur(2px)')).toBe(true);
+  expect(isDeclarationInvalid('stop-color', 'rgb(bogus)')).toBe(true);
 });

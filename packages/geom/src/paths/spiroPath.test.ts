@@ -203,3 +203,20 @@ it('rebases a short distant Spiro to preserve its endpoints within tolerance', (
   expect(path.origin).toBeDefined();
   expect(back[0].points.map(({ x }, i) => Math.abs(x - points[i].x)).every((error) => error < 1e-5)).toBe(true);
 });
+
+it('rejects metadata that leaves the tail of an open contour unclaimed', () => {
+  const contour = wave();
+  const { path, at } = spiroToPath([contour]);
+  const kinds = contour.points.map((p) => p.kind);
+  expect(spiroContoursOf(path, kinds, at)).not.toBeNull();
+  expect(spiroContoursOf(path, kinds.slice(0, -1), at.slice(0, -1))).toBeNull();
+});
+
+it('rebases near a short Spiro even with a distant long contour', () => {
+  const long = pts('smooth', [-10000, 0], [0, 0]);
+  const short = pts('smooth', [10000.0002, 0], [10000.1002, 0]);
+  const { path, at } = spiroToPath([{ points: long, closed: false }, { points: short, closed: false }]);
+  const back = spiroContoursOf(path, ['smooth', 'smooth', 'smooth', 'smooth'], at)!;
+  expect(back[0].points).toEqual(long);
+  back[1].points.forEach(({ x }, i) => expect(Math.abs(x - short[i].x)).toBeLessThan(1e-5));
+});

@@ -2,8 +2,12 @@ import { useMemo } from 'react';
 import type { RenderLayer } from 'core/layers/render';
 import { CHROME_COLORS, chromeColorFrom } from 'core/selection/chromeColors';
 import type { EnteredGroupApi } from 'canvas/deps/enteredGroup';
-import { transformPath, translatePath, viewRectToScreen, type Path, type FramedRect as Bounds } from '@weasel-js/geom';
+import {
+  poseFrameOf, multiply, transformPath, translatePath, viewRectToScreen, type Path, type FramedRect as Bounds,
+  type View,
+} from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
+import type { DrawnOutlineReader } from 'domains/pathEffects/useEffectSourcesLayer';
 import type { Scene } from 'core/scene/types';
 import type { NodeId } from '@weasel-js/routing';
 import { enteredOperandOutlines } from './enteredOperands';
@@ -22,7 +26,7 @@ export function createEnteredGroupFrameLayer(opts: {
   /** The box to frame, in world units. */
   boundsOf: (id: string) => Bounds | null;
   /** The world outlines to draw while `id` is entered: `enteredOperandOutlines`. */
-  outlinesOf?: (id: string) => readonly Path[];
+  outlinesOf?: (id: string, view: View) => readonly Path[];
   /** Hears that `outlinesOf` may answer differently: a scene edit or a pose override. */
   outlinesChanged?: (fn: () => void) => () => void;
 }): RenderLayer<unknown> {
@@ -37,18 +41,21 @@ export function createEnteredGroupFrameLayer(opts: {
     },
     draw: (data, view) => {
       const id = opts.entered.get();
-      const b = id === null ? null : opts.boundsOf(id);
-      if (b === null) return [];
+      if (id === null) return [];
+      const b = opts.boundsOf(id);
       const paint = { kind: 'solid', color: chromeColorFrom(data, CHROME_COLORS.enteredGroup) } as const;
       const scale = [view.scale.x, 0, 0, view.scale.y, 0, 0] as const;
-      const outlines: DrawCommand[] = (opts.outlinesOf?.(id!) ?? []).map((p) => ({
+      const outlines: DrawCommand[] = (opts.outlinesOf?.(id, view) ?? []).map((p) => ({
         kind: 'path',
-        path: transformPath(translatePath(p, -view.x, -view.y), scale),
+        path: transformPath(translatePath(p, -view.x, -view.y), scale, { expandCorners: true }),
         stroke: { paint, width: FRAME_WIDTH },
       }));
+      if (b === null) return outlines;
+      const local = { kind: 'rect', x: b.x - view.x, y: b.y - view.y, width: b.width, height: b.height } as const;
+      const frame = poseFrameOf({ ...local, rotation: b.rotation, transform: b.transform });
       return [...outlines, {
         kind: 'path',
-        path: { kind: 'rect', ...viewRectToScreen(view, b) },
+        path: frame ? transformPath(local, multiply(scale, frame)) : { kind: 'rect', ...viewRectToScreen(view, b) },
         stroke: { paint, width: FRAME_WIDTH, dash: FRAME_DASH },
       }];
     },
@@ -60,12 +67,14 @@ export function useEnteredGroupFrameLayer(
   entered: EnteredGroupApi,
   boundsOf: (id: string) => Bounds | null,
   scene?: Scene<unknown, string, unknown>,
+  outlineReader?: DrawnOutlineReader<unknown>,
 ): RenderLayer<unknown> {
   return useMemo(
     () => createEnteredGroupFrameLayer({
       entered, boundsOf,
       ...(scene ? {
-        outlinesOf: (id: string) => enteredOperandOutlines(scene, id as NodeId),
+        outlinesOf: (id: string, view: View) => enteredOperandOutlines(scene, id as NodeId,
+          outlineReader ? { reader: outlineReader, view } : undefined),
         outlinesChanged: (fn: () => void) => {
           const whileEntered = () => { if (entered.get() !== null) fn(); };
           const offScene = scene.subscribe(whileEntered);
@@ -74,6 +83,6 @@ export function useEnteredGroupFrameLayer(
         },
       } : {}),
     }),
-    [entered, boundsOf, scene],
+    [entered, boundsOf, scene, outlineReader],
   );
 }

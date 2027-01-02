@@ -367,7 +367,7 @@ the same table ([§3.8](08-what-a-container-does-for-its-children.md),
 `useEffectSourcesLayer.ts`); `packages/core/src/barrel/*.ts`, `packages/core/src/import-shims/engine.ts`, and
 `packages/core/src/import-shims/ops.ts` for the exports; the tests `derivedPose.test.ts`, `derivedPath.test.ts`,
 `depMemo.test.ts`, `dependents.test.ts`, `derivedDep.test.ts`, and `scene.derived.test.ts`; and
-`packages/diagram/src/edge.ts` and `label.ts` for what a connector and a label are (2026-12-12).
+`packages/diagram/diagram/src/edge.ts` and `label.ts` for what a connector and a label are (2026-12-12).
 
 Not yet covered here, and still to be read from the source: the `textAlong` options and its bands
 (`textAlongBands.ts`), the tween's stations and rotation (`tween.ts`), how the painters outline a dependency

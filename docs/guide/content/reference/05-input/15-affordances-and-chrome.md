@@ -209,7 +209,7 @@ answer:
 3. **The kit's chrome**: the selection chrome's affordances, then the path anchors and their controls above them,
    walked with `hitAffordanceRegions` under the canvas's chrome-caps predicate.
 
-A kit chrome hit becomes this `AffordanceHit`:
+A kit chrome hit becomes this `AffordanceHit`. Registered-layer hits also lift the common scratch fields and carry the whole scratch as `payload`.
 
 | Field | Value |
 |---|---|
@@ -372,7 +372,7 @@ under the same precedence), and a container with no leaves to null.
 | `'selection.rotation-handle'` | At least one selected, the canvas focused, not gesturing, and `'selection.transform'` allowed. |
 | `'selection.axis-handles'` | `'selection.transform'` allowed. kernel3d's axis move draws and hits its handles under it. |
 | `'action.marquee'`, `'action.lasso'`, `'action.move-ghosts'` | While the action in flight is `marquee`, `lasso`, `move`. |
-| `'path-edit.anchors'`, `'path-edit.overlay'` | While a path is in anchor edit. |
+| `'path-edit.anchors'` | While a path is in anchor edit. |
 | `'snap.guides'` | While gesturing. |
 | `'action.insert-preview'`, `'action.polyline'`, `'action.brush'`, `'snap.targets'`, `'grid'` | None: shown. |
 

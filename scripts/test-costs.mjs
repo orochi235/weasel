@@ -11,6 +11,7 @@
 // import time over the files that recorded it, which only covers each file's slowest n.
 import { readFileSync } from 'node:fs';
 import { cli } from './lib/help.mjs';
+import { workspaceOf } from './lib/package-dirs.mjs';
 
 const { values, positionals } = cli(import.meta.url, {
   summary: 'Sums what scripts/test-costs-reporter.mjs recorded: worker-seconds per group, split into import and test time.',
@@ -23,10 +24,7 @@ const { values, positionals } = cli(import.meta.url, {
   notes: 'Record with: TEST_COSTS_OUT=costs.jsonl npx vitest run --reporter=default --reporter=./scripts/test-costs-reporter.mjs',
 });
 
-const packageOf = (file) => {
-  const parts = file.split('/');
-  return parts[0] === 'packages' || parts[0] === 'apps' ? `${parts[0]}/${parts[1]}` : parts[0];
-};
+const packageOf = (file) => workspaceOf(file) ?? file.split('/')[0];
 const keyOf = {
   package: (r) => packageOf(r.file),
   project: (r) => r.project,

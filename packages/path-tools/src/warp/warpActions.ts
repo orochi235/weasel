@@ -157,6 +157,7 @@ export function createWarpDragAction(kind: WarpKind, live?: WarpLive): Action {
     params: warpDragParams(kind),
     invoker: {
       timing: 'ongoing',
+      replays: true,
       start(ctx, opts): OngoingHandle<WarpSettings> {
         const scratch = warpHandleScratchOf(ctx.drag?.affordance);
         if (!scratch) return {};

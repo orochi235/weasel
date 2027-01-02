@@ -32,16 +32,23 @@ export function cachedCanvasRenderer(canvas: HTMLCanvasElement): WeaselRenderer 
 }
 
 /** The size and density to paint a canvas at. `dpr` defaults to
- *  `window.devicePixelRatio`, read per paint. */
+ *  `window.devicePixelRatio`, read per paint. A canvas too large for the GPU at
+ *  that density paints at the most it can: the renderer's `dpr`. */
 export interface CanvasPaintSize {
   width: number;
   height: number;
   dpr?: number;
 }
 
-/** The density a canvas given `dpr` paints at. */
+/** The density a canvas given `dpr` asks to paint at. What it paints at is its renderer's `dpr`, which is less where
+ *  the canvas is too large for the GPU: {@link paintedDpr}. */
 export function resolveDpr(dpr: number | undefined): number {
   return dpr ?? (globalThis.devicePixelRatio || 1);
+}
+
+/** The density `canvas` paints at, given `dpr`: its renderer's, or the one it asks for before it has one. */
+export function paintedDpr(canvas: HTMLCanvasElement | null | undefined, dpr: number | undefined): number {
+  return (canvas && cachedCanvasRenderer(canvas)?.dpr) ?? resolveDpr(dpr);
 }
 
 /** How one paint reaches the canvas, beyond its size. */
@@ -135,6 +142,18 @@ function free(held: Held): void {
   held.offDeviceLost?.();
   if (set && set.size === 0) TENANTS.delete(held.canvas);
   held.renderer.dispose();
+}
+
+/** Throw where the context gave a shared canvas a smaller buffer than its host sized it to: each tile is placed in
+ *  the size asked for, so every one would land in the wrong place. */
+function refuseClampedBuffer(canvas: HTMLCanvasElement): void {
+  const gl = canvas.getContext('webgl2');
+  if (!gl) return;
+  const { drawingBufferWidth: width, drawingBufferHeight: height } = gl;
+  // A lost context gives no buffer at all.
+  if (!(width > 0 && height > 0) || (width >= canvas.width && height >= canvas.height)) return;
+  throw new RangeError(`weasel: a shared canvas sized ${canvas.width} × ${canvas.height} got a ${width} × ${height} `
+    + 'drawing buffer, the largest the GPU gives it: size it smaller, at a lower density');
 }
 
 /** What every renderer a lease builds takes from its first paint. */
@@ -272,8 +291,9 @@ export function leaseCanvasRenderer(defaults: { backend?: () => CanvasBackend } 
       // React writes the element's `width` and `height` attributes in CSS
       // pixels on every size change, so a size that went away and came back
       // matches the record while the buffer does not.
+      const drawn = held.renderer.dpr;
       const stale = !shared
-        && (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr));
+        && (canvas.width !== Math.round(width * drawn) || canvas.height !== Math.round(height * drawn));
       if (stale || held.width !== width || held.height !== height || held.dpr !== dpr) {
         held.renderer.resize({ width, height, dpr });
         held.width = width;
@@ -295,6 +315,7 @@ export function leaseCanvasRenderer(defaults: { backend?: () => CanvasBackend } 
     }
 
     if (held.lost) return null;
+    if (shared) refuseClampedBuffer(canvas);
     const { renderer } = held;
     const shaderKey = shaderKeyOf(options.shaders);
     if (shaderKey !== held.shaderKey) {
@@ -344,12 +365,22 @@ export function paintCanvas(
   view: View,
   size: CanvasPaintSize,
 ): boolean {
+  return ownLease(canvas).paint(canvas, commands, view, size);
+}
+
+function ownLease(canvas: HTMLCanvasElement): CanvasRendererLease {
   let lease = CANVAS_LEASES.get(canvas);
   if (!lease) {
     lease = leaseCanvasRenderer();
     CANVAS_LEASES.set(canvas, lease);
   }
-  return lease.paint(canvas, commands, view, size);
+  return lease;
+}
+
+/** Ready `canvas` for a {@link paintCanvas} at `size`, and answer the density it will paint at, for building the
+ *  commands by. */
+export function sizeForPaint(canvas: HTMLCanvasElement, size: CanvasPaintSize): number {
+  return ownLease(canvas).bind(canvas, size)?.dpr ?? resolveDpr(size.dpr);
 }
 
 /** Free the renderer `paintCanvas` holds for the canvas, and every GL object

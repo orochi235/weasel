@@ -5,6 +5,7 @@
 import { findNodeShape, nodeShapesOf } from 'canvas/shapeTrait/NodeShape';
 import { pathEffectOf } from 'core/scene/pathEffects/derive';
 import { effectLaysItems } from 'core/scene/pathEffects/effects';
+import { derivedDepOf } from 'core/scene/posing/effectivePose';
 import { sourcesOf } from 'core/scene/derived/dependents';
 import type { Scene } from 'core/scene/types';
 import type { NodeId } from '@weasel-js/routing';
@@ -18,10 +19,11 @@ export type EffectSourceRole = 'items' | 'path';
  * (`NodeShapeEntry.effectItems`, as text's does); `'path'`, the
  * path it lays along — the second source of an along kind, a tween's spine.
  * `null` otherwise. The one answer every edit route asks. It takes a source
- * hidden before the effect was made too: either way the effect is what shows it.
+ * hidden before the effect was made too. Pass the scene, a session, or a reading of it so
+ * item sources resolve through that scene's registered painters.
  */
 export function effectSourceFor<TData, TLayer extends string, TPose>(
-  scene: Pick<Scene<TData, TLayer, TPose>, 'get'>,
+  scene: Scene<TData, TLayer, TPose>,
   id: NodeId,
   role: EffectSourceRole,
 ): NodeId | null {
@@ -38,18 +40,18 @@ export function effectSourceFor<TData, TLayer extends string, TPose>(
 }
 
 /**
- * The path effects that `effectSourceFor` sends a `role` edit of `source` to:
- * each effect hiding `source` that shows it, in render order. What a mode
- * scoped to a hidden source lights, since the effect is what draws it.
+ * The effects that hide `source` in `role` and have a derived path to draw, in render order.
+ * Pass the owning scene or one of its readings or sessions.
  */
 export function effectsShowing<TData, TLayer extends string, TPose>(
-  scene: Pick<Scene<TData, TLayer, TPose>, 'get' | 'renderOrderNodes'>,
+  scene: Scene<TData, TLayer, TPose>,
   source: NodeId,
   role: EffectSourceRole,
 ): NodeId[] {
   const out: NodeId[] = [];
   for (const node of scene.renderOrderNodes()) {
-    if (pathEffectOf(node) !== null && effectSourceFor(scene, node.id, role) === source) out.push(node.id);
+    if (pathEffectOf(node) === null || effectSourceFor(scene, node.id, role) !== source) continue;
+    if (derivedDepOf(scene, node.id)?.path != null) out.push(node.id);
   }
   return out;
 }

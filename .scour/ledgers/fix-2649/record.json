@@ -1,0 +1,532 @@
+{
+ "run": 2649,
+ "areas": [
+  {
+   "area": "prefs.prefs-file",
+   "ledgerCommit": "f5613ea321f659439984c101dba2447cb6f88e43",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "098678749fcf01f0d3bec1117bd302174ed3ac5f",
+     "defects": [
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/prefsFileDisk.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/prefsFileWrites.ts",
+        "packages/prefs/src/prefsFileDisk.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/prefsFileLock.ts",
+        "packages/prefs/src/prefsFileWrites.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": true,
+       "files": [
+        "packages/prefs/src/prefsFileLock.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/prefsFileDisk.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/prefsFileWrites.ts",
+        "packages/prefs/src/prefsFileDisk.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/prefsFileWrites.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/prefsFileWrites.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/prefsFileWrites.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/prefsFileDisk.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/prefsFile.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": true,
+       "files": [
+        "packages/prefs/src/prefsFile.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/layers.ts",
+        "packages/prefs-kernel/src/helpers.ts",
+        "packages/prefs/src/prefsFile.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/prefsFileRecords.ts",
+        "packages/prefs/src/prefsFile.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/prefsFileText.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/prefsFileText.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": true,
+       "files": [
+        "packages/prefs/src/readAt.ts",
+        "packages/prefs/src/snapshot.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/snapshot.ts",
+        "packages/prefs/src/storeWrites.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/prefsFile.processes.fixture.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": true,
+       "files": [
+        "packages/prefs/src/prefsFileSeen.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": true,
+       "files": [
+        "packages/prefs/src/prefsFileWatch.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/migrated.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/readOnlyCaches.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Symlink parent traversal (scour) — fixed d895dfba76",
+       "sha": "d895dfba76"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Editor save during the final reread (scour) — fixed 0c45f5bb8e. Recorded the remaining race between the final check and rename in `docs/unruled.md`.",
+       "sha": "0c45f5bb8e"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] Stale writer replacement (scour) — fixed 21da944de0. Resource cost grows with the number of directory entries scanned on each lock acquisition.",
+       "sha": "21da944de0"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Stale lock release (scour) — fixed 21da944de0. The temporary-file fence protects pending writes when a stale release removes the current lock. It uses the directory scan reported for D4.",
+       "sha": "21da944de0"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Abandoned lock preparations (scour) — fixed 21da944de0. Ordinary writes clean these up during the directory scan reported for D4.",
+       "sha": "21da944de0"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Replacement durability (scour) — fixed 65ab1574bd. On non-Windows hosts, a successful replacement flushes its directory and any newly created ancestors.",
+       "sha": "65ab1574bd"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Nested layer amendment ownership (scour) — fixed a661a885ed",
+       "sha": "a661a885ed"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Amendments from overlapping adapters (scour) — fixed a661a885ed",
+       "sha": "a661a885ed"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Amendment precedence over later direct writes (scour) — fixed a661a885ed",
+       "sha": "a661a885ed"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Writes to a retargeted settings link (scour) — fixed 13a4b36146",
+       "sha": "13a4b36146"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Async list ownership boundaries (scour) — fixed 512e6b4dab",
+       "sha": "512e6b4dab"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] Amended `get` layer filtering (scour) — fixed 512e6b4dab",
+       "sha": "512e6b4dab"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Ordinary keys ending in `$version` (scour) — fixed d9c166b803. Recorded the marker recognition rule in `docs/unruled.md`.",
+       "sha": "d9c166b803"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Ownership notices after version marker writes (scour) — fixed 4f3fd977a9",
+       "sha": "4f3fd977a9"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Whitespace before commas (scour) — fixed 6122d2b406",
+       "sha": "6122d2b406"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Duplicate entries in hand-edited files (scour) — fixed 6122d2b406",
+       "sha": "6122d2b406"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Retained scoped preference trees (scour) — fixed c38e65ebcd",
+       "sha": "c38e65ebcd"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] Unreadable override proposals (scour) — fixed ac87926312",
+       "sha": "ac87926312"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Writer fixture retries permanent errors (scour) — fixed 6dad32d39d. A throwaway malformed-file probe returned the original parse error.",
+       "sha": "6dad32d39d"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Reentrant subscriber delivery order (scour) — fixed 433ea0adb3",
+       "sha": "433ea0adb3"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Former symlink targets stay watched (scour) — fixed 3444a47354",
+       "sha": "3444a47354"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Explicit null migration version (scour) — fixed c6f914c4f2",
+       "sha": "c6f914c4f2"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Empty notices in migrated views (scour) — fixed 135dad722b. Changes discovered without a record origin are reported as remote, as recorded in `docs/unruled.md`.",
+       "sha": "135dad722b"
+      }
+     ],
+     "commits": 41,
+     "branch": "scour2649-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 54,
+      "testFiles": {
+       "failed": 0,
+       "passed": 985,
+       "total": 985
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.5894492125000002,
+     "minutes": 23.1690859375
+    }
+   ]
+  },
+  {
+   "area": "prefs.snapshot-sources",
+   "ledgerCommit": "f5613ea321f659439984c101dba2447cb6f88e43",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "098678749fcf01f0d3bec1117bd302174ed3ac5f",
+     "defects": [
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/sources/policy.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/sources/selectionSource.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/sources/selectionSource.ts",
+        "packages/prefs/src/sources/policy.ts",
+        "packages/prefs/src/sources/prefsSource.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/sources/prefsSource.ts",
+        "packages/ui/src/components/Prefs/PrefsRow.tsx"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/sources/selectionSource.ts",
+        "packages/prefs/src/sources/valuesSource.ts",
+        "packages/prefs/src/autoReset.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/leafRecord.ts",
+        "packages/prefs/src/storeWrites.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/repairedOverrides.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Group reset alternates between defaults (scour) — fixed 774534e4ff. The first leaf in walk order wins, as recorded in `docs/unruled.md`.",
+       "sha": "774534e4ff"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Selection read ignores the alias leaf (scour) — fixed 2fa9eff586",
+       "sha": "2fa9eff586"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Selection reset drops the alias leaf (scour) — fixed 2fa9eff586",
+       "sha": "2fa9eff586"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Relative edit starts from the wrong default (scour) — fixed 2fa9eff586",
+       "sha": "2fa9eff586"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Encoded reset compares displayed values (scour) — fixed 1a5449d0d3",
+       "sha": "1a5449d0d3"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Scoped encoding loses stored null (scour) — fixed 135dad722b. Updated the empty-member rule in `docs/unruled.md`.",
+       "sha": "135dad722b"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Snapshot stays stale after override replacement (scour) — fixed da8ce75749. Resource cost grows with declared scopes. A cached plain read measured 0.013 → 0.015 µs with zero scopes, 0.016 → 0.022 µs with one, and 0.018 → 0.117 µs with 32.",
+       "sha": "da8ce75749"
+      }
+     ],
+     "commits": 41,
+     "branch": "scour2649-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 54,
+      "testFiles": {
+       "failed": 0,
+       "passed": 985,
+       "total": 985
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.4837454125,
+     "minutes": 7.0514609375
+    }
+   ]
+  },
+  {
+   "area": "core.interactions.actions.params",
+   "ledgerCommit": "af477767f687cfb826b8edd4558ec4706fd60cae",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "098678749fcf01f0d3bec1117bd302174ed3ac5f",
+     "defects": [
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/useActionSet.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/useActionSet.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Registry operand list leaves action availability stale (scour) — fixed 6d43403c79",
+       "sha": "6d43403c79"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] Later Paste definition is ignored (scour) — fixed 9968e6f86d",
+       "sha": "9968e6f86d"
+      }
+     ],
+     "commits": 41,
+     "branch": "scour2649-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 54,
+      "testFiles": {
+       "failed": 0,
+       "passed": 985,
+       "total": 985
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.13821297500000002,
+     "minutes": 2.014703125
+    }
+   ]
+  }
+ ],
+ "commit": "098678749fcf01f0d3bec1117bd302174ed3ac5f",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-01T08:11:44.774Z"
+}

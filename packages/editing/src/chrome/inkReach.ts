@@ -50,8 +50,8 @@ export function inkReachOf(
   const { scene } = reads;
   const pose = reads.poseOf(id);
   const shapes = scene.shapes;
-  const derivedPath = scene.derivedPathOf?.(id as NodeId, pose) ?? null;
-  const derived = derivedPath && { path: derivedPath, framePose: scene.derivedFrameOf?.(id as NodeId, pose) ?? pose };
+  const derivedPath = scene.derivedPathOf?.(id as NodeId, pose);
+  const derived = derivedPath ? { path: derivedPath, framePose: scene.derivedFrameOf?.(id as NodeId, pose) ?? pose } : null;
   const silhouette = derived
     ? findShapeSilhouette(node, derived.framePose, { derivedPath, shapes })
     : nodeOutline(node, pose, shapes ? { shapes } : undefined);

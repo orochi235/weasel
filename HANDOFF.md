@@ -11,30 +11,41 @@ Mike, word for word, 2026-12-31, about 19:33: "keep landing whatever we can. sho
 This session, in `.worktrees/hand-scour`, is where the other sessions send a ready sha; keep the worktree while they do. It lands on local `main` and does not push: Mike has
 not told it to. The todo pass pushes, on his word to it ("Batches from here", below).
 
-**Landed 2026-12-31, each on a green whole run:** batches 31d to 31i, the last two together at b17113cec4. So the branches the todo pass's bullets below call sent for a batch or next
-(`todo/ready-31f`, `todo/ready-31g`) are on `main`, as are `todo/diagram-labeled-outline` and `todo/record-typed-text`.
+Mike again, 2027-01-01, about 12:20, when no branch was waiting: "ok keep going". This session took that as leave to work TODO entries between batches.
 
-**Batch 31j landed 2027-01-01 at 51c25f979e**, its full run green on that commit: `blits-three` (clock D42, animator.timeline D45, labkit.clock.transport D51), with blits
-raised to 3.3.0. A checkout that takes it in needs `npm install --ignore-scripts`; without the flag, and with `alpo bump`, npm's `prepare` builds every package on
-this machine.
+**Nothing in flight, and no branch is waiting** (2027-01-01, evening). This worktree is on `batch/2027-01-01f`, which holds only this handoff: merge the next ready sha into it.
 
-**In flight, 2027-01-01: `batch/2027-01-01a`**, checked out in this worktree, holds `todo/prefs-declared-kinds` (23ccadd7ab). Mike, word for word, 2026-12-31, late evening:
-"resume. can we merge this yet?" Its logs are in `~/.local/state/weasel-batch-0101a/`; `sha` there names the commit being tested and `run.sh` runs the batch on it.
-- **Its first run was green at ad6292e5ec and could not land:** scour 2643 had put code on `main` meanwhile. Scour 2642 has landed since; both are merged in.
-- **Each scour round so far brought test fixtures the branch's stricter `PrefLeaf` refuses** (2636, and 2642 twice), which only the typechecks see. Fixed in the batch. After every merge of
-  `main`, run `node scripts/fleet-test.mjs <sha> --tests typecheck typecheck:packages` before a whole run, and read every `error TS` line, not the first.
-- **`SceneCanvas.repaintOnCommit` "paints a drag once per frame" failed once**, 13 paints for 12, in the second run; it passed in the first and alone here. 2643 changed `useCanvasPaint`,
-  by reading only to wrap the same single draw. `repaint20b.log` counts 20 runs of it on the fleet ("repaint: N passed M failed"). Any failure there: find the cause first, and
-  if it is 2643's, it is on `main` already.
-- **The typechecks are green and the paint test passed 20 of 20, with 2643 in it, so that failure was load.** The third run was started 2027-01-01, detached, on the commit in `sha`, into
-  `batch.log`. Green (`batch-exit: 0`), fast-forward `main` if it has nothing new outside `.scour/ledgers/`. Then tell the two sessions ("Make every custom preference kind a declared
-  one", and the todo pass, which pushes the tested sha), and delete the batch's branch and `todo/prefs-declared-kinds` once its session is done with the worktree.
-- **If scour lands first again,** ask Mike before pausing its fix queue for the run; he was told that is the next step. Merging scour's `land/*` branch in ahead of its landing also worked.
-- Breaking, and told to Mike without an answer: the calls in `docs/unruled.md` about `PrefLeaf`, among them that a wrong `auto` value is no longer a type error.
+**Landed on local `main`, each on a green whole run:** batches 31d to 31j, 2027-01-01a, 2027-01-01b (e247a80e27), and 2027-01-01c (e52fe7b8fc, tested as
+0d401bcda1: a canvas past the GPU's size limit, the schema editors' panes giving way, and scour's 2669 and 2679). 01c's job reads "2 failed" in onto: `loop.passes` timed out, and
+passed alone. 2027-01-01d (b2ee9dd951, tested as 334faaec70) has the todo pass's 256 MB cap on effect targets, and the fix that has onto take the verdict of that second run
+(`scripts/vitest-overlap.mjs`). The todo pass has pushed 01d and been sent 01e.
+2027-01-01e (50d33134de, tested as 2c47beebbf) has radial and conic gradients holding an ellipse. The visual baselines have not been run on it, and a `'bounds'` gradient in a box that is not square now draws differently. `git rev-list --count origin/main..main` says what is unpushed.
+
+**The blits fix is on blits' local `main`** (cdbec0962, 2027-01-01), unpushed and unreleased. Since blits 3.3.0 (in `main` from batch 31j) every animation that ends asks each motion in the mix about
+its subject, so N ending in one frame cost N squared, and `packages/animator/src/loop.passes.test.ts` fails in most full runs. 5,000 ending in one frame now take 17.5 ms in blits alone, from 1,034. A
+motion several mixes play is still asked at every drop on each.
+- weasel gets it only with a blits release, which Mike starts. Then raise weasel's blits and close the "Load failures" entry in `docs/TODO.md` on its condition.
+- blits' `main` fails 16 hardening tests without this fix (a0af87b42): 8 in `back.test.ts`, 2 in `callbacks.test.ts`, 3 in `replay-fuzz.test.ts`, 3 in `timing.test.ts`. It was 4 before that day's
+  merges. The log is `~/.local/state/blits-drop-index/base/hardening.log`. The blits worktree `v1-11-rows` is on a branch named `fix-hardening`, so ask there before starting on them.
+
+**What earlier batches taught:**
+- **Run `npm run check:property-awaits` here (4 s) beside `check:proto-index` when a branch adds a `*.pbt.test` file,** and the file itself with
+  `WEASEL_PBT=1 npx vitest run --project=<owner> --maxWorkers=1 <file>`: no batch run executes those files. 01e's whole run went red on that check alone.
+- **Read how a red run ended before rerunning it.** A `fleet-fail:` line can be a timeout whose file then passed alone, near the end of the log. Since 01d such a run exits 0. Its
+  `onto: withdraw` lines need an onto from 2027-01-01 or later on the node, and an older one drops them.
+- **A fix to prefs-editor's layout needs its browser tests before its batch:** jsdom measures nothing, and passed a fix that drew every pane at its narrowest.
+- **A test on `npm run load-failures` can be a slow engine rather than a busy node.** Time it at several sizes before raising a limit.
+- **The hourly promotion commits TODO entries to `main`** ("todo: load failures"), which moves it during a run. Merge `main` into the batch, then
+  `npm run test:fleet -- HEAD --since <tested sha>` (4 minutes) covers the difference.
+- **Merging `main` in while scour lands UI work brings test fixtures the stricter `PrefLeaf` refuses,** which only the typechecks see. Read every `error TS` line, not the first.
+- **Scour can land during a run and void it.** Merging its `land/*` branch into the batch ahead of its landing worked. Ask Mike before pausing its fix queue. Its `scour26xx-group-b1` branches are its
+  own to land.
+- **`SceneCanvas.repaintOnCommit` "paints a drag once per frame" failed once under load** (13 paints for 12), then passed 20 of 20 alone on the fleet.
+- Told to Mike, unanswered: the `PrefLeaf` calls in `docs/unruled.md`, among them that a wrong `auto` value is no longer a type error.
 
 **How a batch goes here:**
 - `git switch -c batch/<date><letter> main`, merge the sha with `--no-ff`, and run `npm run check:proto-index` here (13 s). Then `npm run test:batch -- <sha>`, detached, into
-  `~/.local/state/weasel-batch-<date><letter>/`, with a Monitor on `fleet-fail:` and `batch-exit:`. `run.sh` in `weasel-batch-1231i/` is a template: it also waits for the batch under it.
+  `~/.local/state/weasel-batch-<date><letter>/`, with a Monitor on `fleet-fail:` and `batch-exit:`. `run.sh` in `weasel-batch-0101d/` is the template: checks first, then the run. Start it in a session of its own (python's `start_new_session=True`), or it dies with this one.
 - Checks a branch has not run go first, as `node scripts/fleet-test.mjs <sha> --tests typecheck lint <checks>`; exports go through `node scripts/fleet-ci.mjs unnameable <sha>`. Both
   batches that went red did so on a check their author had not run, and both were fixed here in a few lines rather than sent back.
 - Green, `main` fast-forwards from `~/src/weasel`. Then message the author, and send the todo pass the landed sha, the tested sha where it differs, and the three job ids
@@ -189,19 +200,27 @@ moves: `grep -cE '^- \*\*' docs/TODO.md docs/PERF.md`, 178 and 10 at the start (
 - Before calling an entry ready, also run on the fleet `npm run check:engine-boundary` and `npm run check:part-caches` (a module-level WeakMap added, moved, or deleted
   changes its line in `scripts/check-part-caches.allow.mjs`), and for new core exports `npm run inventory:core -- --update` and `npm run gen:engine-entry`. File-scoped runs miss all of these.
 - `npx vitest run --project=core packages/history packages/d3` collects no test of either package: leave `--project` off.
-- **Batches from here:** Mike, 2026-12-31, about 19:15: "resume knocking out todos. push a batch whenever you're ready". The session "Batch visual-red and
-  live-lens fixes" (`ListAgents`) assembles them in `.worktrees/hand-scour`; message it each ready sha instead of starting a batch. It lands on local `main` but has
+- **Batches from here:** Mike, 2026-12-31, about 19:15: "resume knocking out todos. push a batch whenever you're ready". The session with ref `b8ba87` (`ListAgents`; it renames itself
+  often, and was "Land batch 2027-01-01c after the pane fix" on 2027-01-01) assembles them in `.worktrees/hand-scour`; message it each ready sha instead of starting a batch. It lands on local `main` but has
   no go-ahead to push, so this pass pushes: check that the fleet runs' `fleet-tree:` lines name the landed sha (`onto logs <job>`), then push that sha, not `main`'s tip.
-  Batch 31e (15a729b9c5, 2026-12-31: ui `Bar`, the hotkey holds, and the WGSL parser) landed and was pushed that way. `todo/wgsl-parser` is merged and can be deleted.
-- **Sent for a batch on 2026-12-31, about 21:25, from `todo/2026-12-31`:** the theme editor's two Inspect fixes, the loupe's Token chain with its lost-shorthand fix
-  (f52b96077c: the source reader is now `writtenBlock` in `@weasel-js/svg`, which the theme editor uses too), and the paint-kind programs branch, reviewed and merged in
-  946ffa7375. Root typecheck, eslint, their unit and browser tests, `check:unnameable`, `check:engine-boundary`, and `check:part-caches` passed. `WeaselRenderer.ts` is at 508
-  lines, over the size limit, which is advisory. When it lands, push the landed sha and delete `todo/paint-kind-programs` with `.worktrees/todo-agent`.
-- **The next batch, `todo/ready-31g`** (2026-12-31): the CSF `useArgs` entry (1fba8015d3) and the guide's short pages no longer scrolling (773e812211). Forge's unit and browser
-  tests, root typecheck, and 35 of 36 gate checks passed; the other, `check:proto-index`, is fixed by f9a03c51fb on `batch/2026-12-31f`. The guide fix was measured on the deployed
-  pages with the rule injected, and shows on the site once `main` is pushed.
-- **Next:** another `[agent]` P2 (`grep -n '^- \*\*(P2) \[agent\]' docs/TODO.md`). The
-  preference leaf of an undeclared kind looked self-contained. Clock D42 landed with `blits-three`, in batch 31j.
+  Batch 31e (15a729b9c5, 2026-12-31: ui `Bar`, the hotkey holds, and the WGSL parser) landed and was pushed that way.
+- Batch 31f (f9a03c51fb, 2026-12-31: the theme editor's Inspect fixes, the loupe's Token chain, and paint-kind programs) landed and was pushed.
+- Batch 31g (01f85c61ef, 2026-12-31: CSF `useArgs` and the guide's short pages) landed and was pushed.
+- Batches 31h and 31i (pushed together as 1fb6a05a6c, 2026-12-31: labeled diagram outlines and recorded text) landed.
+- Batch 31j (51c25f979e: `blits-three`, with blits 3.3.0) landed and was pushed on 2027-01-01. A checkout that merges it needs `npm install --ignore-scripts`; without the flag npm
+  builds every package here.
+- Declared preference kinds (batch 2027-01-01a, 9f3d2b1026) landed and was pushed on 2027-01-01. Its worktree, `.worktrees/todo-prefs`, and branch `todo/prefs-declared-kinds` can go once the
+  tab open in it is closed. No batch of this pass is waiting.
+- **Pushing:** write the sha out inside quotes, `git push origin "<sha>:refs/heads/main"`: zsh reads `$L:r` as a modifier.
+- **More tabs:** Mike, 2026-12-31, about 21:36: "spawn a few tabs with more agent todos, if available". Three were opened, and all three finished. He was told more can be opened now
+  that the load is down (it peaked at 467 that night, mostly other work), and has not asked for more. To open one: a worktree off `main`, `node_modules/@weasel-js` links repointed at that
+  worktree (they are absolute), then `baton.mjs launch --cwd` from the `pass-the-baton` skill. Give tabs entries whose packages do not overlap.
+- **The guide's home page scroll**, which Mike reported on 2026-12-31, is fixed and was measured on the live site. Nothing is left of it.
+- Batch 2027-01-01b (e247a80e27: picks hit a container by what it paints over its children) landed and was pushed on 2027-01-01.
+- Batch 2027-01-01c (e52fe7b8fc: a canvas past the GPU's size limit draws at a density that fits) landed and was pushed on 2027-01-01.
+- Batch 2027-01-01d (b2ee9dd951: effect targets not in use are held to 256 MB within a frame) landed and was pushed on 2027-01-01. No batch of this pass is waiting.
+- The page reads a render worker's density from its own top canvas's renderer, which is the same size, so the worker protocol carries none.
+- **Next after that:** radial and conic gradients that hold an ellipse (svg.geometry D23, D24, D27), chosen 2027-01-01 and not started; then another `[agent]` P2 (`grep -n '^- \*\*(P2) \[agent\]' docs/TODO.md`).
 - Also run `npm run check:unnameable -- --build <package dirs>` before calling an entry ready: batch 31e failed once on an unexported type.
 - `onto do` refuses a launch without `--task`, `--about`, and `--expect`, and a hook refuses a whole Bash command when any line of it lints or tests a directory here, so
   keep file edits in a command of their own.

@@ -51,6 +51,10 @@ export function useLayerHover(
   useEffect(() => {
     leaveUnpainted(heardRef.current, hoverStack(layers, { layerVisibility, layerOrder }));
   }, [layers, layerVisibility, layerOrder]);
+  useEffect(() => {
+    const heard = heardRef.current;
+    return () => leaveUnpainted(heard, []);
+  }, []);
 
   return {
     onHover: (_el, e) => {

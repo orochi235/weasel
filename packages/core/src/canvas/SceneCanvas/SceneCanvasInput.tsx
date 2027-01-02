@@ -50,7 +50,7 @@ export type SceneCanvasInputOptions = StandardActionsProps & Pick<
   Props,
   | 'selectTool' | 'geometryProjection' | 'enableGestureDispatcher' | 'enableKeybindings'
   | 'claimKeys' | 'longPress' | 'modes' | 'versionCheck' | 'onClick' | 'onDoubleClick' | 'routing'
-  | 'sampleLayers' | 'layerVisibility' | 'layerOrder' | 'dpr' | 'toolOptionValues' | 'testHook' | 'shaders' | 'flattenTolerance' | 'imageMinification'
+  | 'sampleLayers' | 'layerVisibility' | 'layerOrder' | 'dpr' | 'toolOptionValues' | 'testHook' | 'layerGroups' | 'shaders' | 'flattenTolerance' | 'imageMinification'
 >;
 
 /** What the content's bounds are read from, and the camera's ref they are published to. */
@@ -100,7 +100,7 @@ export interface SceneCanvasInputProps {
     /** What says where the selection chrome is grabbed. */
     selectionChrome?: SelectionChrome;
     /** The built scene slot, whose layers the `colorAt` dep samples by default. */
-    layers: { scene?: SceneSlotLayers | null };
+    sceneLayers: SceneSlotLayers | undefined;
   };
   canvas: {
     elementRef: MutableRefObject<HTMLElement | null>;
@@ -157,9 +157,9 @@ export function SceneCanvasInput(p: SceneCanvasInputProps) {
     snap: { sources: [...(props.snap?.sources ?? []), ...p.snapSources], registry: snapRegistry, store: p.snapStore, lod: picking.lodNow },
   });
   useSceneColorAt({
-    sampleLayers: props.sampleLayers, sceneSlot: overlay.layers.scene, scene, layerVisibility: props.layerVisibility, layerOrder: props.layerOrder,
+    sampleLayers: props.sampleLayers, sceneSlot: overlay.sceneLayers, scene, layerVisibility: props.layerVisibility, layerOrder: props.layerOrder,
     viewRef: viewState.viewRef, apiRef: canvas.apiRef, dpr: props.dpr, shaders: props.shaders, flattenTolerance: props.flattenTolerance,
-    imageMinification: props.imageMinification,
+    imageMinification: props.imageMinification, layerGroups: props.layerGroups,
   });
 
   // Rides the gesture dispatcher as an OBSERVER rather than an Action binding because the

@@ -95,3 +95,7 @@ describe('fitSize', () => {
     expect(() => fitSize(200, 200, 10, 10, 0, free, fill)).toThrow(RangeError);
   });
 });
+
+it('fits within a subpixel viewport', () => {
+  expect(fitSize(0.5, 0.5, 1, 1, 16)).toEqual({ zoom: 0.5, panX: 0, panY: 0 });
+});

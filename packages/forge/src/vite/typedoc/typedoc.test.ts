@@ -6,8 +6,8 @@ import { type InlineToken, parseInline } from '@weasel-js/ui/components/InlineMa
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { ReadApi } from '../apiTable';
 import { readTypedoc, type TypedocDocs, type TypedocHref, typedocSource, withTypedoc } from './index';
-import type { TdReflection, TdType } from './json';
-import { markdownOf, signatureText, typeText } from './print';
+import { Kind, type TdReflection, type TdType } from './json';
+import { markdownOf, typeText } from './print';
 
 const FIXTURE = join(import.meta.dirname, 'fixture.json');
 const project: unknown = JSON.parse(readFileSync(FIXTURE, 'utf8'));
@@ -44,12 +44,11 @@ describe('readTypedoc', () => {
     expect(chart.props.get('tone')).toEqual({ description: 'The ink.', inheritedFrom: 'Toned' });
   });
 
-  it("reads the ref handle's members, a method's every overload with it", () => {
+  it("reads the ref handle's member documentation", () => {
     expect(chart.members.get('toModel')).toEqual({
       description: 'Maps a plot point to the model.',
-      signatures: ['(pt: Point) => Point', '<T>(x: number, ...rest: (number | T)[]) => Point'],
     });
-    expect(chart.members.get('width')).toEqual({ description: 'In pixels.', signatures: [] });
+    expect(chart.members.get('width')).toEqual({ description: 'In pixels.' });
   });
 
   it('reads the props of a type mapped over a union and indexed by it, as a discriminated props type is', () => {
@@ -124,6 +123,14 @@ describe('readTypedoc in a project whose paths are relative to each package', ()
     const docs = readTypedoc(packages(), 0);
     expect(docs.component('Button', join(root, 'kit', 'src', 'Button.tsx'))?.props.get('label')?.description).toBe('The kit label.');
     expect(docs.component('Button', join(root, 'ui', 'src', 'Button.tsx'))?.props.get('label')?.description).toBe('The ui label.');
+  });
+
+  it("prefers the file's package when a foreign source has a longer matching suffix", () => {
+    const project = packages();
+    const foreign = project.children?.[1]?.children?.[0];
+    if (!foreign) throw new Error('Missing foreign component fixture');
+    foreign.sources = [{ fileName: 'ui/src/Button.tsx' }];
+    expect(readTypedoc(project, 0).component('Button', join(root, 'ui', 'src', 'Button.tsx'))?.props.get('label')?.description).toBe('The ui label.');
   });
 
   it("gives a package TypeDoc did not read no other package's docs for a same-named component", () => {
@@ -242,6 +249,58 @@ describe('readTypedoc on the shapes a component and its props are declared in', 
     signatures: [{ id: id + 1, name: 'Thing', variant: 'signature', kind: 4096, parameters: [{ id: id + 2, name: 'props', variant: 'param', kind: 32768, type: props }] }],
   });
 
+  const alias = (id: number, name: string, type: TdType, typeParameters?: TdReflection[]): TdReflection =>
+    ({ id, name, type, typeParameters, kind: Kind.TypeAlias, variant: 'declaration', sources });
+  const parameter = (id: number, name: string, fallback?: TdType): TdReflection =>
+    ({ id, name, kind: Kind.TypeParameter, variant: 'typeParam', default: fallback });
+  const paramType = (name: string): TdType => ({ type: 'reference', name, refersToTypeParameter: true });
+
+  it('binds generic alias arguments independently for each use', () => {
+    const pick = alias(250, 'Selected', react('Pick', to(100, 'ButtonProps'), paramType('K')), [parameter(251, 'K')]);
+    const use = (key: string): TdType => ({ ...to(250, 'Selected'), typeArguments: [{ type: 'literal', value: key }] });
+    const props: TdType = { type: 'intersection', types: [use('label'), use('onClick')] };
+    expect([...readTypedoc(project(pick, fn(300, props)), 0).component('Thing', FILE)!.props.keys()]).toEqual(['label', 'onClick']);
+  });
+
+  it('expands a generic alias nested inside a different instantiation of itself', () => {
+    const same = alias(250, 'Same', paramType('T'), [parameter(251, 'T')]);
+    const use = (type: TdType): TdType => ({ ...to(250, 'Same'), typeArguments: [type] });
+    const props = use(use(to(100, 'ButtonProps')));
+    expect(readTypedoc(project(same, fn(300, props)), 0).component('Thing', FILE)?.props.get('label')?.description).toBe('The text.');
+  });
+
+  it('resolves class base defaults through earlier parameters', () => {
+    const base: TdReflection = {
+      id: 250, name: 'Base', variant: 'declaration', kind: Kind.Class, sources,
+      typeParameters: [parameter(251, 'T'), parameter(252, 'P', paramType('T'))],
+      extendedTypes: [react('Component', paramType('P'))],
+    };
+    const component: TdReflection = {
+      id: 300, name: 'Thing', variant: 'declaration', kind: Kind.Class, sources,
+      extendedTypes: [{ ...to(250, 'Base'), typeArguments: [to(100, 'ButtonProps')] }],
+    };
+    expect(readTypedoc(project(base, component), 0).component('Thing', FILE)?.props.get('label')?.description).toBe('The text.');
+  });
+
+  it('reads a generic handle alias from its declared members', () => {
+    const handle = alias(250, 'Handle', object(252, [prop(253, 'reset', 'Resets the control.')]), [parameter(251, 'T')]);
+    const ref = react('RefAttributes', react('Ref', { ...to(250, 'Handle'), typeArguments: [to(100, 'ButtonProps')] }));
+    const docs = readTypedoc(project(handle, fn(300, ref)), 0).component('Thing', FILE)!;
+    expect([...docs.members.keys()]).toEqual(['reset']);
+  });
+
+  it('reads the selected member of an indexed identity map', () => {
+    const models = object(260, [{ ...prop(261, 'dialog', 'The outer member.'), type: to(100, 'ButtonProps') }]);
+    const map = alias(250, 'Identity', {
+      type: 'mapped', parameter: 'K', parameterType: { type: 'typeOperator', operator: 'keyof', target: models },
+      templateType: { type: 'indexedAccess', objectType: models, indexType: paramType('K') },
+    });
+    const props: TdType = { type: 'indexedAccess', objectType: to(250, 'Identity'), indexType: { type: 'literal', value: 'dialog' } };
+    const docs = readTypedoc(project(map, fn(300, props)), 0).component('Thing', FILE)!;
+    expect(docs.props.get('label')?.description).toBe('The text.');
+    expect(docs.props.has('dialog')).toBe(false);
+  });
+
   it('reads the props of a component wrapped in memo', () => {
     const memo: TdReflection = {
       id: 200,
@@ -297,6 +356,20 @@ describe('readTypedoc on the shapes a component and its props are declared in', 
     const unknown = picked(keyOf(react('HTMLAttributes')));
     expect([...unknown.props.keys()]).toEqual(['label']);
     expect(unknown.props.get('label')).toEqual({ description: 'A number.' });
+  });
+
+  it.each([
+    ['union', 'Pick', ['label']],
+    ['union', 'Omit', ['onClick']],
+    ['intersection', 'Pick', ['onClick', 'label']],
+    ['intersection', 'Omit', []],
+  ])('uses the keys of a %s alias in %s', (kind, utility, names) => {
+    const keys = alias(250, 'Keys', {
+      type: kind,
+      types: [object(251, [prop(252, 'label', 'Label.')]), object(253, [prop(254, 'label', 'Label.'), prop(255, 'onClick', 'Click.')])],
+    });
+    const props = react(utility, to(100, 'ButtonProps'), { type: 'typeOperator', operator: 'keyof', target: to(250, 'Keys') });
+    expect([...readTypedoc(project(keys, fn(300, props)), 0).component('Thing', FILE)!.props.keys()]).toEqual(names);
   });
 
   it("reads a ref handle an Omit drops as no handle of the component's", () => {
@@ -386,7 +459,7 @@ describe('readTypedoc on the shapes a component and its props are declared in', 
   it("reads a ref handle's accessor's comment from its get or set signature", () => {
     const props = object(501, [{ id: 502, name: 'ref', variant: 'declaration', kind: 1024, type: react('Ref', to(400, 'ThingHandle')) }]);
     const thing = readTypedoc(project(handle, fn(500, props)), 0).component('Thing', FILE)!;
-    expect(thing.members.get('value')).toEqual({ description: 'The current value.', signatures: [] });
+    expect(thing.members.get('value')).toEqual({ description: 'The current value.' });
   });
 
   it("reads an inline ref handle's members", () => {
@@ -399,7 +472,7 @@ describe('readTypedoc on the shapes a component and its props are declared in', 
     };
     const props: TdType = { type: 'intersection', types: [to(100, 'ButtonProps'), react('RefAttributes', object(510, [focus]))] };
     const thing = readTypedoc(project(fn(500, props)), 0).component('Thing', FILE)!;
-    expect(thing.members.get('focus')).toEqual({ description: 'Moves focus here.', signatures: ['() => void'] });
+    expect(thing.members.get('focus')).toEqual({ description: 'Moves focus here.' });
   });
 
   it("reads every call signature of a ref handle's function-valued property", () => {
@@ -422,7 +495,7 @@ describe('readTypedoc on the shapes a component and its props are declared in', 
     };
     const props: TdType = { type: 'intersection', types: [to(100, 'ButtonProps'), react('RefAttributes', object(520, [open]))] };
     const thing = readTypedoc(project(fn(500, props)), 0).component('Thing', FILE)!;
-    expect(thing.members.get('open')).toEqual({ description: 'Opens a row.', signatures: ['(id: string) => void', '(index: number) => void'] });
+    expect(thing.members.get('open')).toEqual({ description: 'Opens a row.' });
   });
 
   it('reads the props and instance members of a class component', () => {
@@ -445,7 +518,7 @@ describe('readTypedoc on the shapes a component and its props are declared in', 
     };
     const docs = readTypedoc(project(thing), 0).component('Thing', FILE)!;
     expect(docs.props.get('label')).toEqual({ description: 'The text.' });
-    expect(docs.members.get('focus')).toEqual({ description: 'Moves focus here.', signatures: ['() => void'] });
+    expect(docs.members.get('focus')).toEqual({ description: 'Moves focus here.' });
   });
 
   it("reads a class component's props through a generic base, as the type argument it is given", () => {
@@ -488,7 +561,7 @@ describe('withTypedoc', () => {
     ref: {
       type: 'ChartHandle',
       members: [
-        { name: 'toModel', kind: 'method', signature: '(pt: Point) => Point', readonly: false },
+        { name: 'toModel', kind: 'method', signature: '(pt: Point) => Point', readonly: false, overloads: ['(points: Point[]) => Point'], overloadRefs: [[{ start: 9, end: 14, type: 'Point' }]] },
         { name: 'width', kind: 'property', signature: 'number', readonly: true },
       ],
     },
@@ -498,10 +571,9 @@ describe('withTypedoc', () => {
   });
   const docs = readTypedoc(project, 1000, href);
   const older = () => 500;
-  const pointIn = (text: string) => [...text.matchAll(/\bPoint\b/g)].map(({ index }) => ({ start: index, end: index + 5, type: 'Point' }));
 
-  it("keeps the live rows and types, and takes TypeDoc's comments, overloads and page", () => {
-    const merged = withTypedoc(live(), docs, pointIn, older);
+  it("keeps the live rows and types, and takes TypeDoc's comments and page", () => {
+    const merged = withTypedoc(live(), docs, older);
     expect(merged.href).toBe('ref:@demo/ui/Chart');
     expect(merged.props.map((p) => p.name)).toEqual(['label', 'size', 'loud', 'fresh']);
     expect(merged.props[0]?.description).toMatch(/\[`Point`\]\(ref:@demo\/ui\/Point\)/);
@@ -514,8 +586,8 @@ describe('withTypedoc', () => {
       signature: '(pt: Point) => Point',
       readonly: false,
       description: 'Maps a plot point to the model.',
-      overloads: ['<T>(x: number, ...rest: (number | T)[]) => Point'],
-      overloadRefs: [[{ start: 43, end: 48, type: 'Point' }]],
+      overloads: ['(points: Point[]) => Point'],
+      overloadRefs: [[{ start: 9, end: 14, type: 'Point' }]],
     });
     expect(merged.inherited).toEqual([{ from: 'DomProps', count: 2 }]);
     expect(merged.types).toEqual(live().types);
@@ -524,19 +596,19 @@ describe('withTypedoc', () => {
   it("takes a ref member's deprecation from TypeDoc, as a prop's", () => {
     const deprecating: TypedocDocs = {
       mtime: 1000,
-      component: () => ({ props: new Map(), members: new Map([['width', { deprecated: 'use `size`', signatures: [] }]]) }),
+      component: () => ({ props: new Map(), members: new Map([['width', { deprecated: 'use `size`' }]]) }),
     };
-    expect(withTypedoc(live(), deprecating, pointIn, older).ref?.members[1]?.deprecated).toBe('use `size`');
+    expect(withTypedoc(live(), deprecating, older).ref?.members[1]?.deprecated).toBe('use `size`');
   });
 
   it('reads the live API alone when a file it was read from changed after the JSON was written', () => {
-    expect(withTypedoc(live(), docs, pointIn, () => 2000)).toEqual(live());
+    expect(withTypedoc(live(), docs, () => 2000)).toEqual(live());
   });
 
   it('reads the live API alone without a JSON, or where TypeDoc does not document the component', () => {
-    expect(withTypedoc(live(), null, pointIn, older)).toEqual(live());
+    expect(withTypedoc(live(), null, older)).toEqual(live());
     const elsewhere = { ...live(), component: { name: 'Chart', file: '/repo/Other.tsx' } };
-    expect(withTypedoc(elsewhere, docs, pointIn, older)).toEqual(elsewhere);
+    expect(withTypedoc(elsewhere, docs, older)).toEqual(elsewhere);
   });
 });
 
@@ -642,7 +714,7 @@ describe('typeText', () => {
       parameters: [{ id: 3, kind: 32768, name: 'key', type: t }],
       type: t,
     };
-    expect(signatureText(signature)).toBe("<T extends string = 'a'>(key: T) => T");
+    expect(typeText({ type: 'reflection', declaration: { id: 0, kind: 65536, name: '__type', signatures: [signature] } })).toBe("<T extends string = 'a'>(key: T) => T");
   });
 
   it("prints an object type's readonly members as readonly", () => {

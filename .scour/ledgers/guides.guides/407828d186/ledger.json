@@ -317,6 +317,66 @@
    "at": "2026-12-25T18:42:41.283Z",
    "matcher": "claude-opus-5-6",
    "findings": 10
+  },
+  {
+   "n": 28,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/28-codex.md",
+   "costUsd": 0.4409099000000001,
+   "minutes": 2.3486,
+   "at": "2026-12-27T19:25:53.264Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 29,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/29-codex.md",
+   "costUsd": 0.4565158,
+   "minutes": 2.44345,
+   "at": "2026-12-27T19:28:25.821Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 30,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/30-codex.md",
+   "costUsd": 0.38774770000000003,
+   "minutes": 1.9073333333333333,
+   "at": "2026-12-27T19:30:24.798Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 31,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/31-codex.md",
+   "costUsd": 0.4320736,
+   "minutes": 2.6129333333333333,
+   "at": "2026-12-27T19:33:05.053Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 32,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/32-codex.md",
+   "costUsd": 0.49037949999999997,
+   "minutes": 2.7605,
+   "at": "2026-12-27T19:35:56.197Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -1432,6 +1492,337 @@
      26
     ]
    }
+  },
+  {
+   "id": "D46",
+   "claim": "Restoring history loses the original state of a replacement between guide IDs",
+   "where": "packages/guides/src/guides/ops.ts:114 (swapGuideOp)",
+   "severity": "medium",
+   "scenario": "Start with guides [A, B, C] and replace B with a changed C. Save the applied history with session-only ops kept, then rebuild it beside [A, changed C]. The rebuilt inverse swaps changed C for B, producing [A, B]. Undo should restore [A, B, C], including C's previous value. Even with a fresh destination ID, a stale caller-supplied B is restored in place of the B actually removed.",
+   "size": "design",
+   "cause": "the serialized swap omits both steps' captured preimages and the removed guide's index",
+   "confidence": "sure",
+   "firstOccasion": 28,
+   "sightings": [
+    28,
+    29,
+    30,
+    31,
+    32
+   ],
+   "sources": {
+    "codex": [
+     28,
+     29,
+     30,
+     31,
+     32
+    ]
+   },
+   "fix": [
+    "packages/guides/src/guides/ops.ts"
+   ]
+  },
+  {
+   "id": "D47",
+   "claim": "A group on one parallax plane misplaces its children from other planes in the reported bounds",
+   "where": "packages/guides/src/guides/alignment/sceneBounds.ts:57 (worldBoundsOf)",
+   "severity": "medium",
+   "scenario": "Put a group at x=0 with width 10 on the camera plane and a child at x=100 with width 10 on a higher layer with a plane map of x scale 2 and zero offset. The child draws at camera-world x=50–55. Reading the child alone reports that interval, but reading the group includes a child extent out to x=110. The group measurement should include the child where it draws, so alignment and spacing do not snap to the phantom edge.",
+   "size": "design",
+   "cause": "recursive member bounds share the parent's scale and are unioned before the root's single plane mapping",
+   "confidence": "sure",
+   "firstOccasion": 28,
+   "sightings": [
+    28,
+    31
+   ],
+   "sources": {
+    "codex": [
+     28,
+     31
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/drawnBounds.ts",
+    "packages/guides/src/guides/alignment/sceneBounds.ts"
+   ]
+  },
+  {
+   "id": "D48",
+   "claim": "Equal-spacing matching counts the two gaps of a target underneath the moving box",
+   "where": "packages/guides/src/guides/alignment/spacing.ts:246 (equalGaps)",
+   "severity": "low",
+   "scenario": "Use three targets at x=0–10, 20–30, and 40–50 in the same row and put the moving box directly on the middle target. At tolerance zero, matchSpacing marks the two existing 10-unit gaps as a spacing match for the moving box. Both belong to the middle target already. The duplicate-target exclusion should suppress both, as it does when the covered target has only one matching gap.",
+   "size": "function",
+   "cause": "the duplicate check compares each side separately, so the other copied side validates it",
+   "confidence": "sure",
+   "recurs": "D14",
+   "firstOccasion": 28,
+   "sightings": [
+    28
+   ],
+   "sources": {
+    "codex": [
+     28
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Alignment targets can include children fully outside their container's clip",
+   "where": "packages/guides/src/guides/alignment/sceneBounds.ts:57 (worldBoundsOf)",
+   "severity": "medium",
+   "scenario": "Give a 50×50 group an outline clip and put a child at local x=100. The child contributes no visible ink. Measuring the group through siblingBounds still expands its alignment box past x=100, offering a snap edge beyond the clip.",
+   "size": "design",
+   "cause": "the bounds reader unions painted members without applying ancestor clips",
+   "confidence": "sure",
+   "firstOccasion": 28,
+   "sightings": [
+    28
+   ],
+   "sources": {
+    "codex": [
+     28
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Small-unit layouts lose equal-spacing gaps that are visible on screen",
+   "where": "packages/guides/src/guides/alignment/spacing.ts:63 (neighborGaps)",
+   "severity": "low",
+   "scenario": "Rescale a row of two rectangles to width and height 0.00001 and leave an x gap of 0.0000008. At the 10,000,000× scale a caller can supply to display a small-unit document, the rectangles are 100 px wide and the gap is 8 px wide. measureGaps drops the gap, so matchSpacing cannot reuse it. Rescaling the same visible layout into larger units preserves the gap.",
+   "size": "design",
+   "cause": "the spacing geometry uses a fixed world-unit epsilon as a minimum gap",
+   "confidence": "sure",
+   "firstOccasion": 28,
+   "sightings": [
+    28,
+    30,
+    31
+   ],
+   "sources": {
+    "codex": [
+     28,
+     30,
+     31
+    ]
+   },
+   "fix": [
+    "packages/guides/src/guides/alignment/spacing.ts"
+   ]
+  },
+  {
+   "id": "D51",
+   "claim": "Measuring gaps repeatedly scans the same strip for stacked targets",
+   "where": "packages/guides/src/guides/alignment/spacing.ts:95 (measureGapSpans)",
+   "severity": "medium",
+   "scenario": "Duplicate objects in place in two separated stacks of 500 same-size targets in one row. Every member of each stack has all 500 objects in the opposite stack tied for nearest. Both walks generate 500,000 candidates and scan all 1,000 targets per candidate before collapsing them to a single gap. Starting a spacing drag can stall on the first measurement despite there being just one distinct strip to check.",
+   "size": "function",
+   "cause": "candidate deduplication runs after per-pair obstruction scans",
+   "confidence": "sure",
+   "firstOccasion": 28,
+   "sightings": [
+    28,
+    30,
+    31
+   ],
+   "sources": {
+    "codex": [
+     28,
+     30,
+     31
+    ]
+   },
+   "fix": [
+    "packages/guides/src/guides/alignment/spacing.ts"
+   ]
+  },
+  {
+   "id": "D52",
+   "claim": "Equal-spacing snap counts one opening twice when its marker shifts across the row",
+   "where": "packages/guides/src/guides/alignment/spacing.ts:246 (equalGaps)",
+   "severity": "medium",
+   "scenario": "Measure x spacing between targets spanning x=0–20 and x=30–40, both at y=0–10. A moving box at x=11–19 and y=5–15 with x tolerance 1 can snap right one unit. Its resulting gap and the reference both occupy x=20–30 beside the same right target, but their markers sit at y=7.5 and y=5. The matcher reports equal spacing by counting this single opening twice. The existing overlap with the left target has depth 8 before and after the move, so collision validation lets the offer through.",
+   "size": "function",
+   "cause": "marker position used as gap identity for matching",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29,
+    30,
+    32
+   ],
+   "sources": {
+    "codex": [
+     29,
+     30,
+     32
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Guide updates silently discard changes to symbol-keyed metadata because sameGuide does not compare symbol keys",
+   "where": "packages/guides/src/guides/sameGuide.ts:8 (sameGuide)",
+   "severity": "low",
+   "scenario": "Store a guide with an extra enumerable field keyed by a symbol, then call addGuide with the same id and geometry and a new value under that symbol. Both objects satisfy Guide, and symbol-keyed fields survive object spread. The equality check skips the field, so the store keeps the old guide and subscribers hear nothing. The same comparator already treats changes to extra string-keyed fields as an update.",
+   "size": "function",
+   "cause": "Object.keys omits enumerable symbol keys",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29,
+    32
+   ],
+   "sources": {
+    "codex": [
+     29,
+     32
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "matchSpacing's documented tie-break names the axis that the code keeps as the one it drops",
+   "where": "packages/guides/src/guides/alignment/spacing.ts:278 (matchSpacing)",
+   "severity": "low",
+   "scenario": "Use two equally near x and y offers that jointly hit a diagonal target, as in the existing test with two +4 offers. The public comment says the farther axis is dropped with x on a tie. The code and test keep x and drop y, so a caller following the documented tie-break predicts the opposite result.",
+   "size": "line",
+   "cause": "tie-break prose describes the retained axis as the discarded one",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29
+   ],
+   "sources": {
+    "codex": [
+     29
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Sibling bounds can offer the invisible operands of a live boolean as alignment targets",
+   "where": "packages/guides/src/guides/alignment/sceneBounds.ts:92 (siblingIds)",
+   "severity": "low",
+   "scenario": "Use siblingBounds for one operand id in a live boolean group, such as the group produced by booleanGroupAction. Its other operands are siblings and their raw poses still exist for editing. The boolean group's consumesChildren flag suppresses their own drawing via nodeGates.parts, but nodeGates.hidden does not account for that flag. The helper returns the invisible operands as world boxes to measure spacing against, including for subtraction operands outside the visible result.",
+   "size": "function",
+   "cause": "sibling eligibility uses the hidden gate without checking which parts draw",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29
+   ],
+   "sources": {
+    "codex": [
+     29
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "A cross-ID guide inverse disappears from history snapshots",
+   "where": "packages/guides/src/guides/ops.ts:132 (inverseOf)",
+   "severity": "low",
+   "scenario": "Apply a cross-ID replacement from a to b, then apply its returned inverse through history as a new undoable operation. Serialize with keepSessionOnly and restore alongside the resulting guide list. The inverse step disappears from the snapshot because it has no name. Undo should first reverse that step, changing a back to b.",
+   "size": "design",
+   "cause": "cross-ID replacement inverses are anonymous composite ops",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30
+   ],
+   "sources": {
+    "codex": [
+     30
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Pose-only world bounds return the computed path box for derived nodes",
+   "where": "packages/guides/src/guides/alignment/sceneBounds.ts:39 (worldBoundsOf)",
+   "severity": "low",
+   "scenario": "Read a derived-path node whose computed path extends beyond its stored pose box with worldBoundsOf(scene, [id], { includeStroke: false }). The documented pose-only option still asks drawnAabbOf to use drawnBoundsScene, which substitutes the computed path before it checks includeStroke. The returned bounds enclose the computed path, so a caller trying to align to the pose box gets different edges.",
+   "size": "function",
+   "cause": "the pose-only option is forwarded as a stroke flag through the derived-path reader",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30,
+    32
+   ],
+   "sources": {
+    "codex": [
+     30,
+     32
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "JSON history round-trips turn infinite guide spans into finite spans",
+   "where": "packages/guides/src/guides/ops.ts:50 (addGuideOp)",
+   "severity": "low",
+   "scenario": "Add an x guide with span { min: 20, max: Infinity }, a half-line supported by createGuidesLayer. Save with keepSessionOnly and round-trip the snapshot through JSON as in ops.test.ts. Restore, undo, and redo. JSON changes max to null, rebuildGuideOp accepts it unchanged, and the overlay projects that endpoint as world zero. The redone guide should still extend from 20 to infinity. The same encoding issue affects guides captured for undo.",
+   "fix": [
+    "packages/guides/src/guides/ops.ts"
+   ],
+   "size": "design",
+   "cause": "numeric span endpoints passed directly through JSON op arguments",
+   "confidence": "sure",
+   "firstOccasion": 31,
+   "sightings": [
+    31
+   ],
+   "sources": {
+    "codex": [
+     31
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Custom alignment poses can omit the descriptor required to read them",
+   "where": "packages/guides/src/guides/alignment/derive.ts:28 (deriveAlignmentGuides)",
+   "severity": "low",
+   "scenario": "A caller with a custom pose type stores its rectangle in a bounds field and calls deriveAlignmentGuides on those poses without options. The generic call typechecks, but the default descriptor returns the pose as if it were a rectangle and every target is discarded for lacking finite top-level coordinates. The call should require a descriptor for pose types the default cannot read.",
+   "fix": [
+    "packages/guides/src/guides/alignment/types.ts"
+   ],
+   "size": "design",
+   "cause": "descriptor optional for unconstrained pose types",
+   "confidence": "sure",
+   "firstOccasion": 31,
+   "sightings": [
+    31
+   ],
+   "sources": {
+    "codex": [
+     31
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "worldBoundsOf uses a scalar camera scale for screen-pixel strokes, so the bounds of transformed nodes overstate the stroke",
+   "where": "packages/guides/src/guides/alignment/sceneBounds.ts:56 (worldBoundsOf)",
+   "severity": "medium",
+   "scenario": "Read a rectangle with transform [2,0,0,1] and a centered 4px stroke at camera scale 1. With scale omitted or given as 1, the drawn-bounds reader adds 2 pose units on each side and the transform doubles the horizontal outset to 4 world units. Passing the equivalent {x:1,y:1} scale supplies the node-to-screen matrix, giving the correct horizontal outset of 2 world units. The scalar and default forms put derived guides outside the visible ink.",
+   "size": "line",
+   "cause": "passing the raw scale on the default plane instead of the normalized camera vector",
+   "confidence": "sure",
+   "firstOccasion": 32,
+   "sightings": [
+    32
+   ],
+   "sources": {
+    "codex": [
+     32
+    ]
+   }
   }
  ],
  "lines": 815,
@@ -1453,9 +1844,45 @@
    "from": "a0e7fb6e20a01f9f1f8c74e456274f1cc8b550d1",
    "to": "71c128ca90ed021e57d0aca4d1aacf831224bf6a",
    "changed": true
+  },
+  {
+   "id": "D35",
+   "run": null,
+   "verdict": "fixed",
+   "after": 27,
+   "from": "bf034fda53acdac11be85ffe6c2dd575350a6bfc",
+   "to": "a0864254e4bdbae024327fc0e99d5fd5496ecab4",
+   "changed": true
+  },
+  {
+   "id": "D36",
+   "run": null,
+   "verdict": "fixed",
+   "after": 27,
+   "from": "a0864254e4bdbae024327fc0e99d5fd5496ecab4",
+   "to": "a0864254e4bdbae024327fc0e99d5fd5496ecab4",
+   "changed": false
+  },
+  {
+   "id": "D37",
+   "run": null,
+   "verdict": "fixed",
+   "after": 27,
+   "from": "a0864254e4bdbae024327fc0e99d5fd5496ecab4",
+   "to": "a0864254e4bdbae024327fc0e99d5fd5496ecab4",
+   "changed": false
+  },
+  {
+   "id": "D38",
+   "run": null,
+   "verdict": "fixed",
+   "after": 27,
+   "from": "a0864254e4bdbae024327fc0e99d5fd5496ecab4",
+   "to": "a0864254e4bdbae024327fc0e99d5fd5496ecab4",
+   "changed": false
   }
  ],
- "reviewAt": "bf034fda53acdac11be85ffe6c2dd575350a6bfc",
+ "reviewAt": "57dc33454f55e77583c2e323a6c61fdda9a19993",
  "fixMoves": [
   {
    "run": 754,
@@ -1477,6 +1904,12 @@
    "from": "71c128ca90ed021e57d0aca4d1aacf831224bf6a",
    "to": "bf034fda53acdac11be85ffe6c2dd575350a6bfc",
    "kept": 1
+  },
+  {
+   "after": 27,
+   "from": "a0864254e4bdbae024327fc0e99d5fd5496ecab4",
+   "to": "57dc33454f55e77583c2e323a6c61fdda9a19993",
+   "kept": 0.936
   }
  ]
 }

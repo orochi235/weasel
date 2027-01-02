@@ -30,6 +30,18 @@ function Control({ grab, onEnded }: { grab: (edit: OngoingAction) => void; onEnd
 }
 
 describe('useOngoingAction', () => {
+  it('opens an edit through input with no params', () => {
+    const log: string[] = [];
+    const registry = fakeRegistry('control', log);
+    let edit!: OngoingAction;
+    render(<ActionsContext.Provider value={registry}><Control grab={(value) => { edit = value; }} /></ActionsContext.Provider>);
+    edit.commit();
+    expect(log).toEqual([]);
+    expect(edit.input()).toBe(true);
+    edit.commit();
+    expect(log).toEqual(['control:begin fill', 'control:commit']);
+  });
+
   it('keeps a newer control when a reentrant begin supersedes the outer begin', () => {
     const log: string[] = [];
     const live = fakeRegistry('inner', log);

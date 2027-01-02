@@ -6,8 +6,8 @@ import { markerDrawCommands, placedMarkerCommands, shapeDrawsFor } from './marke
 import { resolveStrokeLengths, type ResolvedCommandStroke } from './strokeLengths';
 import { markerHeads, markerPlacementMap, markerPlacements, markerReach, markerShape, strokeMetricOf, type StrokeSpaces } from '@weasel-js/stroke';
 import { registerMarker, type MarkerEntry } from '@weasel-js/stroke';
-import { PATH_Z, PATH_M, PATH_L, boundsOfPath, flatSubpaths, pathFromD, resolveCorners, transformPath, withCorner, type PolygonPath } from '@weasel-js/geom';
-import type { CommandStroke } from '@weasel-js/paint';
+import { PATH_Z, PATH_M, PATH_L, mat3, boundsOfPath, flatSubpaths, pathFromD, resolveCorners, transformPath, withCorner, type PolygonPath } from '@weasel-js/geom';
+import type { CommandPaint, CommandStroke } from '@weasel-js/paint';
 
 const LINE: PolygonPath = {
   kind: 'polygon',
@@ -95,6 +95,38 @@ describe('markerDrawCommands', () => {
     expect(boundsOfPath(expectPath(onScreen).path)).toEqual(boundsOfPath(expectPath(inWorld).path));
     // @ts-expect-error an unresolved `{ px }` size has no transform to resolve against here
     markerDrawCommands(LINE, raw, 2, undefined);
+  });
+
+  it.each([5, 10, 21])('reuses the placement scale for a %s px marker outline', (px) => {
+    const model = mat3.fromAffine([2, 0, 0, 0.605, 0, 0]);
+    const paint: CommandPaint = {
+      kind: 'radial-gradient',
+      center: { x: 0, y: 0 },
+      radius: 100,
+      stops: [{ offset: 0, color: '#fff' }, { offset: 1, color: '#000' }],
+      units: 'local',
+    };
+    const dispose = registerMarker({
+      id: 'app:screen-ring',
+      fill: 'none',
+      outline: { width: 0.1 },
+      path: ({ size }) => pathFromD(`M0 0L${size} 0`) as PolygonPath,
+    });
+    try {
+      const raw: CommandStroke = { paint, width: 2, markerEnd: { key: 'app:screen-ring', size: { px } } };
+      const { cmd, spaces } = resolveStrokeLengths(model, { kind: 'path', path: LINE, stroke: raw });
+      const [head] = cachedMarkerHeads(LINE, raw, cmd.stroke, 2, undefined, spaces);
+      const [group] = placedMarkerCommands(LINE, cmd.stroke, 2, undefined, spaces);
+      expect(group).toMatchObject({ kind: 'group', transform: head.transform, keepPaintFrame: true });
+      if (group.kind !== 'group') throw new Error('Expected a placement group');
+      const [outline] = group.children;
+      expect(outline).toEqual(head.draws[0].cmd);
+      if (outline.kind !== 'path' || !outline.stroke) throw new Error('Expected an outline path');
+      const resolved = resolveStrokeLengths(mat3.multiply(model, group.transform!), { ...outline, stroke: outline.stroke });
+      expect(resolved.cmd.stroke?.width).toBe(head.draws[0].cmd.stroke?.width);
+    } finally {
+      dispose();
+    }
   });
 
   it('emits fill and outline together when an entry declares both', () => {

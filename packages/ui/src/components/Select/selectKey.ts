@@ -34,7 +34,7 @@ export function useSelectKey<T extends OptionKey>(p: SelectKeyProps<T>): {
     if (p.selectedKey === undefined) setOwnKey(key);
     p.onSelectionChange?.(key);
   };
-  const { dispatching } = useSelectReset(p.triggerRef, {
+  const { dispatching, cancel } = useSelectReset(p.triggerRef, {
     storedKey, drawnKey, mixed: p.mixed, refuses: p.shut,
     initialKey: p.defaultSelectedKey ?? mountedKey,
     onReset: take,
@@ -45,7 +45,9 @@ export function useSelectKey<T extends OptionKey>(p: SelectKeyProps<T>): {
       if (p.shut || dispatching()) return;
       // A mixed select hands React Aria no value, so its arrows step from there.
       const key = p.pick(drawnKey, picked);
-      if (key !== undefined) take(key as T | null);
+      if (key === undefined) return;
+      cancel();
+      take(key as T | null);
     },
   };
 }

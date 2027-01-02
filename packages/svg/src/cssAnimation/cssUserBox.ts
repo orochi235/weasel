@@ -54,7 +54,7 @@ function solidStrokeOf(el: Element): Stroke | null {
   const stroke = underlyingValueOf(el, 'stroke');
   if (stroke === null || stroke.trim().toLowerCase() === 'none') return null;
   // The paint is any, since only what it covers is asked.
-  const read = coreStroke(readStroke({ ...styleAt(el), stroke: 'black' }, new Map(), quiet));
+  const read = coreStroke(readStroke({ ...styleAt(el), stroke: 'black' }, new Map(), quiet, false, false, false, el));
   if (!read) return null;
   const { paint, width, cap, join, miterLimit } = read;
   return { paint, width, ...(cap ? { cap } : {}), ...(join ? { join } : {}), ...(miterLimit !== undefined ? { miterLimit } : {}) };

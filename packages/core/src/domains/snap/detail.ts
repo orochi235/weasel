@@ -22,3 +22,37 @@ export function snapDetail({
     drawnGeneration: layerIsPainted ? NaN : drawn?.generation?.() ?? NaN,
   };
 }
+
+let nextLayerGeneration = 0;
+
+/** A gesture's view gate, sampled once per query so sources can reuse results while its answers hold. */
+export function createSnapDetail(
+  inputs: Parameters<typeof snapDetail>[0],
+): () => SnapDetail {
+  const { scene, layerIsPainted, lod } = inputs;
+  if (!scene || !layerIsPainted) return () => snapDetail(inputs);
+  const painted = new Map<string, boolean>();
+  let previous: { drawn: DrawnRungs | undefined; generation: number | undefined; detail: SnapDetail } | undefined;
+  return () => {
+    const layers = scene.layers;
+    let changed = painted.size !== layers.length;
+    for (const { id } of layers) {
+      const shows = layerIsPainted(id);
+      if (painted.get(id) !== shows) {
+        painted.set(id, shows);
+        changed = true;
+      }
+    }
+    if (painted.size !== layers.length) {
+      const ids = new Set(layers.map(({ id }) => id));
+      for (const id of painted.keys()) if (!ids.has(id)) painted.delete(id);
+    }
+    const drawn = lod?.();
+    const generation = drawn?.generation?.();
+    if (!changed && previous && previous.drawn === drawn && previous.generation === generation && (!drawn || generation !== undefined)) return previous.detail;
+    const detail = snapDetail({ scene, lod: () => drawn, layerIsPainted: (layer) => painted.get(layer) ?? true });
+    detail.drawnGeneration = drawn && generation === undefined ? NaN : --nextLayerGeneration;
+    previous = { drawn, generation, detail };
+    return detail;
+  };
+}

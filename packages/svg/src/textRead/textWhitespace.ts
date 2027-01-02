@@ -17,12 +17,12 @@ const XML_NS = 'http://www.w3.org/XML/1998/namespace';
  * weasel's own `<text>` output carries it, because the runs model stores real
  * line breaks and SVG's default whitespace handling would collapse them away.
  */
-export function preservesSpace(el: Element): boolean {
+export function preservesSpace(el: Element, onWarn?: (message: string) => void): boolean {
   for (let e: Element | null = el; e; e = instanceParentOf(e)) {
     const raw = ownProp(e, 'white-space');
     if (raw !== null && raw.trim().toLowerCase() === 'initial') return false;
     if (raw !== null && keepsParent(raw)) continue;
-    const css = ownValue(e, 'white-space');
+    const css = ownValue(e, 'white-space', e === el ? onWarn : undefined);
     if (css !== undefined) return css === 'preserve';
     const v = e.getAttributeNS(XML_NS, 'space') ?? e.getAttribute('xml:space');
     if (v === 'preserve') return true;
@@ -38,7 +38,7 @@ export const isCharacterData = (node: Node): boolean => node.nodeType === 3 || n
 export const glyphCount = (text: string): number => Array.from(text).length;
 
 /** What each text node of a `<text>` holds once SVG has handled its white space. */
-export type KeptText = ReadonlyMap<Node, string>;
+export type KeptText = ReadonlyMap<Node, string> & { readonly preserved: ReadonlySet<Element> };
 
 /**
  * The characters of `text`'s content SVG keeps, by text node, as browsers draw it: newlines and tabs read as spaces,
@@ -47,14 +47,16 @@ export type KeptText = ReadonlyMap<Node, string>;
  * reproduces. A node under `xml:space="preserve"` keeps every character. Each one kept is a glyph, which a
  * positioning list counts.
  */
-export function keptText(text: Element): KeptText {
-  const out = new Map<Node, string>();
+export function keptText(text: Element, onWarn?: (message: string) => void): KeptText {
+  const preserved = new Set<Element>();
+  const out = Object.assign(new Map<Node, string>(), { preserved });
   /** The last node that kept anything, and whether its space folds. */
   let last: Node | undefined;
   let folds = false;
   let afterSpace = true;
   const walk = (el: Element): void => void nested(undefined, () => {
-    const preserve = preservesSpace(el);
+    const preserve = preservesSpace(el, el === text ? undefined : onWarn);
+    if (preserve) preserved.add(el);
     for (const child of Array.from(el.childNodes)) {
       if (child.nodeType === 1) {
         if (!leftOutOfText(child as Element)) walk(child as Element);

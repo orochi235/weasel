@@ -44,7 +44,11 @@ export function addTypeDefs(reading: TypeDefReading, from: ts.Node, text: string
       spec === undefined
         ? memberNamed(reading, scope.find((s) => s.getName() === head), rest)
         : memberNamed(reading, importedModule(reading, from, spec), [head, ...rest]);
-    if (symbol) addTypeDef(reading, symbol, into, name);
+    const member = symbol?.getDeclarations()?.find(tsm.isEnumMember);
+    if (member && rest.length > 0) {
+      const owner = checker.getSymbolAtLocation(member.parent.name);
+      if (owner) addTypeDef(reading, owner, into, name.slice(0, name.lastIndexOf('.')));
+    } else if (symbol) addTypeDef(reading, symbol, into, name);
   }
 }
 
@@ -82,10 +86,11 @@ interface Reference {
   name: string;
   /** The module an `import('…')` type names it from. */
   spec?: string;
-  /** Offsets into the text, and where the name's first segment ends. */
+  /** Offsets into the text, including the ends of the head and the containing qualified name. */
   start: number;
   end: number;
   headEnd: number;
+  ownerEnd: number;
 }
 
 const PREFIX = 'type T = ';
@@ -112,6 +117,7 @@ function referencesIn(tsm: typeof ts, text: string): Reference[] {
       start: at(name.getStart(file)),
       end: at(name.end),
       headEnd: at(head.end),
+      ownerEnd: at(tsm.isQualifiedName(name) ? name.left.end : tsm.isPropertyAccessExpression(name) ? name.expression.end : name.end),
     });
   };
   const visit = (node: ts.Node, outer: ReadonlySet<string>): void => {
@@ -146,10 +152,12 @@ function referencesIn(tsm: typeof ts, text: string): Reference[] {
  */
 export function typeRefsIn(tsm: typeof ts, text: string, types: ReadonlySet<string>): ApiTypeRef[] {
   if (types.size === 0) return [];
-  return referencesIn(tsm, text).flatMap(({ name, spec, start, end, headEnd }) => {
+  return referencesIn(tsm, text).flatMap(({ name, spec, start, end, headEnd, ownerEnd }) => {
     if (types.has(name)) return [{ start, end, type: name }];
+    const owner = name.slice(0, name.lastIndexOf('.'));
+    if (owner && types.has(owner)) return [{ start, end: ownerEnd, type: owner }];
     const head = name.slice(0, name.indexOf('.'));
-    return spec === undefined && name.includes('.') && types.has(head) ? [{ start, end: headEnd, type: head }] : [];
+    return owner && spec === undefined && types.has(head) ? [{ start, end: headEnd, type: head }] : [];
   });
 }
 

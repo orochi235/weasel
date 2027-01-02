@@ -6,7 +6,7 @@
  * it no longer has, are dropped.
  */
 import type { ActionDeps, NodeId } from '@weasel-js/routing';
-import { countPathAnchors, type PointOrigin, type PolygonPath } from '@weasel-js/geom';
+import { countPathAnchors, transformPath, type PointOrigin, type PolygonPath } from '@weasel-js/geom';
 import type { Node, Scene } from 'core/scene/types';
 import type { Op } from '@weasel-js/history';
 import { createSetPoseOp } from 'core/ops/setPose';
@@ -17,6 +17,8 @@ import { documentFramesOf, drawnNodeOf, nodeFrameOf, shownIn } from 'domains/pat
 import { withoutShapeGenerator } from 'domains/paths/shapeGenerator';
 import { withoutGeometryBoundData } from 'domains/paths/pathEditExtension';
 import { anchorDataPatch, withAnchorDataFitting, withoutAnchorData } from 'domains/paths/anchorData';
+import { planeMatrix, planeToPlane, type PlaneMap } from 'core/viewport/parallax';
+import { planeOf } from '../planes/planeInput';
 import { withoutDerivation } from '../defaults/copySubtree';
 
 
@@ -29,6 +31,8 @@ export interface PathNode {
    *  world-space edit is stored against. `node` itself at the root. */
   shown: Node<unknown, string, unknown>;
   path: PolygonPath;
+  /** The path operation's coordinates back into this node's layer. */
+  pathToLayer?(path: PolygonPath): PolygonPath;
   /** A world pose of `shown`'s kind as the pose `node` stores. */
   local(worldPose: unknown): unknown;
   /** The painters of the scene holding it, which `path` was read through and a store goes through too. */
@@ -37,10 +41,51 @@ export interface PathNode {
 
 const asStored = (pose: unknown): unknown => pose;
 
-/** The operand leaves that hold an editable polygon, in operand order. */
-export function operandPathNodes(deps: ActionDeps | undefined): PathNode[] {
+/** Expand group operands depth first, preserving each visible descendant once in operand order. */
+export function pathOperandIds(scene: Scene<unknown, string, unknown>, ids: readonly string[]): NodeId[] {
+  const visited = new Set<NodeId>();
+  const leaves: NodeId[] = [];
+  function visit(id: NodeId): void {
+    if (visited.has(id)) return;
+    visited.add(id);
+    if (scene.get(id)?.kind !== 'group') {
+      leaves.push(id);
+      return;
+    }
+    for (const child of scene.childrenOf(id)) if (!scene.isHidden(child)) visit(child);
+  }
+  for (const id of ids) visit(id as NodeId);
+  return leaves;
+}
+
+/** Whether a live derivation supplies the path or pose instead of the stored geometry. */
+export function hasDerivedPathGeometry(node: Node<unknown, string, unknown>): boolean {
+  return !!(node.derivePath || node.derivePose);
+}
+
+/** The operand leaves that hold an editable polygon, in operand order. In-place edits leave derived paths alone. */
+export function operandPathNodes(deps: ActionDeps | undefined, edit?: 'in-place'): PathNode[] {
   const scene = deps?.scene as Scene<unknown, string, unknown> | undefined;
-  return scene ? pathNodesOf(scene, deps?.operands?.get() ?? []) : [];
+  if (!scene) return [];
+  const ids = pathOperandIds(scene, deps?.operands?.get() ?? []);
+  const nodes = pathNodesOf(scene, ids, undefined, edit);
+  const first = nodes.at(0);
+  if (!first || !deps?.view) return nodes;
+  const plane = planeOf(deps.view, first.node.layer);
+  return nodes.map((node) => node.node.layer === first.node.layer ? node : pathNodeInPlane(node, deps.view, plane));
+}
+
+/** Read a node's path in another plane and carry edits back to its own layer on write. */
+export function pathNodeInPlane(node: PathNode, view: unknown, target: PlaneMap | null): PathNode {
+  const source = planeOf(view, node.node.layer);
+  const there = planeToPlane(source, target);
+  if (!there) return node;
+  const back = planeMatrix(planeToPlane(target, source)!);
+  return {
+    ...node,
+    path: transformPath(node.path, planeMatrix(there)) as PolygonPath,
+    pathToLayer: (path) => transformPath(path, back) as PolygonPath,
+  };
 }
 
 /** The leaves among `ids` that hold an editable polygon, in the order given,
@@ -53,13 +98,14 @@ export function pathNodesOf(
   scene: Scene<unknown, string, unknown>,
   ids: readonly string[],
   shapeOf?: (id: string) => { pose: unknown; data: unknown } | undefined,
+  edit?: 'in-place',
 ): PathNode[] {
   const out: PathNode[] = [];
   const shapes = nodeShapesOf(scene);
   let documentFrames: ReturnType<typeof documentFramesOf> | null = null;
   for (const id of ids) {
     const found = scene.get(id as NodeId);
-    if (!found || found.kind !== 'mark') continue;
+    if (!found || found.kind !== 'mark' || (edit === 'in-place' && hasDerivedPathGeometry(found))) continue;
     const shape = shapeOf?.(id);
     const node = shape ? ({ ...found, pose: shape.pose, data: shape.data } as Node<unknown, string, unknown>) : found;
     const frame = shape ? nodeFrameOf(scene, node) : (documentFrames ??= documentFramesOf(scene))(node);
@@ -92,7 +138,7 @@ export function withShownPath(target: Pick<PathNode, 'shown' | 'shapes'>, worldP
 export function withPath(target: PathNode, worldPath: PolygonPath): { pose: unknown; data: unknown } | null {
   const held = lastStored.get(target);
   if (held?.path === worldPath) return held.shape;
-  const shown = withShownPath(target, worldPath);
+  const shown = withShownPath(target, target.pathToLayer?.(worldPath) ?? worldPath);
   const shape = shown ? { pose: target.local(shown.pose), data: shown.data } : null;
   lastStored.set(target, { path: worldPath, shape });
   return shape;

@@ -3,7 +3,7 @@
 import type { Point } from '../paths/cubicMath';
 import { segmentCrossings } from '../intersect/segmentIntersections';
 import { type Seg, type Contour, evalSeg, subSeg } from './contourSegments';
-import { type Outlined, mergeCoincident, sharedStretch, weldOf } from './curveOverlap';
+import { type Outlined, crossingsOutsideStretch, mergeCoincident, sharedStretch, weldOf } from './curveOverlap';
 import { type Spread, roundingOf, samePoint, sum } from './rounding';
 
 /** One piece of an outline between two crossings, and where it came from. */
@@ -234,10 +234,9 @@ export function cutEdges(given: readonly Contour[][], frames: readonly (Point | 
         stops[i].push({ t: end.ta, v });
         stops[j].push({ t: end.tb, v });
       }
-      return;
     }
-    let hits = segmentCrossings(a.seg, b.seg, FIRST_HITS);
-    if (hits.length >= FIRST_HITS) hits = segmentCrossings(a.seg, b.seg, NEAR_HITS);
+    let hits = shared ? crossingsOutsideStretch(a.seg, b.seg, shared) : segmentCrossings(a.seg, b.seg, FIRST_HITS);
+    if (!shared && hits.length >= FIRST_HITS) hits = segmentCrossings(a.seg, b.seg, NEAR_HITS);
     const near = adjacent(a, b);
     const spread = { x: weld.x / 2, y: weld.y / 2 };
     for (const h of hits) {

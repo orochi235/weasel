@@ -16,3 +16,5 @@ export interface HudHost {
   /** The window the HUD's canvas is in, whose events reach it. */
   window?(): Window | null;
 }
+
+export const canvasBinding = new WeakMap<HudHost, { release(): void; painted(): boolean }>();

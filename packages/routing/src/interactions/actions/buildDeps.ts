@@ -20,9 +20,9 @@ const PROBES = new Set(['then', 'toJSON', '$$typeof', 'asymmetricMatch', 'nodeTy
 const probed = (prop: string): boolean => PROBES.has(prop) || Object.hasOwn(Object.prototype, prop);
 
 /** Build the deps bag for an action from its declared `requires`. */
-export function createActionDeps(action: Action, depRegistry: DepRegistry): ActionDeps {
+export function createActionDeps(action: Action, depRegistry: DepRegistry | null): ActionDeps {
   const requires = action.requires ?? [];
-  const entries = requires.map((name) => [name, depRegistry.get(name)]);
+  const entries = requires.map((name) => [name, depRegistry?.get(name)]);
   const deps = Object.fromEntries(entries) as ActionDeps;
 
   // Dev-only: wrap deps in a Proxy that warns and throws when the invoker

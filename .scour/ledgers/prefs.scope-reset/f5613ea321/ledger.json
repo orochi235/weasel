@@ -1,0 +1,1284 @@
+{
+ "area": "prefs.scope-reset",
+ "commit": "f5613ea321f659439984c101dba2447cb6f88e43",
+ "files": [
+  "packages/prefs/src/replacedNotices.ts",
+  "packages/prefs/src/sameLeafValue.ts",
+  "packages/prefs/src/schemaModule.ts",
+  "packages/prefs/src/scopeQueries.ts",
+  "packages/prefs/src/scopeReset.ts",
+  "packages/prefs/src/scopedUnit.ts",
+  "packages/prefs/src/selectors.ts",
+  "packages/prefs/src/setLayer.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.7286028,
+   "minutes": 3.949116666666667,
+   "at": "2026-12-31T03:31:00.629Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.7860485,
+   "minutes": 5.6792,
+   "at": "2026-12-31T03:37:26.308Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.5006611999999999,
+   "minutes": 3.6859333333333333,
+   "at": "2026-12-31T03:42:32.511Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.629029,
+   "minutes": 4.436366666666667,
+   "at": "2026-12-31T03:47:53.292Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.6119342000000001,
+   "minutes": 3.5624,
+   "at": "2026-12-31T03:51:51.206Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Scoped unit composition retains an offset that cancels out",
+   "where": "packages/prefs/src/scopedUnit.ts:25 (unitScopedPrefUnit)",
+   "severity": "medium",
+   "scenario": "The display unit has offset 10 in its local base and the scope has factor 1 and offset -10. The combined offset is zero, so the conditional spread adds nothing and the returned unit retains the original offset 10 from `own`. Both display and input conversion are shifted.",
+   "size": "line",
+   "cause": "spreading the old offset before conditionally omitting the new offset",
+   "confidence": "sure",
+   "fix": [
+    "packages/prefs/src/scopedUnit.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D4",
+    "sightings": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "An empty scene scope list crashes the public unit helper",
+   "where": "packages/prefs/src/scopedUnit.ts:15 (unitScopedPrefUnit)",
+   "severity": "low",
+   "scenario": "A caller deriving a unit from a dynamically selected node passes its collected scopes when no unit scope encloses it. The supported array type admits an empty array, but reading system from its last element throws. The helper needs a nonempty input type if it requires an innermost system.",
+   "size": "design",
+   "cause": "nonempty scope requirement missing from signature",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D63",
+    "sightings": [
+     11,
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A chain of declared scene scopes can crash unit lookup",
+   "where": "packages/prefs/src/scopedUnit.ts:15 (unitScopedPrefUnit)",
+   "severity": "low",
+   "scenario": "Pass sceneDeclaredScopes for a node outside any scoped container → the returned UnitScope[] is empty and reading the innermost system throws. The signature should require a nonempty chain if it cannot produce a unit without one.",
+   "size": "design",
+   "cause": "unchecked requirement for an innermost scope",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D68",
+    "sightings": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "An offset in a unit scope changes the inspector's displayed widths and heights",
+   "where": "packages/prefs/src/scopedUnit.ts:43 (prefLeafInUnitScopes)",
+   "severity": "medium",
+   "scenario": "Put a node inside a unit scope whose boundary scale is { factor: 2, offset: 10 }. The inspector's measure: 'length' width field uses that same affine conversion as its position fields, so typing a width of 3 stores a world width of 16. A span of 3 local units is 6 world units, regardless of the local origin. The built-in pose width and height and the text node's padding all use this path.",
+   "fix": [
+    "packages/prefs-schema/src/number.ts",
+    "packages/core/src/canvas/SceneCanvas/defaultNodeProperties.ts",
+    "packages/prefs-kernel/src/number.ts",
+    "packages/prefs/src/scopedUnit.ts"
+   ],
+   "size": "design",
+   "cause": "the schema and conversion use one measure for positions and lengths",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D77",
+    "sightings": [
+     15,
+     25,
+     26,
+     27,
+     28,
+     33
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D5",
+   "claim": "Schema imports requiring a Vite plugin fail during CSS generation",
+   "where": "packages/prefs/src/schemaModule.ts:80 (clientLikeEnvironment)",
+   "severity": "medium",
+   "scenario": "An app plugin supplies a virtual design-token module used to define a numeric preference default. The app client resolves the import through the plugin's resolveId and load hooks. The stylesheet runner creates a fresh Vite config with only its own tracking plugin, so the same import cannot resolve and loading the stylesheet fails.",
+   "size": "design",
+   "cause": "isolated runner drops app plugin hooks",
+   "confidence": "sure",
+   "fix": [
+    "packages/prefs/src/schemaModule.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D114",
+    "sightings": [
+     26,
+     27,
+     28
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Rebuilding the stylesheet reuses stale CommonJS schema inputs",
+   "where": "packages/prefs/src/schemaModule.ts:104 (importSchemaModule)",
+   "severity": "medium",
+   "scenario": "A Vite dev app imports a local defaults.cjs from its preference schema. Changing the module's exported gap triggers a sheet rebuild because trackFiles recorded the path, but the rebuilt runner imports the same external file URL through Node, which still serves the first CommonJS evaluation. Reloading the page still shows the old generated CSS until the server restarts.",
+   "size": "design",
+   "cause": "external module evaluation survives disposal of the Vite schema runner",
+   "confidence": "sure",
+   "fix": [
+    "packages/prefs/src/schemaModule.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D120",
+    "sightings": [
+     27,
+     28
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A browser ESM side-effect dependency can be sent to Node as CommonJS",
+   "where": "packages/prefs/src/schemaModule.ts:17 (isCommonJs)",
+   "severity": "low",
+   "scenario": "A Vite schema imports an installed package's browser entry for its side effects. Its package is type module and its entry initializes a registry using import.meta.env.VITE_THEME, with no static imports or exports. The AST heuristic calls it CommonJS and hands the original file to Node. Node evaluates it without Vite's env substitutions, so a schema that works in the client fails or sees a different registry while building the sheet.",
+   "fix": [
+    "packages/prefs/src/schemaModule.ts"
+   ],
+   "size": "function",
+   "cause": "module format inferred solely from import and export declarations",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D128",
+    "sightings": [
+     28
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "An earlier handled import error can be blamed for a later schema failure",
+   "where": "packages/prefs/src/schemaModule.ts:118 (importSchemaModule)",
+   "severity": "low",
+   "scenario": "A schema tries to import an optional theme module and catches its initialization error, then throws its own error while building the schema. The stylesheet error reports that the optional module threw the schema's later error message, because the evaluator keeps the first failed module for the entire import. The diagnostic should attribute the error that actually aborted the stylesheet to its source.",
+   "fix": [
+    "packages/prefs/src/schemaModule.ts"
+   ],
+   "size": "function",
+   "cause": "failure attribution is shared across unrelated errors",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D129",
+    "sightings": [
+     28
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Schema stylesheet loading sends client plugin hooks through a server environment",
+   "where": "packages/prefs/src/schemaModule.ts:86 (clientLikeEnvironment)",
+   "severity": "medium",
+   "scenario": "A Vite plugin supplies a virtual module for the client and branches in its resolveId or load hook on this.environment.name, returning the browser configuration for client and another value for a server environment. The stylesheet loader copies the hooks into an environment named inline with consumer server. A schema importing the module therefore produces different CSS defaults from the schema the app loads, or fails to load it if the hook only handles client.",
+   "fix": [
+    "packages/prefs/src/schemaModule.ts",
+    "packages/prefs/src/appPlugins.ts"
+   ],
+   "size": "design",
+   "cause": "client hooks run with server hook context",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D134",
+    "sightings": [
+     29,
+     30,
+     33
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D10",
+   "claim": "A stylesheet runner can escape cleanup when initialization fails",
+   "where": "packages/prefs/src/schemaModule.ts:122 (importSchemaModule)",
+   "severity": "medium",
+   "scenario": "An environment-specific plugin starts a resource in buildStart and another plugin rejects initialization, for example after its startup input fails to load. A plugin instance created for the stylesheet environment retains its lifecycle hooks. The init rejection occurs before the try/finally, so environment.close is skipped and the resource stays open. Further stylesheet loads can create and abandon more environments.",
+   "fix": [
+    "packages/prefs/src/schemaModule.ts"
+   ],
+   "size": "line",
+   "cause": "runner initialization outside cleanup block",
+   "confidence": "likely",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D135",
+    "sightings": [
+     29,
+     31,
+     32,
+     33
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D11",
+   "claim": "Edits to a virtual schema dependency can be missed during stylesheet generation",
+   "where": "packages/prefs/src/schemaModule.ts:133 (importSchemaModule)",
+   "severity": "low",
+   "scenario": "A Vite plugin loads a virtual dependency from a data file using `addWatchFile`, reads that data, then completes its load asynchronously. Save the data file between the read and completion. Even if Vite reports the change, the stylesheet plugin cannot match it to the pending sheet because the runner copies the plugin's watch files into `read` only during teardown. The stale CSS can then be cached until a second edit.",
+   "fix": [
+    "packages/prefs/src/vite.ts"
+   ],
+   "size": "function",
+   "cause": "plugin watch dependencies collected after evaluation",
+   "confidence": "likely",
+   "recurs": "D65",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D146",
+    "sightings": [
+     31
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The stylesheet runner can take a schema's server branch",
+   "where": "packages/prefs/src/schemaModule.ts:87 (clientLikeEnvironment)",
+   "severity": "medium",
+   "scenario": "A shared schema module uses `import.meta.env.SSR ? 24 : 12` for a pref default. Vite supplies `SSR` from the environment's consumer. The inline runner is configured as a server and appDefines only copies entries from the top-level config's env and define objects, so the schema takes the server branch in the runner and the client branch in the app. The generated CSS should carry the client default of 12.",
+   "size": "function",
+   "cause": "client SSR flag is not supplied to the server runner",
+   "confidence": "sure",
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   },
+   "carried": {
+    "area": "prefs.store",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D148",
+    "sightings": [
+     33
+    ]
+   },
+   "firstOccasion": 2,
+   "fix": [
+    "packages/prefs/src/schemaModule.ts"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "Reset equality misses equivalent values inside maps and tagged unions",
+   "where": "packages/prefs/src/sameLeafValue.ts:30 (sameLeafValue)",
+   "severity": "medium",
+   "scenario": "A map of color prefs defaults to `{ ink: '#fff' }`. Writing `{ ink: '#ffffff' }` leaves the same setting, but `isAtReset` returns false. The same happens with a color field in an object variant of a tagged union. Equivalent spellings in an ordinary object or list already compare equal.",
+   "size": "function",
+   "cause": "compound comparison only descends into objects and lists",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/prefs/src/sameLeafValue.ts"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "Equivalent colors in dotted object fields compare as different settings",
+   "where": "packages/prefs/src/sameLeafValue.ts:45 (sameFields)",
+   "severity": "medium",
+   "scenario": "An object pref declares the color child `nib.ink` and defaults to `{ nib: { ink: '#fff' } }`. After writing `{ nib: { ink: '#ffffff' } }`, the reset affordance stays enabled. The stored object has a top-level `nib` key, so the literal key lookup never reaches the declared color child. The schema's object reads and writes both support dotted keys.",
+   "size": "function",
+   "cause": "flat field lookup against nested values",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/prefs/src/sameLeafValue.ts"
+   ]
+  },
+  {
+   "id": "D15",
+   "claim": "Comparing changed values of an incomplete object or quantity can throw",
+   "where": "packages/prefs/src/sameLeafValue.ts:22 (sameLeafValue)",
+   "severity": "medium",
+   "scenario": "Open a data schema containing an object pref without `children`, as in the incomplete-leaf cases in packages/prefs-schema/src/lacks.test.ts, and give it a stored object different from its default. Calling `isAtReset` reaches `Object.entries(undefined)`. A quantity without `units` similarly throws when a changed numeric value reaches `longForm`. These declared leaves are supported as opaque values and should use structural equality.",
+   "size": "function",
+   "cause": "unchecked built-in shape after structural comparison fails",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4
+    ]
+   },
+   "fix": [
+    "packages/prefs/src/sameLeafValue.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "Scoped reset skips a nested default when its outer option is missing",
+   "where": "packages/prefs/src/scopeReset.ts:184 (resetScope)",
+   "severity": "medium",
+   "scenario": "In a single-layer store, declare a pref split by mode and density, with a defaultScope that gives dark and compact the value 7. Store a full scope by mode that omits dark and shares 2. Reset at dark and compact. The dark member is absent and density is still to be visited, so the walk returns the absent member immediately. Dark and compact still reads 2 instead of the declared 7.",
+   "size": "function",
+   "cause": "absent option short-circuit also skips schema members",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Closing a store retains its layer-replacement subscribers",
+   "where": "packages/prefs/src/setLayer.ts:116 (layerReplacing)",
+   "severity": "low",
+   "scenario": "Register a beforeSetLayer callback that captures an editor, then close the store and keep the store handle. The replacement emitter continues to hold the callback and can accept additional subscriptions even though setLayer can never emit again.",
+   "size": "function",
+   "cause": "the replacement emitter has no close path",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Resetting a nested override loses the nested schema proposal",
+   "where": "packages/prefs/src/scopeReset.ts:75 (givenMemberOf)",
+   "severity": "medium",
+   "scenario": "Declare a mode override proposing, for dark, a density split with compact=7 and shared=2. In a single-layer store set dark and compact to 9. The write copies the proposed branch before editing compact. Reset dark and compact. The reset looks only for an own dark member in the default scope, finds none, and removes compact from the copy. Compact now reads 2 instead of 7.",
+   "size": "function",
+   "cause": "reset traverses explicit defaults but not copied closed-list proposals",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   },
+   "fix": [
+    "packages/prefs/src/scopeReset.ts"
+   ]
+  },
+  {
+   "id": "D19",
+   "claim": "Origin reports the schema's color spelling as an edited override",
+   "where": "packages/prefs/src/scopeQueries.ts:78 (originOf)",
+   "severity": "medium",
+   "scenario": "A color pref has dark='#fff' in defaultScope. Store '#ffffff' at dark in a single-layer store. Reset equality recognizes the two colors as the same setting, but origin reports 'value' rather than 'proposed'. The same comparison at line 101 sorts dark among changed overrides, ahead of schema-supplied options.",
+   "size": "function",
+   "cause": "origin and override ordering use structural equality instead of preference equality",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/prefs/src/scopeQueries.ts"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "A drained replacement notice retains its historical snapshot",
+   "where": "packages/prefs/src/replacedNotices.ts:73 (createReplacedNotices)",
+   "severity": "low",
+   "scenario": "Replace one layer while a second layer has an in-flight notice, so the second layer records the replacement snapshot for paths just announced. Let that last notice finish, then edit only other layers. The second layer's map still holds the full snapshot until another notice from that same cache or another replacement. This retains records and cached selection trees from layers the store has stopped reading.",
+   "size": "function",
+   "cause": "entries expire only on a notice strictly beyond their final notice",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "packages/prefs/src/storeTelling.ts",
+    "packages/prefs/src/layeredSource.ts"
+   ]
+  },
+  {
+   "id": "D21",
+   "claim": "Schema loading bypasses app plugin hooks for CommonJS modules",
+   "where": "packages/prefs/src/schemaModule.ts:115 (importSchemaModule)",
+   "severity": "medium",
+   "scenario": "An app transform replaces a build-time token in a local .cjs file whose exports supply a numeric preference default. The app uses the transformed export, but the stylesheet runner externalizes the file and evaluates the original source through Node. The transformed value is discarded, so the stylesheet uses a different default or compilation fails if the token needs the transform to exist.",
+   "size": "design",
+   "cause": "the CommonJS shortcut evaluates source outside the app transform pipeline",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   },
+   "fix": [
+    "packages/prefs/src/commonJs.ts"
+   ]
+  },
+  {
+   "id": "D22",
+   "claim": "A shared layer can satisfy a read after its store closed unread",
+   "where": "packages/prefs/src/setLayer.ts:58 (layerReplacing)",
+   "severity": "medium",
+   "scenario": "Two mounted usePrefsStore instances with different schemas replace a layer with the same asynchronous adapter and prefix, so they share the underlying cache. Start read and whenRead on one store, then close it before the list resolves. The other store keeps the cache live. When the list lands, the closed store's outstanding read resolves true and its whenRead resolves. The store contract requires false for read and an unsettled whenRead after closing unread.",
+   "size": "function",
+   "cause": "pending waits are invalidated by replacement but not by close",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Reset-state comparison throws for renderer-defined lists that declare no item schema",
+   "where": "packages/prefs/src/sameLeafValue.ts:28 (sameLeafValue)",
+   "severity": "medium",
+   "scenario": "The schema supports a custom-rendered `kind: 'list'` with no `item` and a default of `['a']`. After its renderer writes `['b']`, the reset-state comparison recurses on an undefined item schema and throws reading `kind`. The list should compare as stored, as it does during repair. An incomplete object leaf similarly throws enumerating missing children when two object values differ.",
+   "fix": [
+    "packages/prefs/src/sameLeafValue.ts"
+   ],
+   "size": "function",
+   "cause": "built-in comparison assumes the schema fields are present",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Repeated layer replacements accumulate waits on storage that is unchanged and still unread",
+   "where": "packages/prefs/src/setLayer.ts:58 (ofLayersNow)",
+   "severity": "medium",
+   "scenario": "Call `store.whenRead()` while a remote preferences layer is unavailable, then repeatedly switch documents with `setLayer` on another layer. Each switch starts another joined `whenRead()`, attaching a new Promise.all reaction to the same remote cache's unresolved first-read promise. The generation check skips stale answers only once they settle, so every document switch retains another pending wait while the adapter stays unread.",
+   "fix": [
+    "packages/prefs/src/setLayer.ts",
+    "packages/prefs/src/joinedCache.ts"
+   ],
+   "size": "design",
+   "cause": "restarting a non-cancelable aggregate on every replacement",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Client-specific Vite defines are dropped when the schema module is evaluated",
+   "where": "packages/prefs/src/schemaModule.ts:14 (appDefines)",
+   "severity": "medium",
+   "scenario": "A Vite build sets a global `APP_SIZE` define to 12 and overrides it to 24 in `environments.client.define`. A schema using `APP_SIZE` gets default 24 in the built client, but the generated stylesheet contains 12. Vite's bundled define plugin consumes the merged client environment defines, while the stylesheet runner copies only top-level defines.",
+   "fix": [
+    "packages/prefs/src/schemaModule.ts"
+   ],
+   "size": "line",
+   "cause": "reads the top-level define table instead of the client table",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A non-extensible error thrown by a Vite hook is replaced by the error from trying to tag it",
+   "where": "packages/prefs/src/schemaModule.ts:119 (importSchemaModule)",
+   "severity": "low",
+   "scenario": "A client plugin rejects loading a schema import with a frozen Error. The fetch wrapper calls Object.assign on that Error, so the stylesheet build reports a TypeError from adding the marker and loses the plugin's actual message and cause. A load hook that throws null also triggers the wrapper's TypeError.",
+   "fix": [
+    "packages/prefs/src/schemaModule.ts"
+   ],
+   "size": "function",
+   "cause": "mutating arbitrary thrown values",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "The scoped override order ignores equivalent color spellings, so a value equal to the schema's counts as an override",
+   "where": "packages/prefs/src/scopeQueries.ts:101 (overridesBelow)",
+   "severity": "medium",
+   "scenario": "A one-layer scoped color has a `defaultScope` that gives dark `#fff`. The color control stores `#ffffff` for dark. The reset check treats this as the same setting, while origin reports dark as stored and overrides sorts it with stored options, ahead of schema-proposed options. Both queries compare the spellings by deep equality instead of recognizing the same color as proposed.",
+   "fix": [
+    "packages/prefs/src/scopeQueries.ts"
+   ],
+   "size": "line",
+   "cause": "structural equality used for schema-default classification",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A cascading scope reset misses descendants in other options of an unnamed outer selector",
+   "where": "packages/prefs/src/scopeReset.ts:217 (resetScope)",
+   "severity": "medium",
+   "scenario": "Store a number split first by mode, then by project. Both dark and the shared mode hold a project override for `weasel/ui`, which inherits from `weasel`. With light currently selected and falling through to the shared mode branch, cascade a reset at `{ project: 'weasel' }`. The walk only enters the shared mode branch, so dark's `weasel/ui` override remains. The cascade promises to put each descendant back whole across unnamed selectors. With project as the outer split, the same walk does clear the entire descendant.",
+   "fix": [
+    "packages/prefs/src/scopeReset.ts"
+   ],
+   "size": "design",
+   "cause": "whole-descendant traversal depends on split order",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A replacement listener can recursively call itself before the layer changes",
+   "where": "packages/prefs/src/setLayer.ts:91 (layerReplacing)",
+   "severity": "medium",
+   "scenario": "Register a `beforeSetLayer` callback that empties a populated document layer, then call `setLayer` to change that layer or a different one. The nested call emits the same callback before it empties the document layer. Each call still sees the populated layer and repeats until the stack overflows. The post-emit checks are intended to allow the listener to replace a layer but cannot run before the recursive notification.",
+   "fix": [
+    "packages/prefs/src/setLayer.ts"
+   ],
+   "size": "function",
+   "cause": "unguarded reentrant before notification",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Replacing a layer can install a live storage listener after the store closes",
+   "where": "packages/prefs/src/setLayer.ts:97 (layerReplacing)",
+   "severity": "medium",
+   "scenario": "Replace a layer with a synchronous storage adapter whose `listSync` calls `store.close()`, such as through an app callback during the initial read. Opening the replacement has already subscribed to the adapter, but the cache is still being built and is absent from both the store's layers and its open-cache table when close runs. Once `listSync` returns, setLayer installs the new cache on the closed store. A second close returns the original promise and leaves the new subscription live.",
+   "fix": [
+    "packages/prefs/src/setLayer.ts"
+   ],
+   "size": "function",
+   "cause": "store lifetime checked only before opening replacement",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A scoped reset can discard saved options from an older schema",
+   "where": "packages/prefs/src/scopeReset.ts:240 (resetScope)",
+   "severity": "medium",
+   "scenario": "A layer has a scoped record with a shared value at the outer selector and an outer override whose inner scope stores values for 'old' and 'current'. A schema update removes 'old' from that inner selector. Resetting 'current' in the outer override removes its last readable member. The empty check uses layer.holds, which filters out 'old', and removes the entire inner scope. The outer shared value keeps the record alive, but adding 'old' back later no longer recovers its saved value. Scoped edits are meant to preserve stored options that the read no longer reaches.",
+   "fix": [
+    "packages/prefs/src/storeResets.ts"
+   ],
+   "size": "function",
+   "cause": "pruning checks whether anything can be read instead of whether anything is still stored",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Origin can label an override as proposed even when it hides a different schema value",
+   "where": "packages/prefs/src/scopeQueries.ts:78 (originOf)",
+   "severity": "medium",
+   "scenario": "A defaultScope gives a number for 'project' through a nested mode split, with 20 for 'dark' and a shared 10. Storage has a plain 10 for 'project', replacing that whole nested split. Reading at project and dark returns the stored 10 while the schema alone would give 20. origin says 'proposed' because sharedOf compares against the schema's shared 10, bypassing the requested dark option.",
+   "size": "function",
+   "cause": "schema comparison drops the selected options when the stored branch ends early",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "prefs.part3",
+ "carried": {
+  "area": "prefs.store",
+  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+  "reviewAt": "30fe97ac75299e273663fe0d0d0f5d101264a75e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.008520799999999999,
+    "minutes": 0.15181666666666666,
+    "at": "2026-12-05T23:09:37.109Z",
+    "matcher": "gpt-6.2-sol",
+    "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+    "findings": 1
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.3590816,
+    "minutes": 2.8269,
+    "at": "2026-12-05T23:12:27.786Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 15
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.4452708,
+    "minutes": 3.1635833333333334,
+    "at": "2026-12-05T23:15:37.911Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 19
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.4080712,
+    "minutes": 2.8935333333333335,
+    "at": "2026-12-05T23:18:31.832Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 17
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.41339640000000005,
+    "minutes": 2.5993333333333335,
+    "at": "2026-12-05T23:21:08.202Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 16
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.4117056,
+    "minutes": 3.1458166666666667,
+    "at": "2026-12-05T23:24:17.295Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 18
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.7316794,
+    "minutes": 3.3324333333333334,
+    "at": "2026-12-07T02:02:53.529Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 13
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.745649,
+    "minutes": 3.84055,
+    "at": "2026-12-07T02:06:45.114Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 14
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.664203,
+    "minutes": 2.5425666666666666,
+    "at": "2026-12-07T02:09:18.820Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 11
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/10-codex.md",
+    "costUsd": 0.3794839,
+    "minutes": 1.4231833333333332,
+    "at": "2026-12-22T16:23:38.254Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 11,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/11-codex.md",
+    "costUsd": 0.4056208,
+    "minutes": 1.40765,
+    "at": "2026-12-22T16:25:05.642Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 12,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/12-codex.md",
+    "costUsd": 0.4583699,
+    "minutes": 1.9416666666666667,
+    "at": "2026-12-22T16:27:07.855Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 13,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/13-codex.md",
+    "costUsd": 0.43932530000000003,
+    "minutes": 1.7100833333333334,
+    "at": "2026-12-22T16:28:52.693Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 9
+   },
+   {
+    "n": 14,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/14-codex.md",
+    "costUsd": 0.4702616,
+    "minutes": 1.90645,
+    "at": "2026-12-22T16:30:49.285Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 15,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/15-codex.md",
+    "costUsd": 0.5202367,
+    "minutes": 2.36535,
+    "at": "2026-12-23T04:29:38.987Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 16,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/16-codex.md",
+    "costUsd": 0.522003,
+    "minutes": 2.71415,
+    "at": "2026-12-23T04:32:45.297Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 17,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/17-codex.md",
+    "costUsd": 0.5286003,
+    "minutes": 2.254966666666667,
+    "at": "2026-12-23T04:35:05.691Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 18,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/18-codex.md",
+    "costUsd": 0.4505825,
+    "minutes": 1.6942666666666666,
+    "at": "2026-12-23T04:36:51.508Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 19,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/19-codex.md",
+    "costUsd": 0.564127,
+    "minutes": 2.269566666666667,
+    "at": "2026-12-23T04:39:10.415Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 20,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/20-codex.md",
+    "costUsd": 0.4304197,
+    "minutes": 1.7272166666666666,
+    "at": "2026-12-23T04:41:03.066Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 21,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/21-codex.md",
+    "costUsd": 0.7616745,
+    "minutes": 4.37975,
+    "at": "2026-12-26T02:37:05.319Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 22,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/22-codex.md",
+    "costUsd": 0.8674560000000001,
+    "minutes": 5.310383333333333,
+    "at": "2026-12-26T02:42:40.379Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 23,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/23-codex.md",
+    "costUsd": 0.7327187,
+    "minutes": 4.668983333333333,
+    "at": "2026-12-26T02:47:42.148Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   },
+   {
+    "n": 24,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/24-codex.md",
+    "costUsd": 0.6414835000000001,
+    "minutes": 3.4663833333333334,
+    "at": "2026-12-26T02:51:40.706Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 25,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/25-codex.md",
+    "costUsd": 0.7255894,
+    "minutes": 4.612116666666666,
+    "at": "2026-12-26T02:57:03.914Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 26,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/26-codex.md",
+    "costUsd": 0.7531756,
+    "minutes": 3.9295833333333334,
+    "at": "2026-12-26T16:57:31.947Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 27,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/27-codex.md",
+    "costUsd": 0.7170661,
+    "minutes": 3.3164833333333332,
+    "at": "2026-12-26T17:00:55.915Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 28,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/28-codex.md",
+    "costUsd": 1.0155072,
+    "minutes": 11.21535,
+    "at": "2026-12-26T17:12:26.463Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 14
+   },
+   {
+    "n": 29,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/29-codex.md",
+    "costUsd": 0.8431428000000001,
+    "minutes": 4.700283333333333,
+    "at": "2026-12-27T06:57:55.099Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 30,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/30-codex.md",
+    "costUsd": 0.7551759,
+    "minutes": 4.172783333333333,
+    "at": "2026-12-27T07:02:17.249Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   },
+   {
+    "n": 31,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/31-codex.md",
+    "costUsd": 0.7199627,
+    "minutes": 3.7169499999999998,
+    "at": "2026-12-27T07:06:22.527Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 32,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/32-codex.md",
+    "costUsd": 0.6154617,
+    "minutes": 2.9809666666666663,
+    "at": "2026-12-27T07:09:28.831Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 33,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/33-codex.md",
+    "costUsd": 0.7376795,
+    "minutes": 3.5285833333333336,
+    "at": "2026-12-27T07:13:05.559Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 9
+   }
+  ],
+  "after": 28,
+  "lines": 1614,
+  "kept": 0.276
+ },
+ "reviewAt": "123131c7b516be9866dcd1c057bb8f08115c5153",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "f5613ea321f659439984c101dba2447cb6f88e43",
+   "to": "123131c7b516be9866dcd1c057bb8f08115c5153",
+   "kept": 1
+  }
+ ],
+ "lines": 898,
+ "firstArea": "prefs.part3_1"
+}

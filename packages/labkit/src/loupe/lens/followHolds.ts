@@ -1,7 +1,7 @@
 import type { PoseHold, RectPose } from '@weasel-js/core';
 import { watchMoves } from '../watchMoves';
 import type { LensAttachment } from './LensOverlay';
-import { aimAt, settingsOf } from './lensScene';
+import { aimAt, lensIdsOf, settingsOf } from './lensScene';
 import type { LensScene, LoupePoint } from './lensTypes';
 
 const samePose = (a: RectPose, b: RectPose): boolean =>
@@ -51,8 +51,9 @@ export function createFollowHolds<C>(
   // An undo, a redo or a write from outside the actions can also change a held lens's aim, a new factor or a body's
   // previewed resize the size of the patch a held reticle marks, and the host's camera where a still pointer lands.
   const refresh = () => {
-    for (const [lensId, { aim }] of [...holds]) {
-      if (settingsOf(scene, lensId)?.aim !== aim) release(lensId);
+    for (const [lensId, held] of [...holds]) {
+      if (settingsOf(scene, lensId)?.aim !== held.aim) release(lensId);
+      else if (held.set && !scene.overrides.has(held.set.id as never)) held.set = undefined;
       else hold(lensId);
     }
   };
@@ -84,14 +85,17 @@ export function createFollowHolds<C>(
     const held = holds.get(lensId);
     const frame = frameOf();
     const at = held && frame && toScene(held.client, frame);
-    const aimed = at && aimAt(scene, lensId, at);
-    if (!held || !aimed) return;
+    if (!held || !at) return;
+    const ids = held.aim === 'glass' ? lensIdsOf(scene, `${lensId}:body`) : null;
+    const bodyBase = ids && held.hold.others().get(ids.body);
+    const aimed = aimAt(scene, lensId, at, bodyBase || undefined);
+    if (!aimed) return;
     // Against this hold's own pose, not the folded one: another writer's matching pose would leave it unpublished.
     if (held.set?.id === aimed.id && samePose(held.set.pose, aimed.pose)) return;
     held.set = aimed;
     held.hold.set([[aimed.id as never, aimed.pose]]);
   };
-  return {
+  const api = {
     follow(lensId: string, client: LoupePoint) {
       const frame = frameOf();
       const at = !disposed && frame ? toScene(client, frame) : null;
@@ -108,6 +112,15 @@ export function createFollowHolds<C>(
       watchFrame();
       hold(lensId);
     },
+    rememberFollow(lensId: string) {
+      const captured = holds.get(lensId);
+      if (!captured) return undefined;
+      const { client, aim } = captured;
+      return () => {
+        if (holds.get(lensId) === captured && settingsOf(scene, lensId)?.aim === aim)
+          api.follow(lensId, client);
+      };
+    },
     release,
     refreshRefs() {
       if (unsubscribe === null) return;
@@ -121,4 +134,5 @@ export function createFollowHolds<C>(
       for (const lensId of [...holds.keys()]) release(lensId);
     },
   };
+  return api;
 }

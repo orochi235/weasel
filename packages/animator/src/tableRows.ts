@@ -113,6 +113,7 @@ export function createMovers(states: () => readonly ({ readonly owner: TargetOwn
     },
     /** Whether every row anyone moves, `owner` does: no row need be asked whose it is. */
     alone,
+    owns: (owner: TargetOwner, row: number) => states()[row]?.owner === owner,
     /** Runs `pass` with what answers whether `owner` moves a row. Nothing keeps `owner` after. */
     asking(owner: TargetOwner, pass: (owns: (row: number) => boolean) => void): void {
       if (alone(owner)) { pass(everyRow); return; }

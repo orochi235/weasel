@@ -11,7 +11,8 @@ import { paintsLayer, type ChromeState } from 'core/selection/chromeState';
 import type { OngoingOverlay, DebugSink } from '@weasel-js/routing';
 import type { GesturePreviewSource } from '../frame/gestureBounds';
 import { debugInView, type DebugViewPlacement } from '../../debug/debugViews';
-import { viewKeyOf, type LodState } from '../lod/lodState';
+import { readingLodState, viewKeyOf, type LodState } from '../lod/lodState';
+import { isIdReadReplay } from '../pixelReads/idReadFrame';
 import type { CanvasSurfaceHelpers, CanvasViewHelpers } from '../viewWiring/useViewHelpers';
 
 /** One reader per sink, so a view's draws and hit-tests are handed the same `getDebug`. */
@@ -68,7 +69,11 @@ const NO_VIEW_FACTS: SlotViewFacts = { lodState: undefined, selected: undefined 
 /** The {@link SlotViewFacts} of the view whose envelope is `data`, for a slot holding the record `state`. */
 export function slotViewFacts(state: LodState | undefined, data: unknown, frame = true): SlotViewFacts {
   if (!frame) return NO_VIEW_FACTS;
-  return { lodState: lodStateOf(state, data), selected: chromeStateFrom(data)?.selection };
+  const lodState = lodStateOf(state, data);
+  return {
+    lodState: lodState && isIdReadReplay(data) ? readingLodState(lodState) : lodState,
+    selected: chromeStateFrom(data)?.selection,
+  };
 }
 
 /** The `viewKey` a node painted at `rung` is handed: the view's own record, and none for a node the walk gave no rung. */

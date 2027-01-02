@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { layoutPages } from 'core/pages/pages';
 import { fitViewToPage } from 'core/pages/fitViewToPage';
 import type { View } from '@weasel-js/geom';
-import { createCanvasCamera, requestedPage, stepPresentation, stepTarget, type PresentationCamera } from './presentationStep';
+import { createCanvasCamera, pageShown, requestedPage, stepPresentation, stepTarget, type PresentationCamera } from './presentationStep';
 import type { FitViewToBoundsOptions } from 'core/viewport/fitViewToBounds';
 
 const PAGES = layoutPages([
@@ -207,3 +207,18 @@ describe('a page the fit cannot show', () => {
   });
 });
 
+
+
+it('publishes the page tie-break before notifying the camera', () => {
+  const pages = [PAGES[0]!, { ...PAGES[0]!, id: 'same-fit' }];
+  const { cam } = camera();
+  const show = cam.show;
+  const observed: Array<string | undefined> = [];
+  cam.show = (view, animate) => {
+    show(view, animate);
+    observed.push(pageShown(pages, cam)?.id);
+  };
+  stepPresentation(cam, pages, { to: 0 });
+  stepPresentation(cam, pages, { to: 1 });
+  expect(observed).toEqual(['a', 'same-fit']);
+});

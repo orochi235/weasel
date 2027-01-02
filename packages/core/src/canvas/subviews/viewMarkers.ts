@@ -75,13 +75,13 @@ export function createViewMarkerRegistry(
   deps: ViewMarkerRegistryDeps,
 ): ViewMarkerRegistry {
   let gate: (() => boolean) | null = null;
-  const targetSpace = (target: string | null): AimSpace | null => {
+  const targetSpace = (target: string | null): { space: AimSpace; visible?: AimOutline } | null => {
     const surface = deps.surface();
     if (!surface) return null;
-    if (target === null) return aimSpace2d(null, surface.view(), surface.dims());
+    if (target === null) return { space: aimSpace2d(null, surface.view(), surface.dims()) };
     const dims = surface.dims();
     const v = deps.resolve(target, surface.view(), dims);
-    return v ? { ...aimSpace2d(target, v.view, v.rect), visible: visibleFrame(v, dims) } : null;
+    return v ? { space: aimSpace2d(target, v.view, v.rect), visible: visibleFrame(v, dims) } : null;
   };
   /** Markers already reported for a taken id, so a skipped one logs once. */
   const reported = new WeakSet<RegisteredMarker>();
@@ -120,16 +120,16 @@ export function createViewMarkerRegistry(
       const marker = live().find((m) => m.registration.layer === layer && m.registration.target === target);
       if (!marker) return undefined;
       if (!gate?.()) return null;
-      const space = targetSpace(target);
-      const at = space?.project(world);
-      if (!space || !at) return null;
+      const frame = targetSpace(target);
+      const at = frame?.space.project(world);
+      if (!frame || !at) return null;
       const { props } = marker;
       // The drag asks after its marker on each move: unregistered, retargeted or given up its id, it writes nothing.
       const current = (): ViewMarkerProps | null =>
         live().find((m) =>
           m.registration.props === marker.registration.props && m.props.id === props.id && m.registration.target === target,
         )?.props ?? null;
-      const grab = grabViewMarker(props, deps.host, space, at, current);
+      const grab = grabViewMarker(props, deps.host, frame.space, at, current, frame.visible);
       return grab ? viewMarkerAffordance(grab) : null;
     },
     gateMarkers: (open) => {

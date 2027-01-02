@@ -22,7 +22,7 @@ import { sceneSlotWalk, slotTreeGeometry, type SceneSlotWalk } from './sceneSlot
 import { createLodWalk, type LadderNode, type LodOptions } from '../lod/lodWalk';
 import { paintAtRung } from '../lod/fade';
 import type { LodState } from '../lod/lodState';
-import type { TileDamage, TileOptions } from 'core/layers/tiles';
+import { SCENE_TILE_DAMAGE, type TileDamage, type TileOptions } from 'core/layers/tiles';
 import type { TileBox } from '@weasel-js/tiles';
 
 /** Scene slot config — describes how to draw one object with its effective pose. */
@@ -46,9 +46,9 @@ export interface SceneSlotConfig<TNode extends { id: string }, TPose> {
    *  it imposes on its subtree — `drawOne`'s `ctx` carries the derived path a
    *  node *paints*, this one the clip it *imposes*. A scene-aware caller
    *  supplies it; left out, both are resolved off the adapter. */
-  derivedPathOf?: (obj: TNode, pose: TPose) => Path | null;
+  derivedPathOf?: (obj: TNode, pose: TPose) => Path | null | undefined;
   /** The clip the scene shows at the node's painted pose and layer scale. */
-  clipOf?: (obj: TNode, pose: TPose, scale: number, shownPath?: Path) => Path | null;
+  clipOf?: (obj: TNode, pose: TPose, scale: number, shownPath?: Path | null) => Path | null;
   /** Per frame, the reader of shown nodes, or null if the walk can use stored nodes. `<SceneCanvas>` fills it in. */
   flagsOf?: () => ((obj: TNode) => TNode) | null;
   /** The painters a container's `clip: 'outline'` is read through: the scene's, which
@@ -124,6 +124,9 @@ export interface SceneSlotConfig<TNode extends { id: string }, TPose> {
  *  `rect` (screen pixels) by `paintBounds`, for the cull to skip them unwalked. `coarser` lets
  *  boxes taken at a coarser zoom answer, as for a tile bake. */
 export interface WiredSceneSlot<TNode extends { id: string }, TPose> extends SceneSlotConfig<TNode, TPose> {
+  drawnPoseKey?: object;
+  /** The slot's pose converter before the scene supplies shown poses. */
+  sourceToPose?: (node: TNode) => TPose;
   subtreeCull?: (rect: Rect, opts?: { coarser?: boolean }) => SubtreeCullFor | undefined;
   /** What this view drew each node as last frame, which its picking reads too. Absent, each frame
    *  picks rungs afresh, with no hysteresis. */
@@ -282,12 +285,13 @@ export function buildSceneLayers<TNode extends { id: string }, TPose>(
       const source = cfg.tileSourceFor?.(id);
       // Its damage keeps a tiled layer; deps holding the zoom would stale every tile. What a bake reads besides the
       // scene does go in, by value: another collapse size draws every tile differently.
-      const bakeDeps = [cfg.lod?.collapseBelowPx, cfg.postProcess, cfg.drawnPose, cfg.shapes];
+      const bakeDeps = [cfg.lod?.collapseBelowPx, cfg.postProcess, cfg.drawnPoseKey ?? cfg.drawnPose, cfg.shapes];
       layer.deps = () => bakeDeps;
+      const sceneDamage = source?.damage;
       layer.tiles = {
         ...opts,
         ...(opts.bounds ?? source ? { bounds: opts.bounds ?? (() => source!.bounds()) } : {}),
-        ...(opts.damage ?? source ? { damage: opts.damage ?? source!.damage } : {}),
+        ...(sceneDamage ? opts.damage ? { [SCENE_TILE_DAMAGE]: sceneDamage } : { damage: sceneDamage } : {}),
         ...(opts.over ?? cfg.proposed ? { over: opts.over ?? ((view, dims) => proposedBoxes(cfg, walk, id, hideIds(), view, dims)) } : {}),
         // While a debug sink records each node as it is painted, which kept tiles would skip, the frame draws it live.
         live: (data) => opts.live?.(data) === true || debugRecordsNodes(data),

@@ -25,6 +25,7 @@
     "@weasel-js/font": "2.1.0",
     "@weasel-js/gestures": "2.1.0",
     "@weasel-js/paint": "2.1.0",
+    "@weasel-js/quantity": "2.1.0",
     "@weasel-js/react": "2.1.0",
     "@weasel-js/registry": "2.1.0",
     "@weasel-js/text": "2.1.0",

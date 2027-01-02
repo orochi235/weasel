@@ -54,6 +54,17 @@ describe('resolvePreviews', () => {
     expect(entry?.node.pose).toEqual(AT(3));
   });
 
+  it('reads a source iterator once for root membership, pose, and data', () => {
+    const { scene, loose } = makeScene();
+    const ids = [loose].values();
+    const [entry] = resolvePreviews([{
+      previewIds: () => ids,
+      previewPose: () => AT(99),
+      previewData: () => ({ label: 'preview' }),
+    }], scene);
+    expect(entry).toMatchObject({ pose: AT(99), data: { label: 'preview' } });
+  });
+
   it('takes a data-only preview, keeping the committed pose', () => {
     const { scene, loose } = makeScene();
     const dataOnly: GesturePreviewSource = {

@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { EDITOR_ACTIONS, EDITOR_PREFS_KEY } from '@weasel-js/editor';
 import {
-  type Contribution, SceneCanvas, defaultNodeRouting, useScene, type NodePropertiesEntry, type ToolsApi,
+  type Contribution, SceneCanvas, defaultNodeRouting, useScene, type NodePropertiesEntry, type ToolDef, type ToolsApi,
 } from '@weasel-js/core';
 import { useActionsRegistry, useOptionalDepRegistry, useCommand } from '@weasel-js/routing/react';
 import {
   overriddenBindings, actionItems, actionShortcuts, checkEnabled, createActionDeps, eligibleNow, routesForSpec,
-  type Action, type DepRegistry, type ToolDef,
+  type Action, type DepRegistry,
 } from '@weasel-js/routing';
 import { actionIcon } from '@weasel-js/ui/components/Icon';
 import { appCommandsContribution, type AppCommands } from '../appCommands';

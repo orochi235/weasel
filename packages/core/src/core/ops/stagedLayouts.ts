@@ -1,4 +1,5 @@
-import { createArrivalWindow, type ArrivalWindow } from '../scene/layout/arrivalWindow';
+import type { ArrivalWindow } from '../scene/layout/arrivalWindow';
+import { stagedArrivalWindow } from '../scene/layout/stagedArrivalWindow';
 import { ownLayoutFrame } from '../scene/poseWrites/departedPoses';
 import { resolveLayoutFrame, resized, runLayoutPass, sceneLayoutSource } from '../scene/layout/layoutPass';
 import { hasCustomArrivals } from '../scene/layout/layoutWriters';
@@ -18,24 +19,15 @@ export function stagedLayouts(
   const frame = ownLayoutFrame(scene) ?? defaultFrame;
   const notes = () => {
     if (window) return window;
-    window = createArrivalWindow({
-      nodes: { get, has: (id: NodeId) => get(id) !== undefined },
-      layoutPass: (arrivals, changed, departures, before) => {
-        if (custom) return null;
-        return runLayoutPass({
-          ...sceneLayoutSource(scene),
-          get,
-          node: get,
-          childrenOf: (id) => children(id).map(asNodeId),
-        }, (id) => get(id)?.layout ?? null, arrivals, changed, frame, departures, before);
-      },
-      recordsBareEdits: () => false,
-      writePose: () => {},
-      refuses: () => false,
-      locksLifted: () => false,
+    window = stagedArrivalWindow(get, (arrivals, changed, departures, before) => {
+      if (custom) return null;
+      return runLayoutPass({
+        ...sceneLayoutSource(scene),
+        get,
+        node: get,
+        childrenOf: (id) => children(id).map(asNodeId),
+      }, (id) => get(id)?.layout ?? null, arrivals, changed, frame, departures, before);
     });
-    window.layoutDeclared();
-    window.open(true);
     return window;
   };
   return {

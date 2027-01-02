@@ -1,7 +1,7 @@
 import { createHoldStore, type HoldStore } from './engine/holdStore';
 import { createStamps, createTableMoves, type PassStamps, type TableMoves } from './tableMoves';
 import type { LaneColumns } from './engine/lanes';
-import { readTargetInto, type RowTable, type Target, type TargetOwner } from './target';
+import { readTargetInto, type RowTable, type Target, type TargetOwner, type TargetState } from './target';
 import { createMovers, createRowIndex, createRowTargets, settleMarks } from './tableRows';
 
 /** The arrays a table can keep its rows' values on screen in. */
@@ -67,7 +67,21 @@ export interface TargetTable<S extends ShownArray = Float64Array> {
 /** Writes `value` as row `row` of `into`, whose rows are `n` numbers. */
 function put(into: ShownArray, n: number, row: number, value: ArrayLike<number>): void {
   if (value.length !== n) throw new Error(`target table: a row is ${n} numbers, and this value is ${value.length}`);
-  for (let k = 0; k < n; k++) into[row * n + k] = value[k]!;
+  into.set(value, row * n);
+}
+
+function mirrorRow(shown: ShownArray, committed: Float64Array, n: number, row: number): void {
+  const at = row * n;
+  for (let k = 0; k < n; k++) shown[at + k] = committed[at + k]!;
+}
+
+function stopTableRows(states: readonly (TargetState<number[]> | undefined)[], owner: TargetOwner): void {
+  for (const s of states.filter((s) => s?.owner === owner)) {
+    if (s?.owner !== owner) continue;
+    try { owner.stop(s as never); } catch (error) {
+      console.error('useAnimator: stopping a target table row threw', error);
+    }
+  }
 }
 
 /** Where a pass writes its rows. A Float32 `shown` gets them through `work`, in double precision,
@@ -192,7 +206,7 @@ export function createTargetTable<S extends ShownArray>(
     put(committed, n, row, value);
     const s = rowTargets.states[row];
     if (s && s.live > 0) marks.add(row);
-    else put(shown, n, row, value);
+    else mirrorRow(shown, committed, n, row);
     opts.set?.(row);
   };
 
@@ -215,6 +229,7 @@ export function createTargetTable<S extends ShownArray>(
       fillRows(owner);
       opts.show?.();
     },
+    stopRows: (owner) => stopTableRows(rowTargets.states, owner),
     move: moves.move,
     beside: moves.beside,
     refill(owner) {
@@ -224,7 +239,7 @@ export function createTargetTable<S extends ShownArray>(
     rows: index.rows,
     holds: () => (holds ??= createHoldStore(n, committed.length / n, (row, out, at) => {
       for (let k = 0; k < n; k++) out[at + k] = committed[row * n + k]!;
-    })),
+    }, undefined, undefined, movers)),
   };
   const rowTargets = createRowTargets(n, rows, () => committed, commit);
 
@@ -247,7 +262,7 @@ export function createTargetTable<S extends ShownArray>(
         widenPassOut(into, length, n);
       }
       put(committed, n, row, value);
-      put(shown, n, row, value);
+      mirrorRow(shown, committed, n, row);
       return row;
     },
     remove(row) {

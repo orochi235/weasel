@@ -16,6 +16,7 @@ import { REACT_FREE_ENTRIES } from './react-free-entries.mjs';
 import { renderReadme } from './readme-packages.mjs';
 import { exitUnlessOwnInstall } from './lib/own-install.mjs';
 import { cli } from './lib/help.mjs';
+import { packageDir } from './lib/package-dirs.mjs';
 
 const { values } = cli(import.meta.url, {
   summary: "Holds the README's package table to what the code measures, each package's `weasel.needs` to the WebGL2 and WebAudio it uses, and each React-free entry to typechecking without React (and without lib.dom unless marked).",
@@ -31,11 +32,12 @@ const write = values.write;
 const problems = [];
 
 // One pool for both lists: two, one after the other, left most cores idle while the first drained.
+const sourceEntries = REACT_FREE_ENTRIES.filter(({ runtimeOnly }) => !runtimeOnly);
 const { traits, extra: free } = await packageTraits({
-  also: REACT_FREE_ENTRIES.map((e) => e.spec),
+  also: sourceEntries.map((e) => e.spec),
   onProbe: (done, total, name) => console.log(`${String(done).padStart(2)}/${total} ${name}`),
 });
-for (const { spec, dom } of REACT_FREE_ENTRIES) {
+for (const { spec, dom } of sourceEntries) {
   const p = free.get(spec);
   if (p.react) {
     problems.push(
@@ -72,7 +74,7 @@ const sources = (dir) =>
     return /\.tsx?$/.test(f) && !/\.(test|spec|stories|story)\./.test(f) ? [p] : [];
   });
 for (const [name, t] of traits) {
-  for (const file of sources(join(repoRoot, 'packages', name, 'src'))) {
+  for (const file of sources(join(packageDir(name, repoRoot), 'src'))) {
     const text = readFileSync(file, 'utf8');
     for (const [need, re] of USES) {
       if (!t[need] && re.test(text)) {

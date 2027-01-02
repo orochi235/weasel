@@ -204,14 +204,14 @@ describe('domToRuns', () => {
     expect(domToRuns(parent)).toEqual(runs);
   });
 
-  it('reads a pasted weight other than 400 and 700 as a numeric weight', () => {
+  it('preserves a regular or custom weight when reading editable HTML', () => {
     parent.innerHTML = '<span style="font-weight: 300">a</span><span style="font-weight: 600">b</span>'
       + '<b>c<span style="font-weight: normal">d</span></b>';
     expect(domToRuns(parent)).toEqual([
       { text: 'a', fontWeight: 300 },
       { text: 'b', fontWeight: 600 },
       { text: 'c', bold: true },
-      { text: 'd' },
+      { text: 'd', fontWeight: 400 },
     ]);
   });
 
@@ -371,7 +371,7 @@ describe('domToRuns', () => {
     inner.textContent = 'x';
     outer.append(inner);
     parent.append(outer);
-    expect(domToRuns(parent)).toEqual([{ text: 'x' }]);
+    expect(domToRuns(parent)).toEqual([{ text: 'x', letterSpacing: 0 }]);
   });
 
   it('ignores the overlay root\'s own letter-spacing (it is screen-scaled, not a run value)', () => {

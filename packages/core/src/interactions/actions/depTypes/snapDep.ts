@@ -70,6 +70,8 @@ export interface SnapBegin {
    *  was built for; null for the surface's. Absent: the dep's own. A `<CanvasView>` names itself on every gesture
    *  run in it that names none. */
   viewId?: string | null;
+  /** The asking view’s live layer visibility. Omitted when the host draws every layer. */
+  layerIsPainted?: (layer: string) => boolean;
   /** Sources asked for this gesture only, after the canvas's own, under the
    *  same ranking; one sharing an id with a source still asked throws. Their
    *  points are 2D world coordinates, so a 3D host does not take them. */
@@ -128,6 +130,12 @@ export interface SnapDep {
 }
 
 /** `dep` as a view hands it to the gestures run in it: a request naming no view names `viewId`. */
-export function snapDepIn(dep: SnapDep, viewId: string): SnapDep {
-  return { begin: (req) => dep.begin(req.viewId !== undefined ? req : { ...req, viewId }) };
+export function snapDepIn(dep: SnapDep, viewId: string, layerIsPainted?: SnapBegin['layerIsPainted']): SnapDep {
+  return {
+    begin: (req) => {
+      if (req.viewId !== undefined && req.viewId !== viewId) return dep.begin(req);
+      const gate = req.layerIsPainted ?? layerIsPainted;
+      return dep.begin({ ...req, viewId, ...(gate ? { layerIsPainted: gate } : {}) });
+    },
+  };
 }

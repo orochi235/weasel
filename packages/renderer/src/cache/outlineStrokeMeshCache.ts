@@ -9,7 +9,7 @@
  * other. Dropped when `outlineGeneration()` moves, as `outlineMeshCache` is.
  */
 
-import { defaultOpenFill, pathFromD, type Path } from '@weasel-js/geom';
+import { DEG_TO_RAD, defaultOpenFill, pathFromD, type Path } from '@weasel-js/geom';
 import { alignedRibbonStroke, strokeToPath, tessellateStroke } from '@weasel-js/stroke';
 import { metricKey, type StrokeMetric } from '@weasel-js/stroke';
 import { strokeTrimKey, type Stroke } from '@weasel-js/paint';
@@ -55,12 +55,15 @@ export function outlineStrokeMesh(
   emWidth: number,
   stroke: Stroke,
   metric?: StrokeMetric,
+  rotate?: number,
 ): Mesh | null {
   if (!(emWidth > 0)) return null;
+  const { nib } = stroke;
+  const angle = nib && rotate ? (Number.isFinite(nib.angle) ? nib.angle : 0) + rotate * DEG_TO_RAD : nib?.angle;
   const key = [
     glyphKey, emWidth, stroke.join ?? 'miter', stroke.cap ?? 'butt',
     stroke.miterLimit ?? '', stroke.align ?? 'center', (stroke.dash ?? []).join(','), stroke.dashOffset ?? 0,
-    stroke.nib ? `${stroke.nib.angle}:${stroke.nib.ratio}` : '', stroke.varyingWidthJoinThreshold ?? '',
+    nib ? `${angle}:${nib.ratio}` : '', stroke.varyingWidthJoinThreshold ?? '',
     stroke.vertexWidths?.length ? JSON.stringify(stroke.vertexWidths) : '', strokeTrimKey(stroke.trim),
     metricKey(metric),
     // An aligned ribbon is cut to the glyph's fill, whose open contours follow this rule.
@@ -77,7 +80,7 @@ export function outlineStrokeMesh(
 
   const glyph = pathFromD(d);
   // A glyph draws no heads.
-  const sized = { ...stroke, width: emWidth, markerStart: undefined, markerMid: undefined, markerEnd: undefined };
+  const sized = { ...stroke, nib: nib && angle !== nib.angle ? { ...nib, angle: angle! } : nib, width: emWidth, markerStart: undefined, markerMid: undefined, markerEnd: undefined };
   const align = stroke.align ?? 'center';
   const mesh = align === 'center'
     ? tessellateStroke(glyph, sized, { flattenTolerance: OUTLINE_FLATTEN_TOLERANCE, metric })

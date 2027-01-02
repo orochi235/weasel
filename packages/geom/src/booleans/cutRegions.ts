@@ -1,6 +1,7 @@
 /** Grouping traced loops into regions, and writing contours back out as paths. */
 
 import type { PolygonPath, PathFillRule } from '../path';
+import type { Point } from '../paths/cubicMath';
 import { PATH_C, PATH_L, PATH_M, PATH_Q, PATH_Z } from '../commands';
 import { type Contour, signedArea } from './contourSegments';
 import { type Subpath, contourWithin } from './contours';
@@ -22,7 +23,7 @@ export function assembleRegions(outers: Contour[], holes: Contour[]): Contour[][
 export const toPath = (loops: Contour[], fillRule: PathFillRule): PolygonPath =>
   writePath(loops.map((segs) => ({ segs, closed: true })), fillRule);
 
-export function writePath(subpaths: Subpath[], fillRule: PathFillRule): PolygonPath {
+export function writePath(subpaths: Subpath[], fillRule: PathFillRule, origin?: Point): PolygonPath {
   const cmds: number[] = [];
   const xs: number[] = [];
   for (const { segs, closed } of subpaths) {
@@ -34,5 +35,5 @@ export function writePath(subpaths: Subpath[], fillRule: PathFillRule): PolygonP
     }
     if (closed) cmds.push(PATH_Z);
   }
-  return polygonPathFrom(cmds, xs, fillRule);
+  return polygonPathFrom(cmds, xs, fillRule, origin);
 }

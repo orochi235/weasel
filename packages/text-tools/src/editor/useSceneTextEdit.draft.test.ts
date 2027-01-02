@@ -138,8 +138,9 @@ describe('useSceneTextEdit — drafts', () => {
     expect(scene.isHidden(LONE)).toBe(true);
   });
 
-  it('keeps an edit of text an effect shows while the text is hidden, until the effect is hidden too', () => {
+  it('keeps an edit of text an effect shows while the text is hidden, until the effect is hidden too', async () => {
     const { scene, container, hook } = setup();
+    await loadTextOutlines({ text: 'hello', style: STYLE });
     act(() => hook.result.current.startEdit('t'));
     type(container, '!');
     act(() => scene.setHidden(T, true));
@@ -148,6 +149,22 @@ describe('useSceneTextEdit — drafts', () => {
     act(() => scene.setHidden(FX, true));
     expect(hook.result.current.editingId).toBeNull();
     expect(scene.get(T)!.data.text).toBe('hello!');
+  });
+
+  it('keeps an empty draft open until the saved text loses its visible spine', async () => {
+    const { scene, container, hook } = setup();
+    await loadTextOutlines({ text: 'hello', style: STYLE });
+    act(() => scene.setHidden(T, true));
+    act(() => hook.result.current.startEdit('t'));
+    const overlay = container.querySelector<HTMLElement>('div[contenteditable="true"]')!;
+    overlay.lastChild!.textContent = '';
+    act(() => { overlay.dispatchEvent(new Event('input', { bubbles: true })); });
+    expect(glyphsAlong(scene)).toBe(0);
+    act(() => scene.setHidden(P, true));
+    expect(hook.result.current.editingId).toBe('t');
+    act(() => scene.setPose(P, { ...BOX, width: 1 }));
+    expect(hook.result.current.editingId).toBeNull();
+    expect(scene.get(T)!.data.text).toBe('');
   });
 
   it('ends the edit writing nothing when the node is locked before the commit, as when it is removed', () => {

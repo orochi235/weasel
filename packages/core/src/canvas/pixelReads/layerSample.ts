@@ -7,7 +7,8 @@
 import { mat3, viewToMat3, type GlMat3, type View } from '@weasel-js/geom';
 import { opaqueHexOfBytes } from '@weasel-js/paint';
 import { cullDrawCommands, type DrawCommand } from '@weasel-js/renderer';
-import { drawOneLayer, type LayerDims, type RenderLayer } from 'core/layers/render';
+import { drawLayers, drawOneLayer, type LayerDims, type LayerGroup, type RenderLayer } from 'core/layers/render';
+import { layerNameClaims } from 'core/layers/layerGroup';
 import type { RasterWindow } from '../headless/renderSceneToPixelsTypes';
 import { createRasterSession, type RasterSession, type RasterSessionOptions } from '../headless/renderSceneToPixels';
 
@@ -20,6 +21,7 @@ export interface LayerSampleArgs {
   layers: readonly RenderLayer<unknown>[];
   /** What the canvas hands its layers as `data`. */
   data?: unknown;
+  layerGroups?: readonly LayerGroup[] | undefined;
   /** The view the canvas draws them through. */
   view: View;
   /** The canvas's CSS size and its device pixels to the CSS pixel. */
@@ -48,8 +50,15 @@ export interface LayerSamplePlan {
  * number.
  */
 export function planLayerSample(args: LayerSampleArgs): LayerSamplePlan | null {
-  const { layers, data, view, dims } = args;
-  return planCommandSample(() => layers.flatMap((layer) => drawOneLayer(layer, data, view, dims)), args);
+  const { layers, data, view, dims, layerGroups } = args;
+  return planCommandSample(() => {
+    if (!layerGroups?.length) return layers.flatMap((layer) => drawOneLayer(layer, data, view, dims));
+    const groups = layerGroups.flatMap((group) => {
+      const members = group.layers.filter((name) => layers.some((layer) => layerNameClaims(name, layer.id)));
+      return members.length ? [{ ...group, layers: members }] : [];
+    });
+    return drawLayers([...layers], data, {}, undefined, view, dims, undefined, undefined, groups, undefined, false);
+  }, args);
 }
 
 /** {@link planLayerSample} of a frame's commands, in canvas CSS px. `build` is not called for a point off the canvas.
@@ -60,15 +69,16 @@ export function planCommandSample(
   const { view, dims, point } = at;
   const { dpr } = dims;
   if (!(point.x >= 0 && point.y >= 0 && point.x < dims.width && point.y < dims.height)) return null;
+  const width = Math.round(dims.width * dpr);
+  const height = Math.round(dims.height * dpr);
+  if (width < 1 || height < 1) return null;
+  const density = { x: width / dims.width, y: height / dims.height };
   const half = Math.floor(SPAN / 2);
-  // The backing store is the CSS size rounded, so a point in the last CSS pixel can floor one column past it.
-  const x = Math.min(Math.floor(point.x * dpr), Math.round(dims.width * dpr) - 1) - half;
-  const y = Math.min(Math.floor(point.y * dpr), Math.round(dims.height * dpr) - 1) - half;
-  // Only what can reach the region is drawn: the rest of the picture is
-  // a whole frame of work for pixels the read never looks at.
-  const region = { x: x / dpr, y: y / dpr, width: SPAN / dpr, height: SPAN / dpr };
+  const x = Math.min(Math.floor(point.x * density.x), width - 1) - half;
+  const y = Math.min(Math.floor(point.y * density.y), height - 1) - half;
+  const region = { x: x / density.x, y: y / density.y, width: SPAN / density.x, height: SPAN / density.y };
   return {
-    commands: cullDrawCommands(build(), mat3.identity(), region, dpr),
+    commands: cullDrawCommands(build(), mat3.identity(), region, density),
     width: SPAN,
     height: SPAN,
     window: { x, y, dims: { width: dims.width, height: dims.height, dpr } },

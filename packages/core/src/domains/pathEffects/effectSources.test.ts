@@ -17,7 +17,7 @@ const S = asNodeId('s');
 const FX = asNodeId('fx');
 const BOX = { x: 0, y: 0, width: 100, height: 20 };
 const line = { path: pathFromD('M0 50 L100 50') };
-const ITEM: EffectItem = { length: 10, middle: 5, parts: [] };
+const ITEM: EffectItem = { length: 10, middle: 5, parts: [{ path: pathFromD('M0 0 H10 V10 H0 Z'), fill: { paint: { color: '#000' } } }] };
 /** A kind its painter lays out as items, the way `kit:text` lays out its glyphs. */
 const beads = { beads: 3 };
 
@@ -91,6 +91,19 @@ describe('effectsShowing', () => {
     expect(effectsShowing(scene, Q, 'path')).toEqual([]);
   });
 
+  it('omits an effect missing its other source', () => {
+    const scene = sceneWith({ kind: 'textAlong', hideSources: true }, ['missing', 'p']);
+    expect(effectSourceFor(scene, FX, 'path')).toBe(P);
+    expect(effectsShowing(scene, P, 'path')).toEqual([]);
+  });
+
+  it('omits an effect once its spine clips every item', () => {
+    const scene = sceneWith({ kind: 'textAlong', hideSources: true }, ['t', 'p']);
+    expect(effectsShowing(scene, T, 'items')).toEqual([FX]);
+    scene.setPose(P, { ...BOX, width: 1 });
+    expect(effectsShowing(scene, T, 'items')).toEqual([]);
+  });
+
   it('answers none for an effect that shows its sources', () => {
     expect(effectsShowing(sceneWith({ kind: 'textAlong' }, ['t', 'p']), P, 'path')).toEqual([]);
   });
@@ -151,4 +164,12 @@ describe('hiddenSourcesTakenWith', () => {
     expect(hiddenSourcesTakenWith(scene, [FX], new Set([M]))).toEqual([T]);
     expect(hiddenSourcesTakenWith(scene, [FX])).toEqual([T, G]);
   });
+});
+
+it('requires the scene that owns the item painter', () => {
+  const scene = sceneWith({ kind: 'textAlong', hideSources: true }, ['t', 'p']);
+  const adapter = { get: (id: typeof FX) => scene.get(id) };
+  // @ts-expect-error Node lookup alone does not identify the scene's painter registry.
+  expect(effectSourceFor(adapter, FX, 'items')).toBeNull();
+  expect(effectSourceFor(scene, FX, 'items')).toBe(T);
 });

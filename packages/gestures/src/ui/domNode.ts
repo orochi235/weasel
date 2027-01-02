@@ -33,8 +33,9 @@ const CHILDLESS = new Set(['audio', 'br', 'canvas', 'embed', 'hr', 'iframe', 'im
 
 /** Whether an HTML element put inside `el` is drawn: not in a canvas, a control, or other replaced element, nor straight
  *  inside an SVG element. */
-export function drawsHtmlChildren(el: Element): boolean {
-  return el.namespaceURI === HTML_NS && !CHILDLESS.has(el.localName);
+export function drawsHtmlChildren(el: Element, shadow = el.shadowRoot): boolean {
+  if (el.namespaceURI !== HTML_NS || CHILDLESS.has(el.localName)) return false;
+  return !shadow || (shadow.slotAssignment !== 'manual' && !!shadow.querySelector('slot:not([name]), slot[name=""]'));
 }
 
 /** The element above `el` as it is drawn: the slot it is assigned to, or its parent, stepping out of a shadow root to

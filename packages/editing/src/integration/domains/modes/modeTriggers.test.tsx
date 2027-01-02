@@ -41,6 +41,21 @@ describe('createModeTriggersContribution', () => {
     ]);
   });
 
+  it('applies the binding kinds to direct invocation and the double-click body', () => {
+    const registry = createModeRegistry({ modes: [DEFAULT_MODES[0]!, NOTE], initial: 'normal' });
+    const enter = vi.fn();
+    const action = createModeTriggersContribution(registry, { enter }).actions![0]!;
+    const point = { x: 1, y: 1 };
+    const body = { id: 'target', bodyTarget: 'unselected-body' as const, bodyKind: 'text' };
+    const deps = { hitAt: () => body };
+    expect(action.enabled?.(deps, point)).toBe(true);
+    expect(action.enabled?.({ hitAt: () => ({ ...body, bodyKind: 'rect' }) }, point)).not.toBe(true);
+    expect(action.enabled?.({
+      hitAt: () => ({ ...body, doubleClick: { ...body, id: 'group', bodyKind: 'group' } }),
+    }, point)).not.toBe(true);
+    expect(enter).not.toHaveBeenCalled();
+  });
+
   it('binds nothing without an `enter` to run', () => {
     const registry = createModeRegistry({ modes: [DEFAULT_MODES[0]!, NOTE], initial: 'normal' });
     expect(createModeTriggersContribution(registry, {}).actions).toEqual([]);

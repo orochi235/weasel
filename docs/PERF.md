@@ -10,14 +10,6 @@ When work merges, retire its entry here in the same change.
 
 ## Renderer and the batch
 
-- **(P2) [agent] The effect target pool has no byte limit within a frame (scour renderer.effects D21).**
-  `EffectTargets.acquire` reuses only an exact size, and `reclaim` frees at the next frame's start, so one frame of
-  many differently sized isolated or effected groups holds every size at once, each with a stencil. When a miss would
-  take the pool past an internal cap, free the least recently used released targets first, never a borrowed one. Set
-  the cap by measuring frame time and peak bytes on one fleet node for a scene under it and one over it, and check
-  when `host.retire` really frees a target deleted mid-frame on WebGPU. Closes when a frame of many differently sized
-  isolated groups stays within the cap plus what is borrowed, and the scene under the cap is no slower.
-
 - **(P3) A still frame of the grown selection outline costs more GPU than a moving one.** With 50
   selected 200-cubic paths at 1280x800 dpr 2 on teitou (M5 Max), timer-query medians over 120 samples
   were 6.6 ms for a frame drawing the same ink again and 4.8 ms for one drawing it somewhere new;
@@ -61,7 +53,7 @@ When work merges, retire its entry here in the same change.
 ## Diagrams
 
 - **(P3) [agent] A `lanes` effect layout builds the chart's scene again to place its labels, in every round.** Since
-  2026-12-25 `draw` in `packages/diagram/src/effect/lanes.ts` routes the wires and then calls `placeLaneLabels`, which
+  2026-12-25 `draw` in `packages/diagram/diagram/src/effect/lanes.ts` routes the wires and then calls `placeLaneLabels`, which
   builds the drawn scene's specs (`worldSpecs`) to place each label on it, up to five times while the corridors settle.
   By reading, not measured, that is about twice the scene builds of before. Closes when a benchmark at 20 and 200 stages
   says what a layout costs before and after, and the second build is shared with the routing's or the cost is argued here.

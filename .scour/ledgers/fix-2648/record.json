@@ -1,0 +1,554 @@
+{
+ "run": 2648,
+ "areas": [
+  {
+   "area": "prefs.scope-reset",
+   "ledgerCommit": "f5613ea321f659439984c101dba2447cb6f88e43",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "098678749fcf01f0d3bec1117bd302174ed3ac5f",
+     "defects": [
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/setLayer.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/setLayer.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/setLayer.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/setLayer.ts",
+        "packages/prefs/src/joinedCache.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/setLayer.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/sameLeafValue.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/sameLeafValue.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": true,
+       "files": [
+        "packages/prefs/src/sameLeafValue.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/sameLeafValue.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/schemaModule.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": true,
+       "files": [
+        "packages/prefs/src/schemaModule.ts",
+        "packages/prefs/src/appPlugins.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/schemaModule.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/schemaModule.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/scopeQueries.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/scopeQueries.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/scopeQueries.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/scopeReset.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/scopeReset.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/scopeReset.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/storeTelling.ts",
+        "packages/prefs/src/layeredSource.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/commonJs.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/vite.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/storeResets.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Shared read after close (scour) | fixed 2adf38d886",
+       "sha": "2adf38d886"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Replacement listener installed after close (scour) | fixed 2adf38d886",
+       "sha": "2adf38d886"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Replacement subscribers retained after close (scour) | fixed 2adf38d886",
+       "sha": "2adf38d886"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Replacements accumulate pending reads (scour) | fixed 9f07602ae5",
+       "sha": "9f07602ae5"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Replacement listener reenters itself (scour) | fixed 6709dd0f7d",
+       "sha": "6709dd0f7d"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Incomplete object or quantity throws during reset comparison (scour) | fixed fc8a9ed6db",
+       "sha": "fc8a9ed6db"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] List with no item schema throws during reset comparison (scour) | fixed fc8a9ed6db",
+       "sha": "fc8a9ed6db"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Equivalent map and union values compare unequal (scour) | fixed fc8a9ed6db",
+       "sha": "fc8a9ed6db"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Equivalent dotted color fields compare unequal (scour) | fixed fc8a9ed6db",
+       "sha": "fc8a9ed6db"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Stylesheet evaluation drops client defines (scour) | fixed 64d80d33d5",
+       "sha": "64d80d33d5"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] Stylesheet hooks receive a server environment (scour) | fixed 9c66c5129c",
+       "sha": "9c66c5129c"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Stylesheet evaluation takes the schema’s server branch (scour) | fixed 9c66c5129c",
+       "sha": "9c66c5129c"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Frozen hook error loses its message (scour) | fixed 97135e241f",
+       "sha": "97135e241f"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Equivalent color reported as an edited override (scour) | fixed a05130b54c",
+       "sha": "a05130b54c"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Origin ignores the selected nested schema option (scour) | fixed a05130b54c",
+       "sha": "a05130b54c"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Equivalent colors ordered with edited overrides (scour) | fixed a05130b54c",
+       "sha": "a05130b54c"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Nested reset loses the schema proposal (scour) | fixed faa7c9a7de",
+       "sha": "faa7c9a7de"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Missing outer option blocks nested reset (scour) | fixed 9b046a4089 | Recorded in `docs/unruled.md` that unaffected options keep the value they previously followed.",
+       "sha": "9b046a4089"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Cascade misses descendants across unnamed selectors (scour) | fixed 71752c1f37 | Recorded the reach across unnamed outer options in `docs/unruled.md`.",
+       "sha": "71752c1f37"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Drained notice retains its replacement snapshot (scour) | fixed f3202c30d9",
+       "sha": "f3202c30d9"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] CommonJS schema dependencies bypass Vite hooks (scour) | fixed 5cca964efa",
+       "sha": "5cca964efa"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Pending stylesheet misses a watched dependency edit (scour) | fixed 55d01b8069",
+       "sha": "55d01b8069"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Scoped reset drops saved options from an older schema (scour) | fixed 5c5056c1b8 | Resource-cost: Reading a repaired scoped record scans its stored and readable members to identify branches that must follow.",
+       "sha": "5c5056c1b8"
+      }
+     ],
+     "commits": 31,
+     "branch": "scour2648-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 35,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5337,
+       "total": 5337
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 2.20822611875,
+     "minutes": 25.218074479166663
+    }
+   ]
+  },
+  {
+   "area": "prefs.migrate-open",
+   "ledgerCommit": "f5613ea321f659439984c101dba2447cb6f88e43",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "098678749fcf01f0d3bec1117bd302174ed3ac5f",
+     "defects": [
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/migrated.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/migrated.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/migrated.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/migrate.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/migrate.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/openCaches.ts",
+        "packages/storage/src/records.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Migration overwrites a current Auto or empty pin (scour) | fixed 6d7fb8d4c2",
+       "sha": "6d7fb8d4c2"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Rename overwrites an intermediate-version value (scour) | fixed 6d7fb8d4c2",
+       "sha": "6d7fb8d4c2"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Read-only layer treats a null version as zero (scour) | fixed af94d9dceb",
+       "sha": "af94d9dceb"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Version deletion bypasses peer stamp checks (scour) | fixed 8ff6e3a84c",
+       "sha": "8ff6e3a84c"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Queued edit hides a newer peer record (scour) | fixed 8ff6e3a84c",
+       "sha": "8ff6e3a84c"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Stopping a writer disconnects a shared reader (scour) | fixed 9e4be52d57 | Recorded independent read-only follow behavior in `docs/unruled.md`.",
+       "sha": "9e4be52d57"
+      }
+     ],
+     "commits": 31,
+     "branch": "scour2648-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 35,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5337,
+       "total": 5337
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.5760589875,
+     "minutes": 6.578628124999999
+    }
+   ]
+  },
+  {
+   "area": "core.interactions.actions.previews",
+   "ledgerCommit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "098678749fcf01f0d3bec1117bd302174ed3ac5f",
+     "defects": [
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/resolvePreviews.ts",
+        "packages/core/src/canvas/previewLookup.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/resolvePreviews.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Preview iterator loses pose and data (scour) | fixed b7bc9dc439",
+       "sha": "b7bc9dc439"
+      },
+      {
+       "id": "D7",
+       "verdict": "not a defect",
+       "line": "[D7] Added preview root appears twice (scour) | not a defect (no longer applies). Final sibling ordering already emits each added root ID once.",
+       "sha": null
+      }
+     ],
+     "commits": 31,
+     "branch": "scour2648-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 35,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5337,
+       "total": 5337
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.1920196625,
+     "minutes": 2.1928760416666666
+    }
+   ]
+  },
+  {
+   "area": "core.core.scene.undoRecording_1",
+   "ledgerCommit": "14eb7bdb3d3dd88e5777c15bdadcea27be31fd60",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "098678749fcf01f0d3bec1117bd302174ed3ac5f",
+     "defects": [
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/recorder.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Rollback reverses a nested registered write twice (scour) | fixed 7ff73d077b",
+       "sha": "7ff73d077b"
+      }
+     ],
+     "commits": 31,
+     "branch": "scour2648-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 35,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5337,
+       "total": 5337
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.09600983125,
+     "minutes": 1.0964380208333333
+    }
+   ]
+  }
+ ],
+ "commit": "098678749fcf01f0d3bec1117bd302174ed3ac5f",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-01T08:03:14.972Z"
+}

@@ -46,7 +46,7 @@ vi.mock('../surface/Canvas', async (importOriginal) => {
     props: CanvasProps<RectPose>,
     ref: React.Ref<unknown>,
   ) {
-    captured.layers = props.layers;
+    captured.layers = { ...props.layers, scene: props.sceneLayers };
     captured.redrawOn = props.redrawOn;
     const elRef = react.useRef<HTMLCanvasElement | null>(null);
     react.useLayoutEffect(() => {

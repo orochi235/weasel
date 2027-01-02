@@ -14,6 +14,7 @@ import { createConstraintLinkMarks } from './constraintLinkMarks';
 vi.mock('@weasel-js/renderer', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@weasel-js/renderer')>()),
   WeaselRenderer: class {
+    get dpr(): number { return globalThis.devicePixelRatio || 1; }
     render(): void {}
     withImageReads<T>(paint: () => T): T { return paint(); }
     lastFrameStats() { return { retained: { composited: 0, declined: 0 } }; }

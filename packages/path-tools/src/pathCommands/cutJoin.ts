@@ -4,8 +4,8 @@
  * spans it some other way.
  */
 import {
-  type AnyScene, commitOps, pathCopy, type PathNode, pathOperationTags, reshapeOps, operandPathNodes, scenePoseFrame,
-  withPath,
+  type AnyScene, commitOps, hasDerivedPathGeometry, pathCopy, type PathNode, pathOperationTags, reshapeOps,
+  operandPathNodes, pathOperandIds, scenePoseFrame, withPath,
 } from '@weasel-js/core';
 import type { Action, ActionDeps, ImmediateInvoker, NodeId } from '@weasel-js/routing';
 import { ActionDisabledReason } from '@weasel-js/routing';
@@ -49,7 +49,7 @@ export const snipAtCrossingsAction: Action & { requires: string[] } = {
   group: groups.path,
   tags: pathOperationTags('command'),
   eligible: { capability: 'shape.create' },
-  requires: ['operands', 'scene', 'applyOps'],
+  requires: ['operands', 'scene', 'applyOps', 'view'],
   invoker: {
     timing: 'immediate',
     run: (deps) => {
@@ -60,7 +60,7 @@ export const snipAtCrossingsAction: Action & { requires: string[] } = {
       const made = new Map(cut.map(({ node, pieces }) => [node.id, {
         nodes: pieces.flatMap(({ path, origins }) => pathCopy(scene, node, path, origins) ?? []),
       }]));
-      const selected = deps.operands?.get() ?? [];
+      const selected = pathOperandIds(scene, deps.operands?.get() ?? []);
       commitOps(deps, replaceOps(scene, plan, made, CUT_LABEL), CUT_LABEL, {
         select: selected.flatMap((id) => made.get(id as NodeId)?.nodes.map((n) => n.id) ?? [id]),
       });
@@ -92,6 +92,7 @@ export interface JoinPlan {
 export function planJoin(nodes: readonly PathNode[], options: JoinOptions = {}, scene?: AnyScene): JoinPlan | null {
   if (nodes.length === 0 || nodes.length > 2) return null;
   const [keep, drop = null] = nodes;
+  if (hasDerivedPathGeometry(keep.node)) return null;
   const a = pathToAnchors(keep.path) as AnchorSet;
   const fromKeep = a.anchors.length;
   // Both paths as one, `keep`'s subpaths first: what the join's origins index.
@@ -160,7 +161,7 @@ export function createJoinPathsAction(
     group: groups.path,
     tags: pathOperationTags('command'),
     eligible: { capability: 'shape.create' },
-    requires: ['operands', 'scene', 'applyOps', 'editAnchors'],
+    requires: ['operands', 'scene', 'applyOps', 'view', 'editAnchors'],
     invoker: {
       timing: 'immediate',
       run: (deps, params) => {

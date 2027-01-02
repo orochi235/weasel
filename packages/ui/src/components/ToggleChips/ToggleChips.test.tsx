@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
+import { SegmentedBar } from '../Segmented/SegmentedBar';
+import { CheckboxGroup } from '../CheckboxGroup/CheckboxGroup';
 import { ToggleChips } from './ToggleChips';
 
 const ITEMS = [
@@ -71,11 +73,11 @@ describe('ToggleChips', () => {
     render(<ToggleChips items={ITEMS} value={['b']} mixedValues={['d']} onChange={onChange} />);
     const buttons = screen.getAllByRole('button');
     fireEvent.click(buttons[0]!);
-    expect(onChange).toHaveBeenLastCalledWith(['b', 'a']);
+    expect(onChange).toHaveBeenLastCalledWith(['b', 'a'], ['d']);
     fireEvent.click(buttons[1]!);
-    expect(onChange).toHaveBeenLastCalledWith([]);
+    expect(onChange).toHaveBeenLastCalledWith([], ['d']);
     fireEvent.click(buttons[3]!);
-    expect(onChange).toHaveBeenLastCalledWith(['b', 'd']);
+    expect(onChange).toHaveBeenLastCalledWith(['b', 'd'], []);
   });
 
   it('ignores a disabled chip, and every chip when the set is read-only', () => {
@@ -119,10 +121,10 @@ describe('ToggleChips', () => {
       const on = [{ value: 'x', label: 'X', disabled: true }, ...ITEMS.slice(0, 2)];
       const { rerender } = render(<ToggleChips items={on} value={['x', 'a']} mixedValues={['b']} onChange={onChange} />);
       fireEvent.click(screen.getAllByRole('button')[1]!, { altKey: true });
-      expect(onChange).toHaveBeenLastCalledWith(['x', 'a', 'b']);
+      expect(onChange).toHaveBeenLastCalledWith(['x', 'a', 'b'], []);
       rerender(<ToggleChips items={on} value={['x']} mixedValues={['b']} onChange={onChange} />);
       fireEvent.click(screen.getAllByRole('button')[1]!, { altKey: true });
-      expect(onChange).toHaveBeenLastCalledWith(['x', 'a']);
+      expect(onChange).toHaveBeenLastCalledWith(['x', 'a'], []);
     });
 
     it('solos the focused chip on Alt+Space and Alt+Enter', () => {
@@ -133,6 +135,13 @@ describe('ToggleChips', () => {
       fireEvent.keyDown(buttons[3]!, { key: 'Enter', altKey: true });
       expect(pressed()).toEqual(['true', 'true', 'false', 'true', 'true']);
     });
+  });
+
+  it('reports enabled mixed chips as off after a solo and keeps disabled mixed chips mixed', () => {
+    const onChange = vi.fn();
+    render(<ToggleChips aria-label="letters" items={ITEMS} value={['a', 'd']} mixedValues={['b', 'c']} onChange={onChange} />);
+    fireEvent.click(screen.getByRole('button', { name: 'A' }), { altKey: true });
+    expect(onChange).toHaveBeenCalledWith(['a'], ['c']);
   });
 
   describe('sweep', () => {
@@ -224,5 +233,39 @@ describe('ToggleChips', () => {
       fire('pointercancel', 15, true);
       expect(pressed()).toEqual(['false', 'false', 'false', 'true', 'true']);
     });
+  });
+});
+
+
+describe.each(['chips', 'bar', 'checkboxes'] as const)('%s sweep edit endings', (kind) => {
+  it.each([false, true])('blocks key edits and cancels on a hold, with onInput: %s', (previews) => {
+    const onCancel = vi.fn();
+    const onChange = vi.fn();
+    const onInput = vi.fn();
+    function Host({ readOnly }: { readOnly: boolean }) {
+      const [value, setValue] = useState<string[]>([]);
+      const props = {
+        'aria-label': 'letters', items: ITEMS, value, readOnly, sweep: true, onChange, onCancel,
+        onInput: previews ? (next: string[]) => { onInput(next); setValue(next); } : undefined,
+      };
+      if (kind === 'bar') return <SegmentedBar {...props} mode="multiple" />;
+      if (kind === 'checkboxes') return <CheckboxGroup {...props} />;
+      return <ToggleChips {...props} />;
+    }
+    const { rerender } = render(<Host readOnly={false} />);
+    const controls = screen.getAllByRole(kind === 'checkboxes' ? 'checkbox' : 'button');
+    document.elementFromPoint = (x: number) => controls[Math.floor(x / 10)] ?? null;
+    const first = controls[0]!;
+    const last = controls.at(-1)!;
+    fireEvent.pointerDown(first, { pointerId: 1, button: 0, buttons: 1, clientX: 5, clientY: 5 });
+    fireEvent.pointerMove(last, { pointerId: 1, button: 0, buttons: 1, clientX: 45, clientY: 5 });
+    expect(fireEvent.keyDown(first, { key: ' ', altKey: true })).toBe(false);
+    expect(fireEvent.keyDown(first, { key: 'Enter' })).toBe(false);
+    expect(onChange).not.toHaveBeenCalled();
+    rerender(<Host readOnly />);
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    fireEvent.pointerUp(last, { pointerId: 1, button: 0, clientX: 45, clientY: 5 });
+    expect(onChange).not.toHaveBeenCalled();
+    if (previews) expect(onInput).toHaveBeenLastCalledWith([]);
   });
 });

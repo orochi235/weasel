@@ -13,6 +13,7 @@ import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 import { cli } from './lib/help.mjs';
+import { packagePathsAt } from './lib/package-dirs.mjs';
 
 const { values } = cli(import.meta.url, {
   summary: 'Time repairPrefValue for each kind of leaf at any git refs, round by round in processes of their own.',
@@ -72,12 +73,13 @@ async function measure(module) {
 
 /** The packages prefs-schema is built from at `ref`: itself and every weasel package it depends on, directly or not. */
 function packagesAt(ref) {
+  const paths = packagePathsAt(ref, root);
   const found = new Set(['prefs-schema']);
   for (const pkg of found) {
-    const { dependencies, devDependencies } = JSON.parse(execFileSync('git', ['show', `${ref}:packages/${pkg}/package.json`], { cwd: root, encoding: 'utf8' }));
+    const { dependencies, devDependencies } = JSON.parse(execFileSync('git', ['show', `${ref}:${paths.get(pkg)}/package.json`], { cwd: root, encoding: 'utf8' }));
     for (const dep of Object.keys({ ...dependencies, ...devDependencies })) if (dep.startsWith('@weasel-js/')) found.add(dep.slice('@weasel-js/'.length));
   }
-  return [...found];
+  return new Map([...found].map((pkg) => [pkg, paths.get(pkg)]));
 }
 
 /** Bundles `ref`'s prefs-schema, reading every weasel package from that ref's own source. */
@@ -85,13 +87,14 @@ async function bundleOf(ref, name) {
   const tree = join(root, '.bench', `repair-pref-${name}`);
   rmSync(tree, { recursive: true, force: true });
   mkdirSync(tree, { recursive: true });
-  execFileSync('tar', ['-x', '-C', tree], { input: execFileSync('git', ['archive', ref, ...packagesAt(ref).map((pkg) => `packages/${pkg}/src`)], { cwd: root, maxBuffer: 2 ** 30 }) });
+  const at = packagesAt(ref);
+  execFileSync('tar', ['-x', '-C', tree], { input: execFileSync('git', ['archive', ref, ...[...at.values()].map((path) => `${path}/src`)], { cwd: root, maxBuffer: 2 ** 30 }) });
   const fromTree = {
     name: 'from-tree',
     setup(b) {
       b.onResolve({ filter: /^@weasel-js\// }, ({ path }) => {
         const [, pkg, sub = 'index'] = path.split('/');
-        const file = join(tree, 'packages', pkg, 'src', `${sub}.ts`);
+        const file = join(tree, at.get(pkg), 'src', `${sub}.ts`);
         if (!existsSync(file)) throw new Error(`bench-repair-pref: ${path} has no ${file} at ${ref}`);
         return { path: file, sideEffects: pkg === 'prefs-schema' };
       });

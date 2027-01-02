@@ -15,8 +15,9 @@ export interface LodWalk<TNode, TPose> {
   /** The rung `node` shows at `pose` under `view`, or null for a node that only ever draws in full. A walk made with
    *  a `pixelsPerUnitAt` of its own takes no view. */
   pick(node: TNode, pose: TPose, view?: View): LodPick | null;
-  /** `id` painted `commands` over its children, for the view's record. */
-  paintedOver?(id: string, commands: readonly DrawCommand[]): void;
+  /** `id` painted `commands` over its children, for the view's record. `indexed` says they are the kit's own label where
+   *  the scene places it, which a pick index boxes by itself. */
+  paintedOver?(id: string, commands: readonly DrawCommand[], indexed?: boolean): void;
   /** What is selected in the view walked, for a rung that keeps a selected child. */
   readonly selected?: readonly string[];
   /** The walk is over: what it chose becomes the view's last frame. */
@@ -230,27 +231,31 @@ export function createLodWalk<TNode extends LadderNode, TPose>(args: {
         : group ? collapsed : null;
       // One rung that is the painter's own paint over walked children draws as no ladder would.
       if (r === null || r.picks.length === 0 || (r.picks.length === 1 && r.picks[0]!.rung === 'full' && !r.picks[0]!.skip)) return null;
+      const before = rec?.prev(node.id);
+      if (rec?.replay && before !== undefined) return replayed(before, rec.fadeOf?.(node.id));
       const world = r.sizeOf ? r.sizeOf(node as never, pose) : args.sizeOf ? args.sizeOf(node, pose) : poseSizeOf(pose);
       const finest = r.picks[r.picks.length - 1]!;
       // Every node of a kind whose ladder is for some of them: in full, with no size to work out and nothing to record.
-      if (world === Infinity && finest.rung === 'full' && !finest.skip) return null;
+      if (before === undefined && world === Infinity && finest.rung === 'full' && !finest.skip) return null;
       if (args.pixelsPerUnitAt) pxPerUnit = args.pixelsPerUnitAt(node, pose);
       else if (view && view !== lastView) { lastView = view; pxPerUnit = pixelScaleAt(view, dpr); }
-      const before = rec?.prev(node.id);
-      if (rec?.replay && before !== undefined) return replayed(before, rec.fadeOf?.(node.id));
       const prev = before === undefined ? -1 : prevIndexIn(r.picks, before);
       // Infinity keeps the finest rung even where a zero scale would make its size NaN.
       const i = Number.isNaN(world) || world === Infinity ? r.picks.length - 1 : rungIndexAt(r.from, world * pxPerUnit, prev, r.h);
-      const pick = r.picks[i]!;
+      const wanted = r.picks[i]!;
+      const ms = clock && rec?.recordFade ? msOf(r) : 0;
+      const held = ms > 0 ? rec?.fadeOf?.(node.id) : undefined;
+      const active = held && clock!.now - held.since < ms ? held : undefined;
+      // A third rung waits its turn so the visible pair never jumps.
+      const pick = active && before && !samePick(active.from, wanted) ? before : wanted;
       rec?.record(node.id, pick);
-      const fade = clock === undefined || rec?.recordFade === undefined ? null
-        : fadeNow(rec.fadeOf?.(node.id), before, pick, msOf(r), clock.now);
+      const fade = ms > 0 ? fadeNow(active, before, pick, ms, clock!.now) : null;
       if (fade === null) return pick;
-      const t = Math.max(0, clock!.now - fade.since) / msOf(r);
+      const t = Math.max(0, clock!.now - fade.since) / ms;
       rec!.recordFade!(node.id, fade.t === t ? fade : { ...fade, t });
       return { ...pick, fade: { from: fade.from, t, ...(fade.oldOnTop ? { oldOnTop: true } : {}) } };
     },
-    paintedOver(id, commands) { rec?.recordOver?.(id, commands); },
+    paintedOver(id, commands, indexed) { rec?.recordOver?.(id, commands, indexed); },
     end() { rec?.end(); },
   };
 }

@@ -5,22 +5,15 @@
 import { getOwn } from '@weasel-js/registry';
 import { cssCalls } from '../stylesheets/cssCalls';
 import { cssNumber } from '../stylesheets/cssNumber';
-import { cssQuantity } from '../stylesheets/cssNumeric';
+import { numeric } from '../stylesheets/cssNumeric';
 import { splitSpaces } from '../stylesheets/cssScan';
-import { cssTokens } from '../stylesheets/cssTokens';
-import type { Quantity } from '../stylesheets/quantity';
+import { hasSubstitution } from '../stylesheets/cssTokens';
+import { supportedLength } from '../properties/lengthSyntax';
+import { originPoint } from './cssOriginPoint';
+import { transformListOf } from './cssTransformList';
 import { pathDataOfCss } from './cssPathValue';
 
 type Takes = (raw: string) => boolean;
-
-/** Whether `raw` is one of `types`, a literal no less than `least`. A bare 0 is a length and an angle, though a calculation
- *  of 0 is neither, and a percentage adds to a length where both are taken. */
-const numeric = (types: readonly Quantity['type'][], least = -Infinity): Takes => (raw) => {
-  const q = cssQuantity(raw);
-  if (!q) return types.includes('length') && types.includes('percentage') && cssQuantity(raw, () => null)?.type === 'length';
-  if (!q.math && q.v < least) return false;
-  return types.includes(q.type) || (q.type === 'number' && !q.math && q.v === 0 && (types.includes('length') || types.includes('angle')));
-};
 
 const number = numeric(['number']);
 const factor = numeric(['number', 'percentage']);
@@ -90,13 +83,28 @@ const GRAMMAR: Readonly<Record<string, Takes>> = {
 export const PLACING_PROPERTIES: readonly string[] = Object.keys(GRAMMAR);
 
 const WIDE: ReadonlySet<string> = new Set(['inherit', 'initial', 'unset', 'revert', 'revert-layer']);
-/** The functions CSS puts a value in place of only once it computes it, so nothing around one is checked before. */
-const SUBSTITUTED: ReadonlySet<string> = new Set(['var', 'env', 'attr', 'if']);
-
 /** Whether CSS drops `prop: value` for `transform`, what places it, or geometry; false for any other property. */
 export function isPlacementInvalid(prop: string, value: string): boolean {
   const takes = getOwn(GRAMMAR, prop);
   const v = value.trim();
   if (!takes || WIDE.has(v.toLowerCase()) || takes(v)) return false;
-  return ![...cssTokens(v)].some((t) => t.kind === 'function' && SUBSTITUTED.has(t.value.toLowerCase()));
+  return !hasSubstitution(v);
+}
+
+
+const SAMPLE_BOX = { width: 1, height: 1 };
+
+/** Whether SVG import reads the value of a placement property. */
+export function isPlacementRead(prop: string, value: string): boolean {
+  const takes = getOwn(GRAMMAR, prop);
+  if (!takes) return false;
+  const word = value.toLowerCase();
+  if (WIDE.has(word)) return true;
+  if (!takes(value)) return false;
+  if (prop === 'transform') return transformListOf(value, SAMPLE_BOX, supportedLength) !== null;
+  if (prop === 'transform-origin') return typeof originPoint(value, SAMPLE_BOX, supportedLength) !== 'string';
+  if (prop === 'transform-box') return true;
+  if (prop === 'd') return pathDataOfCss(value) !== null;
+  if (word === 'auto') return prop === 'width' || prop === 'height' || prop === 'rx' || prop === 'ry';
+  return supportedLength(value, true) !== null;
 }

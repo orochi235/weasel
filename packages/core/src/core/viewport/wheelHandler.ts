@@ -8,19 +8,18 @@
  *   trackpad pinch, which browsers deliver as ctrl+wheel.
  *
  * ## Coordinates
- * `View.x` / `View.y` are world-space, so a pan delta — screen pixels, as the
- * DOM reports them — is divided by `View.scale` before it lands. The zoom
+ * `View.x` / `View.y` are world-space, so a pan delta — normalized CSS pixels — is divided by `View.scale` before it lands. The zoom
  * anchor is a point in the canvas's content-box CSS pixels, as
  * `clientToCanvas(canvas, clientX, clientY)` answers.
  */
 
 import type { View } from '@weasel-js/geom';
-import { zoomAt, type ZoomClampOptions } from './zoomAt';
+import { widenZoomClamp, zoomAt, type ZoomClampOptions } from './zoomAt';
 
 /** Multiplicative zoom applied per 100 px of wheel `deltaY`. */
 export const WHEEL_ZOOM_STEP = 1.1;
 
-/** A wheel event, decoupled from the DOM `WheelEvent` shape for testability. */
+/** Wheel input with deltas converted from the DOM event's `deltaMode` to CSS pixels. */
 export interface WheelInput {
   deltaX: number;
   deltaY: number;
@@ -52,7 +51,7 @@ export function wheelZoom(
   deltaY: number,
   clamp?: ZoomClampOptions,
 ): View {
-  return zoomAt(view, anchor, wheelZoomFactor(deltaY), clamp);
+  return zoomAt(view, anchor, wheelZoomFactor(deltaY), widenZoomClamp(clamp, view));
 }
 
 /** Pan by one wheel sample. `delta` is in screen pixels. */

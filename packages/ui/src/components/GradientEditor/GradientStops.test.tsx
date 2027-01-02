@@ -232,7 +232,7 @@ describe('GradientEditor stops', () => {
     expect(screen.getByLabelText('Stop 2 position')).toHaveValue('75%');
   });
 
-  it.each(['var(--accent)', 'currentColor', 'lab(50% 40 20)'])('draws and adds to a gradient with a stop of %s, which it cannot blend', (color) => {
+  it.each(['var(--accent)', 'currentColor', 'rgb(from red r g b)'])('draws and adds to a gradient with a stop of %s, which it cannot blend', (color) => {
     const commits = vi.fn();
     const odd: GradientPaint = { ...THREE, stops: [THREE.stops[0], { offset: 0.5, color }, THREE.stops[2]] };
     renderWithIcons(<Live initial={odd} commits={commits} />);

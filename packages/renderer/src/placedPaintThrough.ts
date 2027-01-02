@@ -1,6 +1,7 @@
 /** A paint placed in coordinates, taken through a matrix with the geometry it fills. */
-import { isPatternPaint, placedStops, type GradStop, type Paint } from '@weasel-js/paint';
+import { isPatternPaint, type Paint } from '@weasel-js/paint';
 import { isNonUniform, transformPoint, uniformScaleOf, type Affine } from '@weasel-js/geom';
+import { shapeThrough } from './gradientShape';
 import type { MeshGradientPaint } from './meshPaint/meshPaint';
 
 type Point = { x: number; y: number };
@@ -14,10 +15,10 @@ const through = (m: Affine, p: Point): Point => {
  * `fill`, a gradient or pattern whose geometry is in coordinates (`units: 'world'` or `'local'`), with that geometry
  * mapped through `m`; any other paint as it is, one in `'bounds'` or `'screen'` units, or in none (which is
  * `'screen'`), included: `m` maps neither a box's fractions nor the viewport. `scale` is what a radius takes, `m`'s uniform scale unless
- * the caller has one more exact. `onWarn` hears what `m` does to one that the paint cannot hold.
+ * the caller has one more exact; what else `m` does to a radial or conic gradient goes into its `transform`.
  */
 export function placedPaintThrough(
-  fill: Paint, m: Affine, { onWarn, scale = uniformScaleOf(m) }: { onWarn?: (message: string) => void; scale?: number } = {},
+  fill: Paint, m: Affine, { scale = uniformScaleOf(m) }: { scale?: number } = {},
 ): Paint {
   if (!('units' in fill) || (fill.units !== 'world' && fill.units !== 'local')) return fill;
   const at = (p: Point): Point => through(m, p);
@@ -35,57 +36,20 @@ export function placedPaintThrough(
     const from = at(fill.from);
     return { ...fill, from, to: linearEnd(from, fill.from, fill.to, m) };
   }
+  // What `m` does beyond its uniform scale, which a radius takes. A map that flattens the plane has no such scale.
+  const size = scale > 0 ? scale : 1;
+  const linear = [m[0] / size, m[1] / size, m[2] / size, m[3] / size] as const;
   const similar = !isNonUniform(m);
   if (fill.kind === 'radial-gradient') {
-    if (!similar) onWarn?.('a radial gradient under a skew or non-uniform scale is painted circular, at the uniform part of its radius');
-    return { ...fill, center: at(fill.center), radius: fill.radius * scale };
+    const placed = { ...fill, center: at(fill.center), radius: fill.radius * size };
+    return similar && fill.transform === undefined ? placed : shapeThrough(placed, linear);
   }
   if (fill.kind === 'conic-gradient') {
-    if (!similar) onWarn?.('a conic gradient under a skew or non-uniform scale keeps its angular spacing, turned to where its start lands');
-    const stops = m[0] * m[3] - m[1] * m[2] < 0 ? reflectedStops(fill.stops) : fill.stops;
-    return { ...fill, stops, center: at(fill.center), angle: fill.angle + turnOf(fill.angle, m) };
+    const placed = { ...fill, center: at(fill.center) };
+    const turns = similar && m[0] * m[3] - m[1] * m[2] > 0 && fill.transform === undefined;
+    return turns ? { ...placed, angle: fill.angle + Math.atan2(m[1], m[0]) } : shapeThrough(placed, linear);
   }
   return fill;
-}
-
-function reflectedStops(stops: GradStop[]): GradStop[] {
-  const ordered = placedStops(stops);
-  return ordered.reverse().map(({ color, offset }, i) => {
-    const ease = reverseEase(ordered[i - 1]?.ease);
-    return { color, offset: 1 - offset, ...(ease === undefined ? {} : { ease }) };
-  });
-}
-
-function reverseEase(ease: GradStop['ease']): GradStop['ease'] {
-  if (ease === undefined) return undefined;
-  if (typeof ease === 'string') {
-    if (ease === 'ease-in') return 'ease-out';
-    if (ease === 'ease-out') return 'ease-in';
-    if (ease === 'ease') return { bezier: [0.75, 0, 0.75, 0.9] };
-    if (ease.startsWith('easeIn') && !ease.startsWith('easeInOut')) return ease.replace('easeIn', 'easeOut') as typeof ease;
-    if (ease.startsWith('easeOut')) return ease.replace('easeOut', 'easeIn') as typeof ease;
-    return ease;
-  }
-  if (ease.bezier) {
-    const [x1, y1, x2, y2] = ease.bezier;
-    return { bezier: [1 - x2, 1 - y2, 1 - x1, 1 - y1] };
-  }
-  if (ease.linear) {
-    return { linear: [...ease.linear].reverse().map((point) => {
-      if (typeof point === 'number') return 1 - point;
-      const [output, from, to] = point;
-      return to === undefined ? [1 - output, 1 - from] : [1 - output, 1 - to, 1 - from];
-    }) };
-  }
-  const { steps, jump } = ease;
-  return { steps, jump: jump === 'start' ? 'end' : jump === 'both' || jump === 'none' ? jump : 'start' };
-}
-
-/** How far `m` turns the ray at `angle`, in radians. */
-function turnOf(angle: number, m: Affine): number {
-  const c = Math.cos(angle), s = Math.sin(angle);
-  const x = m[0] * c + m[2] * s, y = m[1] * c + m[3] * s;
-  return Math.atan2(c * y - s * x, c * x + s * y);
 }
 
 /** `fill`, a mesh gradient, with every point of its patches moved by `at`: exact for any affine map. One read from a

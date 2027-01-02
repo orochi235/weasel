@@ -65,7 +65,7 @@ export const resamplePathAction = defineAction({
   icon: icon('resamplePath'),
   tags: pathOperationTags('command'),
   eligible: { capability: 'shape.create' },
-  requires: ['operands', 'scene', 'applyOps'],
+  requires: ['operands', 'scene', 'applyOps', 'view'],
   params: RESAMPLE_PARAMS,
   invoker: {
     timing: 'immediate',
@@ -76,7 +76,7 @@ export const resamplePathAction = defineAction({
     },
   },
   enabled: (deps, _press, _ctx, params) => {
-    if (operandPathNodes(deps).length === 0) return ActionDisabledReason.SelectionRequired;
+    if (operandPathNodes(deps, 'in-place').length === 0) return ActionDisabledReason.SelectionRequired;
     return planResample(deps, params ?? {}).length > 0 ? true : ActionDisabledReason.NotApplicable;
   },
 });
@@ -85,7 +85,7 @@ export const resamplePathAction = defineAction({
  *  everything it has, its shape generator included: an edit that would change nothing is not made. */
 function planResample(deps: Parameters<typeof operandPathNodes>[0], params: Readonly<ResamplePathParams>) {
   const options = resampleOptions(params);
-  return operandPathNodes(deps).flatMap((target) => {
+  return operandPathNodes(deps, 'in-place').flatMap((target) => {
     const { path, origins } = resamplePathTracked(target.path, options);
     return unchanged(target.path, path) ? [] : [{ target, path, origins }];
   });

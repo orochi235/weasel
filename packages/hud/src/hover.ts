@@ -18,6 +18,7 @@ export interface Hover {
  * again, or take away the widget the pointer went to.
  */
 export function createHover(redraw: () => void, live: (w: Widget) => boolean): Hover {
+  let revision = 0;
   let hovered: Widget | null = null;
   // Whether `hovered` has heard a `hovermove`, and so is owed a `hoverleave`.
   let entered = false;
@@ -33,8 +34,9 @@ export function createHover(redraw: () => void, live: (w: Widget) => boolean): H
 
   return {
     move(hit, sx, sy, native) {
+      const move = ++revision;
       if (turnTo(hit, native)) redraw();
-      if (!hit || hovered !== hit) return;
+      if (move !== revision || !hit) return;
       if (hit.hidden || !live(hit)) { hovered = null; return; }
       entered = true;
       // Every move inside the widget, not only the one that entered it: the
@@ -42,7 +44,7 @@ export function createHover(redraw: () => void, live: (w: Widget) => boolean): H
       // frozen point otherwise.
       hit.onPointer({ type: 'hovermove', x: sx, y: sy, native } satisfies HudPointerEvent);
     },
-    leave() { if (turnTo(null, null)) redraw(); },
-    clear() { turnTo(null, null); },
+    leave() { revision++; if (turnTo(null, null)) redraw(); },
+    clear() { revision++; turnTo(null, null); },
   };
 }

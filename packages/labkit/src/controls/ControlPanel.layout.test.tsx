@@ -52,8 +52,17 @@ describe('<ControlPanel> packing', () => {
       f.schema({ note: f.string('a').label('Note').block(), width: f.number(256) }),
       [],
     );
-    render(<ControlPanel schema={wide} config={{ note: 'a', width: 256 }} setConfig={vi.fn()} />);
+    render(
+      <ControlPanel
+        schema={wide}
+        config={{ note: 'a', width: 256 }}
+        setConfig={vi.fn()}
+        errors={{ note: 'A note is required' }}
+      />,
+    );
     const note = screen.getByRole('textbox', { name: 'Note' });
+    expect(screen.getByRole('alert')).toHaveTextContent('A note is required');
+    expect(note).toHaveAccessibleDescription('A note is required');
     expect(note.closest('label')).toBeNull();
     expect(note.closest('.lk-control-custom')).not.toBeNull();
     expect(rowOf('Width')).not.toBeNull();

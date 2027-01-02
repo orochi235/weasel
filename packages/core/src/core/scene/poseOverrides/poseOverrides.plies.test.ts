@@ -211,6 +211,24 @@ describe('override plies', () => {
       expect(overrides.read(ID)!.path).toBe(first);
     });
 
+    it('carries a path again once an edit made to it in place is committed', () => {
+      const { overrides } = setup();
+      const bent = { ...BENT, coords: BENT.coords.slice(), corners: [{ shape: 'round' as const, radius: 1 }] };
+      overrides.set(ID, { pose: box(0, 0, 20, 10), path: bent });
+      overrides.set(ID, { pose: box(30, 5, 20, 10) });
+      const first = overrides.read(ID)!.path;
+      bent.corners[0] = { shape: 'round', radius: 2 };
+      overrides.commit();
+      const second = overrides.read(ID)!.path;
+      expect(second).not.toBe(first);
+      expect(second).toMatchObject({ corners: [{ radius: 2 }] });
+      bent.coords[0] += 1;
+      overrides.commit();
+      const third = overrides.read(ID)!.path;
+      expect(third).not.toBe(second);
+      expect(third).not.toEqual(second);
+    });
+
     it('leaves a path given with no pose where it is', () => {
       const { overrides } = setup();
       overrides.set(ID, { path: BENT });

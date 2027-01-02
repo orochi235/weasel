@@ -9,16 +9,16 @@ import { sameList } from '@weasel-js/registry';
 const NONE: readonly NodeId[] = Object.freeze([]);
 
 /** The nodes in `scene` that list `id` in their `dependsOn`, directly or through others, less any inside `id`'s own
- *  subtree. */
+ *  subtree. An id can be looked up before it is added or after it is removed. */
 export function sceneDependentsOf<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
   id: NodeId,
 ): readonly NodeId[] {
-  if (!scene.get(id)) return NONE;
+  const present = scene.get(id) !== undefined;
   // The removal closure holds every dependent, and also each one's subtree and its descendants' dependents: keep
   // only the nodes a chain of `dependsOn` lists leads back to `id` from.
   const deriving = new Map<NodeId, NodeId[]>();
-  for (const c of scene.removalClosure([id])) {
+  for (const c of present ? scene.removalClosure([id]) : scene.nodes.keys()) {
     for (const s of sourcesOf(scene.get(c))) {
       const list = deriving.get(s);
       if (list) list.push(c);
@@ -33,7 +33,7 @@ export function sceneDependentsOf<TData, TLayer extends string, TPose>(
       if (reached.has(d)) continue;
       reached.add(d);
       stack.push(d);
-      if (!scene.ancestorsOf(d).includes(id)) out.push(d);
+      if (!present || !scene.ancestorsOf(d).includes(id)) out.push(d);
     }
   }
   return out;

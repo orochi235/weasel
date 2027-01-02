@@ -190,6 +190,12 @@ function drawRibbon(ctx: DrawContext, cmd: StrokedPathCommand, mesh: Mesh, whole
   else drawStrokeRibbon(ctx, paint, vertexColors, mesh);
 }
 
+/** Draw a merged glyph ribbon with the same coverage rule as a path stroke. */
+export function drawGlyphRibbon(ctx: DrawContext, stroke: RibbonPaint, mesh: Mesh, once: boolean): void {
+  if (once && mayCoverTwice(mesh, undefined)) drawRibbonOnce(ctx, stroke, mesh, true);
+  else drawStrokeRibbon(ctx, stroke.paint, stroke.vertexColors, mesh, true);
+}
+
 /** Whether to mark `mesh` before painting it. One too large for a run is drawn alone whatever it covers, and a mark
  *  costs less than asking, unless it was cut from `whole`: a cut's pieces never overlap each other, so the far smaller
  *  ribbon answers for them. */
@@ -199,14 +205,14 @@ function mayCoverTwice(mesh: Mesh, whole: Mesh | undefined): boolean {
 }
 
 /** Mark what `mesh` covers on stencil bit 0 and paint it there once, however often it covers it. */
-function drawRibbonOnce(ctx: DrawContext, stroke: RibbonPaint, mesh: Mesh): void {
+function drawRibbonOnce(ctx: DrawContext, stroke: RibbonPaint, mesh: Mesh, transient = false): void {
   if (mesh.indices.length === 0) return;
   flushForOwnDraw(ctx);
   const perAnchor = hasVertexColors(stroke) ? stroke.vertexColors : undefined;
   const marking = perAnchor ? ctx.pathFillVColor : ctx.pathFill;
   let cleared = false;
   atMeshOrigin(ctx, mesh.origin, () => {
-    const handle = ribbonHandle(ctx, mesh, perAnchor !== undefined);
+    const handle = ribbonHandle(ctx, mesh, transient || perAnchor !== undefined);
     setProjAndModel(ctx, marking);
     drawTriangles(ctx, marking, handle.geometry, handle.indexCount, { stencil: trimMark(ctx.clipDepth), colorWrite: false });
     cleared = paintRibbon(ctx, stroke.paint, perAnchor, handle, parityPaint(ctx.clipDepth));
@@ -247,7 +253,7 @@ function paintRibbon(
  * staged where it fits, else drawn on its own.
  */
 export function drawStrokeRibbon(
-  ctx: DrawContext, paint: Paint, vertexColors: number[] | undefined, mesh: Mesh,
+  ctx: DrawContext, paint: Paint, vertexColors: number[] | undefined, mesh: Mesh, transient = false,
 ): void {
   if (mesh.indices.length === 0) return;
 
@@ -260,7 +266,7 @@ export function drawStrokeRibbon(
     : tryStageFill(ctx, mesh, batched);
   if (staged) return;
   atMeshOrigin(ctx, mesh.origin, () => {
-    paintRibbon(ctx, paint, perAnchor, ribbonHandle(ctx, mesh, perAnchor !== undefined), clipTest(ctx.clipDepth));
+    paintRibbon(ctx, paint, perAnchor, ribbonHandle(ctx, mesh, transient || perAnchor !== undefined), clipTest(ctx.clipDepth));
   });
 }
 

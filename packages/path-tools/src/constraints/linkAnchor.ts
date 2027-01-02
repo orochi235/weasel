@@ -226,6 +226,7 @@ export const linkAnchorAction = defineAction({
   params: LINK_ANCHOR_PARAMS,
   invoker: {
     timing: 'ongoing',
+    replays: true,
     start(ctx, opts): OngoingHandle {
       const dep = ctx.deps.editAnchors;
       const anchor = pressedAnchor(ctx);

@@ -15,7 +15,7 @@ export interface PaintShading {
   softMask: string | null;
   /** The fill's constant alpha: group alpha and any alpha every stop shares, the paint's opacity among it. */
   alpha: number;
-  /** Paint space to the current frame, or `null` when the two are the same. */
+  /** Paint space, before the gradient's own `transform`, to the current frame, or `null` when the two are the same. */
   matrix: GlMat3 | null;
 }
 
@@ -27,7 +27,7 @@ const CONIC_WEDGES = 360;
  */
 export function paintShading(ctx: PageCtx, paint: CommandPaint, state: DrawState, path: Path): PaintShading | null {
   if (!isGradientPaint(paint)) return null;
-  const toFrame = paintToFrame(ctx, paint, state);
+  const toFrame = shapeToFrame(ctx, paint, state);
   const toPaint = toFrame && mat3.invert(toFrame);
   if (!toFrame || !toPaint) return null;
   // Checked now: the opacity goes into the shading's functions, which are written after the page.
@@ -58,10 +58,23 @@ export function paintShading(ctx: PageCtx, paint: CommandPaint, state: DrawState
 
 /** Paint space to the current frame, resolving `units` as the renderer's `gradientSpaceInverse` does. */
 export function paintToFrame(ctx: PageCtx, paint: { units?: CommandPaintUnits }, state: DrawState): GlMat3 | null {
-  if (paint.units === 'local') return mat3.identity();
+  if (paint.units === 'local') {
+    if (!state.paintFrame) return mat3.identity();
+    const inverse = mat3.invert(state.frame);
+    return inverse && mat3.multiply(inverse, state.paintFrame);
+  }
   const fromPage = mat3.invert(state.transform);
   if (!fromPage) return null;
   return paint.units === 'world' && ctx.view ? mat3.multiply(fromPage, ctx.view) : fromPage;
+}
+
+/** {@link paintToFrame} from the space a gradient's radius and angle are in, before its `transform`, which is about its center. */
+function shapeToFrame(ctx: PageCtx, paint: Gradient, state: DrawState): GlMat3 | null {
+  const toFrame = paintToFrame(ctx, paint, state);
+  if (!toFrame || paint.kind === 'linear-gradient' || paint.transform === undefined) return toFrame;
+  const [a, b, c, d] = paint.transform;
+  const { x, y } = paint.center;
+  return mat3.multiply(toFrame, mat3.fromAffine([a, b, c, d, x - a * x - c * y, y - b * x - d * y]));
 }
 
 function isIdentity(m: GlMat3): boolean {

@@ -229,7 +229,7 @@ describe('panelCommands: a text row being typed into', () => {
     const long = 'x'.repeat(40);
     const clipOf = (edit: HudTextEdit) => {
       const g = panelCommands(ctx, b, [entry], null, undefined, { ...OPENED_VALUES, editing: edit, measure })
-        .find((c) => c.kind === 'group' && c.clip) as { clip: { kind: string; x: number; width: number } } | undefined;
+        .find((c) => c.kind === 'group' && c.clip && flat(c.children).some((x) => x.kind === 'text')) as { clip: { kind: string; x: number; width: number } } | undefined;
       return g?.clip;
     };
     const atEnd = startEdit(entry, long);

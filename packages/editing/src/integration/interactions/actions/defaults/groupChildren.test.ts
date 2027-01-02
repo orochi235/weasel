@@ -65,11 +65,11 @@ describe('shapeSources', () => {
     });
     const label = scene.add({
       kind: 'mark', layer: 'main', data: {}, pose: { x: 0, y: 0, width: 10, height: 10 },
-      dependsOn: [wire], derivePose: () => null,
+      dependsOn: [wire], derivePose: () => ({ x: 35, y: 25, width: 10, height: 10 }),
     });
     const box = scene.add({
       kind: 'mark', layer: 'main', data: {}, pose: { x: 0, y: 0, width: 1, height: 1 },
-      dependsOn: [a, b, label], derivePose: () => null,
+      dependsOn: [a, b, label], derivePose: unionOfChildren,
     });
     expect(shapeSources(scene as never, [box])).toEqual([a, b]);
     expect(moveSources(scene as never, [box])).toEqual([a, b]);

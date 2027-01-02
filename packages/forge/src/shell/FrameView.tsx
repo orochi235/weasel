@@ -230,7 +230,7 @@ export function FrameView(props: FrameViewProps) {
       <div ref={slotRef} className="fg-frame-slot" />
       <FrameNotices fault={fault} actionFault={actionFault} dismiss={() => link.current && showActionFault(link.current, null)} />
       {copy ? null : (
-        <LiveFrameCopies trialId={trialId} trialConfig={trialCtx.config}>
+        <LiveFrameCopies trialId={trialId} trialConfig={trialCtx.config} storyGlobals={props.storyGlobals}>
           {(lensCopy) => <FrameView {...props} copy={lensCopy} />}
         </LiveFrameCopies>
       )}

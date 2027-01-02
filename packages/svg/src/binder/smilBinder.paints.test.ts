@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dashPattern, tryParseColor } from '@weasel-js/paint';
-import { parseSvg } from '../index';
+import { parseSvg, type SvgPathNode } from '../index';
 import { play, type Shown } from './played.fixture';
 
 describe('svgClipBinder on paints', () => {
@@ -126,6 +126,21 @@ describe('svgClipBinder on the dashes of a shape that states its pathLength', ()
       + '<path id="ten" d="M0 0H100" pathLength="10"/><path id="fifty" d="M0 0H100" pathLength="50"/><path id="plain" d="M0 0H100"/></g>');
     expect(['ten', 'fifty', 'plain'].map((id) => dataAt(id, 500).stroke?.dash)).toEqual([[15, 30], [3, 6], [1.5, 3]]);
     expect(dataAt('none', 500).stroke?.dash).toBeUndefined();
+  });
+
+  it('keeps an endless gap at a zero pathLength as its dash animation changes', () => {
+    const { dataAt } = play('<path id="gapped" d="M0 0H100" pathLength="0" stroke="black" stroke-dasharray="0 4">'
+      + '<animate attributeName="stroke-dasharray" values="0 4;2 4" keyTimes="0;0.5" calcMode="discrete" dur="1s"/></path>');
+    expect(dashPattern(dataAt('gapped', 250).stroke?.dash)).toBe('non-finite');
+    expect(dataAt('gapped', 750).stroke?.dash).toBeUndefined();
+  });
+
+  it.each(['round', 'square'])('keeps a %s cap at the start of a zero-length dash', (cap) => {
+    const { nodes } = parseSvg(`<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0H100" pathLength="0" stroke="black" stroke-linecap="${cap}" stroke-dasharray="0 4"/></svg>`);
+    const stroke = (nodes[0] as SvgPathNode).stroke;
+    expect(stroke?.cap).toBe(cap);
+    expect(stroke?.dash?.[0]).toBe(0);
+    expect(stroke?.dash?.[1]).toBeGreaterThan(100);
   });
 
   it('gives a stroke `none` left its measured dashes as it paints it', () => {

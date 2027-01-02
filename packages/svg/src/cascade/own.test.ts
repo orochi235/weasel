@@ -135,6 +135,9 @@ describe('the SVG reader reports an inherited property where it is lost', () => 
     ['a transparent fill', 'rect', 'stroke="blue" fill="#f000"', false],
     ['a line, which has nothing to fill', 'line', 'x2="9" stroke="blue"', false],
     ['a faint stroke', 'rect', 'stroke="blue" stroke-opacity="0.1" stroke-width="0.5"', true],
+    ['a missing fill with no fallback ink', 'rect', 'fill="url(#missing) none" stroke="blue"', false],
+    ['a missing stroke with no fallback ink', 'rect', 'stroke="url(#missing) none"', false],
+    ['a fallback color', 'rect', 'stroke="url(#missing) blue"', true],
     ['a gradient', 'rect', 'stroke="url(#g)"', true],
     ['the default fill', 'path', 'd="M0 0H9V9" stroke="blue"', true],
   ])('of paint-order, with %s', (_what, tag, set, lost) => {
@@ -144,6 +147,11 @@ describe('the SVG reader reports an inherited property where it is lost', () => 
   it('of paint-order on a line with a head, painted before its stroke', () => {
     const head = '<marker id="m"><path d="M0 0L1 1L0 2Z"/></marker><line x2="9" stroke="blue" marker-end="url(#m)" paint-order="markers"/>';
     expect(doc(head).warnings.filter((w) => w.startsWith('paint-order'))).toHaveLength(1);
+  });
+
+  it('does not report an order change for text with an unresolved fill', () => {
+    const text = '<text fill="url(#missing) none" stroke="blue" paint-order="stroke">a<tspan>b</tspan></text>';
+    expect(doc(text).warnings.filter((w) => w.startsWith('paint-order'))).toEqual([]);
   });
 
   it('and says nothing of one no element under it draws with', () => {

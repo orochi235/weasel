@@ -29,7 +29,7 @@ type DrawCommand =
 | `kind` | Type | Draws |
 |---|---|---|
 | `'path'` | `PathDrawCommand` | A path, filled, stroked, or both. Every shape that is not text, an image, or a custom shader. |
-| `'group'` | `GroupDrawCommand` | Its `children`, under a shared transform, alpha, color matrix, and clip. |
+| `'group'` | `GroupDrawCommand` | Its `children`, under a shared transform, alpha, color matrix, and clip. Set `keepPaintFrame` to place geometry while keeping local paints in the enclosing frame. |
 | `'text'` | `TextDrawCommand` | Styled runs, laid out on the CPU every frame. |
 | `'text-layer'` | `TextLayerDrawCommand` | Many text commands uploaded to the GPU once and redrawn from there. |
 | `'image'` | `ImageDrawCommand` | One `ImageBitmap`, stretched over a rect. |

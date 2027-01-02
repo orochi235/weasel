@@ -43,6 +43,18 @@ describe('instant text read back', () => {
     expect(parseAs('Thu Nov 26 2026 09:32:00 GMT-0500 (Eastern Standard Time)', d)).toBe(at);
   });
 
+  it('reads ISO fractions smaller than one millisecond on both sides of the epoch', () => {
+    const display = instant({ iso: 'second', timeZone: 'UTC' });
+    for (const [text, expected] of [
+      ['1970-01-01T00:00:00.0005', 0.0005],
+      ['1969-12-31T23:59:59.9995', -0.0005],
+    ] as const) {
+      expect(parseAs(text, display)).toBe(expected);
+      expect(parseAs(text + 'Z', display)).toBe(expected);
+      expect(parseAs(text + '+00:01', display)).toBeCloseTo(expected - 60, 12);
+    }
+  });
+
   it('reads a locale\'s numeric dates in its own order', () => {
     const d = instant({ fields: { year: 'numeric', month: '2-digit', day: '2-digit' }, timeZone: 'UTC' });
     expect(present(tag(at, d), undefined, { locale: 'en-GB' }).text).toBe('26/11/2026');

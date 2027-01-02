@@ -28,7 +28,7 @@ import { trialAt } from './trialAt';
 
 export const NO_TEXT = 'No text under the aim';
 export const NO_BACKGROUND = 'No opaque background behind the text';
-export const UNDETERMINED = 'An image, clip, filter, mask, or blend decides the color here';
+export const UNDETERMINED = 'The color here depends on paint the probe cannot resolve';
 export const unreadable = (color: string) => `Cannot read the color "${color}"`;
 export const NO_CAPTURE = 'No capture to read';
 export const ONE_COLOR = 'No second color near the aim';
@@ -281,7 +281,7 @@ const isToken = (step: string) => step.startsWith('--wzl-');
  * a class change in the story does not.
  */
 function useStoryChanges(source: Source | null, reticle: LoupePoint | null, doc: Document | undefined): (fn: () => void) => () => void {
-  const schedule = useFrameSchedule();
+  const schedule = useFrameSchedule(() => doc?.documentElement ?? null);
   const [{ changed, watch }] = useState(() => {
     const changed = createEmitter();
     const tell = () => changed.emit();

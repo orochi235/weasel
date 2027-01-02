@@ -122,6 +122,36 @@ describe('grabViewMarker', () => {
     expect(grabViewMarker({ id: 'm', source: 'src', target: 'pip' }, offHost, frame, { x: 15, y: 50 })).not.toBeNull();
   });
 
+  it('lets a press beside a fully clipped outline fall through', () => {
+    const frame = aimSpace2d('pip', { x: 0, y: 0, scale: { x: 1, y: 1 } }, { width: 100, height: 100 });
+    const outside = { ...host, aimOf: () => rectAim(null, { x: 102, y: 10, width: 10, height: 30 }) };
+    expect(grabViewMarker(props, outside, frame, { x: 99, y: 20 })).toBeNull();
+  });
+
+  it('rechecks writability and zoom during a raw grab', () => {
+    let aim = rectAim(null, R);
+    let writable = true;
+    const setAim = vi.fn(() => true);
+    const grab = grabViewMarker(props, { aimOf: () => aim, canSetAim: () => writable, setAim }, space, { x: 50, y: 20 })!;
+    writable = false;
+    expect(grab.moveTo({ x: 240, y: 120 })).toBe(false);
+    expect(setAim).not.toHaveBeenCalled();
+    writable = true;
+    expect(grab.moveTo({ x: 240, y: 120 })).toBe(true);
+    aim = rectAim(null, { ...R, width: R.width / 2 });
+    expect(grab.moveTo({ x: 280, y: 120 })).toBe(false);
+    expect(setAim).toHaveBeenCalledTimes(1);
+  });
+
+  it('ends the grab when the same source stops supplying an aim', () => {
+    let aim: ViewAim | null = rectAim(null, R);
+    const source = { aim: () => aim, setAim: vi.fn() };
+    const grab = grabViewMarker({ ...props, source }, host, space, { x: 50, y: 20 })!;
+    aim = null;
+    expect(grab.moveTo({ x: 240, y: 120 })).toBe(false);
+    expect(source.setAim).not.toHaveBeenCalled();
+  });
+
   it('moves the source by the world distance from the press', () => {
     grabViewMarker(props, host, space, { x: 50, y: 20 })!.moveTo({ x: 240, y: 120 }); // frame (60, 30)
     expect(host.setAim).toHaveBeenLastCalledWith(null, expect.objectContaining({ extent: { x: 40, y: 40, width: 400, height: 300 } }));

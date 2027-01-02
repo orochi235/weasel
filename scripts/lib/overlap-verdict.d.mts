@@ -24,6 +24,8 @@ export function endsOf<P extends { part: string; stop(signal: 'SIGTERM'): unknow
   say: (line: string) => void,
 ): Promise<End[]>;
 
+export function settledBy(state: { runs: readonly End[]; reruns: readonly End[] }): number[];
+
 export type Step =
   | { print: string[]; status: number; rerun?: undefined }
   | { print: string[]; rerun: { files: string[]; process?: number }; status?: undefined };

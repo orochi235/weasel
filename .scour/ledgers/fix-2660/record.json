@@ -1,0 +1,505 @@
+{
+ "run": 2660,
+ "areas": [
+  {
+   "area": "routing.interactions.dispatcher.channels.pointer-wheel",
+   "ledgerCommit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "385e15c790646ba170b8d693b24ab9d150649523",
+     "defects": [
+      {
+       "id": "D89",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/lastInputPoint.ts"
+       ]
+      },
+      {
+       "id": "D88",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/wheel.ts"
+       ]
+      },
+      {
+       "id": "D96",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/webkitPinch.ts",
+        "packages/routing/src/interactions/dispatcher/attachInput.ts"
+       ]
+      },
+      {
+       "id": "D98",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/pointer.ts",
+        "packages/routing/src/interactions/dispatcher/attachInput.ts"
+       ]
+      },
+      {
+       "id": "D94",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/lastInputPoint.ts"
+       ]
+      },
+      {
+       "id": "D95",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/pointer.ts"
+       ]
+      },
+      {
+       "id": "D92",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/webkitPinch.ts"
+       ]
+      },
+      {
+       "id": "D86",
+       "recurrent": false,
+       "files": [
+        "packages/gestures/src/recognizer/click.ts",
+        "packages/routing/src/interactions/dispatcher/useGestureDispatcher.tsx",
+        "packages/gestures/src/recognizer/pointerRecognizer.ts"
+       ]
+      },
+      {
+       "id": "D90",
+       "recurrent": false,
+       "files": [
+        "packages/gestures/src/recognizer/pointerRecognizer.ts"
+       ]
+      },
+      {
+       "id": "D91",
+       "recurrent": false,
+       "files": [
+        "packages/gestures/src/recognizer/pointerRecognizer.ts"
+       ]
+      },
+      {
+       "id": "D100",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/keyboard.ts"
+       ]
+      },
+      {
+       "id": "D93",
+       "recurrent": false,
+       "files": [
+        "packages/gestures/src/ui/fieldChord.ts"
+       ]
+      },
+      {
+       "id": "D99",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/useGestureDispatcher.pasteOwnership.test.tsx"
+       ]
+      },
+      {
+       "id": "D87",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/useGestureDispatcher.wheelView.test.tsx"
+       ]
+      },
+      {
+       "id": "D85",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/useGestureDispatcher.webkitPinch.test.tsx",
+        "packages/routing/src/interactions/dispatcher/useGestureDispatcher.pinchBlur.test.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D89",
+       "verdict": "fixed",
+       "line": "[D89] Nested paste routing (scour) | fixed `94df541504`",
+       "sha": "0699c164ad"
+      },
+      {
+       "id": "D88",
+       "verdict": "fixed",
+       "line": "[D88] Paste after a wheel during drag (scour) | fixed `94df541504`",
+       "sha": "0699c164ad"
+      },
+      {
+       "id": "D96",
+       "verdict": "fixed",
+       "line": "[D96] Paste after a WebKit pinch (scour) | fixed `94df541504`",
+       "sha": "0699c164ad"
+      },
+      {
+       "id": "D98",
+       "verdict": "fixed",
+       "line": "[D98] Paste after a pointer pin ends (scour) | fixed `94df541504`. Resource-cost: recorded samples retain one route snapshot, and fallback samples resolve an additional route.",
+       "sha": "862dc7e53f"
+      },
+      {
+       "id": "D94",
+       "verdict": "fixed",
+       "line": "[D94] Temporary route restoration after view replacement (scour) | fixed `94df541504`",
+       "sha": "0699c164ad"
+      },
+      {
+       "id": "D95",
+       "verdict": "fixed",
+       "line": "[D95] Cursor writes after dispatcher detachment (scour) | fixed `6fddf536d2`",
+       "sha": "754f810ec7"
+      },
+      {
+       "id": "D92",
+       "verdict": "fixed",
+       "line": "[D92] Widget prevention after page zoom suppression (scour) | fixed `75a6dc2571`. Resource-cost: each suppressed pinch event gets an instance method and a weak entry that lasts until a widget claims the event or it is collected.",
+       "sha": "5db889598a"
+      },
+      {
+       "id": "D86",
+       "verdict": "fixed",
+       "line": "[D86] Double clicks spanning independent views (scour) | fixed `8ddbacd750`",
+       "sha": "1905e3af29"
+      },
+      {
+       "id": "D90",
+       "verdict": "fixed",
+       "line": "[D90] Clicks synthesized from a missed release (scour) | fixed `976a17e9a6`",
+       "sha": "8b971b13c1"
+      },
+      {
+       "id": "D91",
+       "verdict": "fixed",
+       "line": "[D91] Blur opens a smaller multitouch gesture (scour) | fixed `446f14829c`",
+       "sha": "6a05d7e2b0"
+      },
+      {
+       "id": "D100",
+       "verdict": "fixed",
+       "line": "[D100] Held-key replay behind a modal (scour) | fixed `ae4e226521`",
+       "sha": "f395f5e3c2"
+      },
+      {
+       "id": "D93",
+       "verdict": "fixed",
+       "line": "[D93] Field chord replayed as a typing key (scour) | fixed `ae4e226521`",
+       "sha": "6d4a8bbd1b"
+      },
+      {
+       "id": "D99",
+       "verdict": "fixed",
+       "line": "[D99] Paste ownership after focus moves (scour) | fixed `6ad3ec9f5e`",
+       "sha": "6d4a8bbd1b"
+      },
+      {
+       "id": "D87",
+       "verdict": "fixed",
+       "line": "[D87] Pinch ownership after its view closes (scour) | fixed `8fdf3b67ef`",
+       "sha": "875c58cc25"
+      },
+      {
+       "id": "D85",
+       "verdict": "fixed",
+       "line": "[D85] Halted pinch renews its handoff timeout (scour) | fixed `18a988a52b`",
+       "sha": "c52152ea5e"
+      }
+     ],
+     "commits": 45,
+     "branch": "scour2660-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 76,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5387,
+       "total": 5387
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 2.03533485,
+     "minutes": 18.293616666666665
+    }
+   ]
+  },
+  {
+   "area": "routing.interactions.actions.bindings",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "385e15c790646ba170b8d693b24ab9d150649523",
+     "defects": [
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/runGates.ts",
+        "packages/routing/src/interactions/actions/tuning.ts",
+        "packages/routing/src/interactions/dispatcher/uiOngoing.ts"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/uiOngoing.ts"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/tuning.ts",
+        "packages/routing/src/interactions/actions/runGates.ts",
+        "packages/routing/src/interactions/actions/holdPreview.ts",
+        "packages/routing/src/interactions/actions/actionsNode.ts"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/actionItems.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/actionItems.ts"
+       ]
+      },
+      {
+       "id": "D82",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/actionSettings.ts"
+       ]
+      },
+      {
+       "id": "D81",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/actionSettings.ts",
+        "packages/routing/src/interactions/actions/invoker.ts"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/actionShortcuts.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/actionShortcuts.ts"
+       ]
+      },
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/action.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/tools/describeShortcuts.ts"
+       ]
+      },
+      {
+       "id": "D83",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/scopeOperationHost.ts",
+        "packages/routing/src/interactions/actions/buildDeps.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/bindingOpts.ts",
+        "packages/routing/src/interactions/actions/defineAction.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/actionIds.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] Imperative gates and invocation read different tuning values (scour) | fixed `e4b26ccc19`",
+       "sha": "a36244243d"
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "[D84] Automatic UI commit uses stale dependencies (scour) | fixed `25edf3d817`",
+       "sha": "5a41f38df2"
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] Hold tuning hides the held action’s point and view (scour) | fixed `fd2bf6115c`. Resource-cost: invocation parameter resolution walks the full chain of linked invokers and collects their tuning layers.",
+       "sha": "dcdba415de"
+      },
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "[D78] German sharp S repeats the action label (scour) | fixed `fac260bdbb`",
+       "sha": "0b5ae13d98"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] Palette titles drop meaningful punctuation (scour) | fixed `fac260bdbb`",
+       "sha": "0b5ae13d98"
+      },
+      {
+       "id": "D82",
+       "verdict": "fixed",
+       "line": "[D82] Settings mappers restore removed map entries (scour) | fixed `4dc9c31c8c`",
+       "sha": "089c563d69"
+      },
+      {
+       "id": "D81",
+       "verdict": "fixed",
+       "line": "[D81] Settings callbacks receive incomplete nested records (scour) | fixed `2688ae0c21`",
+       "sha": "b734bbd508"
+      },
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "[D76] Shifted digits hide keypad shortcut chips (scour) | fixed `dd1afc017f`",
+       "sha": "55d0723d3c"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] Cyclic parameters crash shortcut rendering (scour) | fixed `da831ad5ff`. Resource-cost: merging distinct nested parameter groups tracks object pairs for the duration of the merge.",
+       "sha": "cdea04d176"
+      },
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "[D79] Cursor and form methods lose their receiver (scour) | fixed `b961c469b6`",
+       "sha": "92b305a101"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] Palette and shortcut sheet disagree on the variant (scour) | fixed `365de7eb2a`",
+       "sha": "9c4436bd92"
+      },
+      {
+       "id": "D83",
+       "verdict": "fixed",
+       "line": "[D83] Standalone providers miss undeclared dependency reads (scour) | fixed `6598f40085`",
+       "sha": "e0574cdbc2"
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "[D75] Pointer bindings accept keyboard reach options (scour) | fixed `c563996fe0`",
+       "sha": "dc45118330"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] Union action IDs accept another action’s parameters (scour) | fixed `a17782e411`",
+       "sha": "69876ee8f5"
+      }
+     ],
+     "commits": 45,
+     "branch": "scour2660-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 76,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5387,
+       "total": 5387
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.89964586,
+     "minutes": 17.07404222222222
+    }
+   ]
+  },
+  {
+   "area": "routing.interactions.dispatcher.contract",
+   "ledgerCommit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "385e15c790646ba170b8d693b24ab9d150649523",
+     "defects": [
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/gestureDispatcherOptions.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Default `clientToLocal` documentation (scour) | fixed `eef6bba2d5`",
+       "sha": "4e12fe8b27"
+      }
+     ],
+     "commits": 45,
+     "branch": "scour2660-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 76,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5387,
+       "total": 5387
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.13568898999999998,
+     "minutes": 1.219574444444444
+    }
+   ]
+  }
+ ],
+ "commit": "385e15c790646ba170b8d693b24ab9d150649523",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-01T14:15:42.614Z"
+}

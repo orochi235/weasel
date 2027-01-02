@@ -169,7 +169,7 @@ export interface AffordanceBinding<TScratch = unknown> {
 
 /**
  * The fields `buildAffordanceAt` lifts out of a region's `initialScratch` when it turns a
- * region hit into an `AffordanceHit`. Scratch is otherwise opaque; these names mean the same
+ * region or registered-layer hit into an `AffordanceHit`. Scratch is otherwise opaque; these names mean the same
  * thing to every affordance. An affordance that doesn't set them produces a hit without
  * those fields.
  */

@@ -129,7 +129,7 @@
   flex: 1 1 auto;
   width: auto;
   min-width: 4ch;
-  --wzl-select-align: right;
+  --wzl-select-align: end;
 }
 
 /* Two runs of text on one line read as one line or they read as broken, and
@@ -148,8 +148,8 @@
 .rowInline > select {
   flex: 1 1 auto;
   min-width: 4ch;
-  text-align: right;
-  text-align-last: right;
+  text-align: end;
+  text-align-last: end;
 }
 
 .rowInline input[type='range'] {
@@ -236,7 +236,8 @@
 }
 
 /* DialogRow's body, which goes inert while the row is held: no box of its own in the dialog's layout. */
-.dialogBody {
+.dialogBody,
+.dialogFooterRegion {
   display: contents;
 }
 

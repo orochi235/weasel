@@ -34,7 +34,8 @@ import { solidColor, stageSolid, stageGlyphs, tryStageFill } from './batch';
 import { foldColor, foldColorInto } from './foldColor';
 import { batchPaint } from './gradient';
 import { bindPattern, bindGradient } from './paintBind';
-import { drawPathFillByKind, drawRibbonOnSide, drawStrokeRibbon } from './pathPaint';
+import { drawGlyphRibbon, drawPathFillByKind, drawRibbonOnSide } from './pathPaint';
+import { overlapShows } from './clippedTrim';
 import { drawScratchPaint, bindScratchPaint } from './scratchPass';
 import type { ScreenBox } from '../paintedBounds';
 
@@ -107,10 +108,11 @@ function drawTextOutlineGroup(ctx: DrawContext, group: LaidOutGroup, dx: number,
     drawAlignedGlyphStroke(ctx, group, dx, dy, alignedGlyphStroke(stroke), { paint: strokePaint, vertexColors: colors }, align);
     return;
   }
-  const ribbon = outlineGroupStrokeMesh(group, dx, dy, ctx.state.transform);
+  const paint = { paint: strokePaint, vertexColors: colors };
+  const once = overlapShows(ctx, paint);
+  const ribbon = outlineGroupStrokeMesh(group, dx, dy, ctx.state.transform, undefined, once);
   if (!ribbon) return;
-  if (ribbon.anchorA && colors) drawStrokeRibbon(ctx, strokePaint, colors, ribbon);
-  else drawOutlineMesh(ctx, strokePaint, ribbon);
+  drawGlyphRibbon(ctx, ribbon.anchorA ? paint : { paint: strokePaint }, ribbon, once);
 }
 
 /**
@@ -131,8 +133,8 @@ function drawAlignedGlyphStroke(
     if (!ribbon) continue;
     if (!fill) {
       if (align === 'outer') {
-        if (ribbon.anchorA) drawStrokeRibbon(ctx, paint.paint, paint.vertexColors, ribbon);
-        else drawOutlineMesh(ctx, paint.paint, ribbon);
+        const ink = ribbon.anchorA ? paint : { paint: paint.paint };
+        drawGlyphRibbon(ctx, ink, ribbon, overlapShows(ctx, ink));
       }
       continue;
     }

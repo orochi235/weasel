@@ -16,7 +16,7 @@ export interface SceneSlotWalk<TNode extends { id: string }, TPose> {
   toPose(obj: TNode): TPose;
   /** The slot's adapter, answering `toPose`'s poses. */
   adapter: HierarchicalAdapter<TNode, TPose> | undefined;
-  derivedPathOf?: (obj: TNode, pose: TPose) => Path | null;
+  derivedPathOf?: (obj: TNode, pose: TPose) => Path | null | undefined;
   /** Everything `obj` draws of itself at `pose`, turned and dimmed. */
   paint(obj: TNode, pose: TPose, view: View, at: { dpr: number; rung?: string; viewKey?: NodePaintCtx['viewKey'] }): DrawCommand[];
 }
@@ -60,13 +60,15 @@ function withAdapterDerivedPaths<TNode extends { id: string }, TPose>(
     ? (obj: TNode) => pathOf(obj.id)
     : (obj: TNode, pose: TPose) => {
         const path = pathOf(obj.id);
-        return path === null ? null : withoutInheritedFrame(path, pose, toPose(obj));
+        return path == null ? path : withoutInheritedFrame(path, pose, toPose(obj));
       };
   return {
     derivedPathOf: (obj) => pathOf(obj.id),
-    drawOne: (obj, pose, view, ctx) => ((obj as { dependsOn?: unknown }).dependsOn === undefined
-      ? drawOne(obj, pose, view, ctx)
-      : drawOne(obj, pose, view, { ...ctx, derivedPath: paintedPathOf(obj, pose) })),
+    drawOne: (obj, pose, view, ctx) => {
+      if ((obj as { dependsOn?: unknown }).dependsOn === undefined) return drawOne(obj, pose, view, ctx);
+      const path = paintedPathOf(obj, pose);
+      return drawOne(obj, pose, view, path === undefined ? ctx : { ...ctx, derivedPath: path });
+    },
   };
 }
 

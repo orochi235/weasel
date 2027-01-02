@@ -48,6 +48,7 @@ it('takes one capture for a lens and its pixel grid asking for the same image, w
   expect(posts).toHaveLength(2);
   expect(closed).toEqual(['png story-of-trial-a #1']);
   handle.detach();
+  await vi.advanceTimersByTimeAsync(0);
   expect(closed).toEqual(['png story-of-trial-a #1', 'png story-of-trial-b #2']);
 });
 
@@ -142,6 +143,7 @@ it('leaves the capture a lens waits for alone when a readout takes a shot the le
   expect(posts).toHaveLength(2);
   expect(closed).toEqual(['png story-of-trial-a #1']);
   handle.detach();
+  await vi.advanceTimersByTimeAsync(0);
   expect(closed).toEqual(['png story-of-trial-a #1', 'png story-of-trial-b #2']);
 });
 
@@ -161,6 +163,7 @@ it('leaves the capture a lens waits for alone when a readout sends for a shot th
   await vi.advanceTimersByTimeAsync(LENS_REST_MS * 2);
   expect(posts).toHaveLength(2);
   handle.detach();
+  await vi.advanceTimersByTimeAsync(0);
   expect(closed).toEqual(['png story-of-trial-b #2', 'png story-of-trial-a #1']);
 });
 
@@ -181,6 +184,7 @@ it('lets go of the side a lens leaves for another DPR, so its bitmaps close and 
   // The DPR 1 side's bitmap went when the lens left it; the DPR 2 one at detach.
   expect(closed).toEqual(['png story-of-trial-a #1']);
   handle.detach();
+  await vi.advanceTimersByTimeAsync(0);
   expect(closed).toEqual(['png story-of-trial-a #1', 'png story-of-trial-a #2']);
   expect(rev.heard()).toBe(false);
 });
@@ -209,5 +213,24 @@ it('keeps saying why a capture was refused through a remeasure, until an image o
   expect(message()).toBe('Pixels unavailable: busy');
   handle.update(request(50));
   expect(message()).toBeNull();
+  handle.detach();
+});
+
+it.each(['detach', 'dispose', 'replace'] as const)('delivers a cached bitmap before %s retires it', async (how) => {
+  const { source, handle, posts } = await lensWaiting();
+  posts[0]!.answer();
+  await settle();
+  if (how === 'replace') {
+    handle.update(request(150));
+    await vi.advanceTimersByTimeAsync(LENS_REST_MS);
+    posts[1]!.answer();
+  }
+  const cached = source.capture!(request(50));
+  if (how === 'detach') handle.detach();
+  if (how === 'dispose') source.dispose();
+  expect(from(await cached)).toBe('png story-of-trial-a #1');
+  expect(closed).toEqual([]);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(closed).toEqual(['png story-of-trial-a #1']);
   handle.detach();
 });

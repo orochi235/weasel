@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createHostedAnimator } from '../createHostedAnimator';
 import { createTarget } from '../target';
+import { createTargetTable } from '../targetTable';
 import type { AnimatorEvent } from '../types';
 
 /** An animator on frames the test runs, a tween beside whatever the test starts, and its events. */
@@ -67,6 +68,23 @@ describe('a frame whose voices or holds throw', () => {
     expect(r.seen.at(-1)).toBeCloseTo(50);
     errors.mockRestore();
   });
+});
+
+it('keeps unrelated animations running when a target table show throws', () => {
+  const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    const r = rig();
+    const table = createTargetTable({ axes: 1, show: () => { throw new Error('table show'); } });
+    const target = table.target(table.add([0]));
+    r.animator.tween({ target, to: [10], ms: 100 });
+    expect(r.tick(0)).toBe(true);
+    expect(target.active).toBe(false);
+    r.tick(50);
+    expect(r.seen.at(-1)).toBeCloseTo(50);
+    expect(errors).toHaveBeenCalledTimes(1);
+  } finally {
+    errors.mockRestore();
+  }
 });
 
 describe('a frame whose targets throw as they are shown', () => {

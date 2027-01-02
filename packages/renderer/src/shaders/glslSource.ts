@@ -21,6 +21,7 @@ interface Spelled extends Span {
  *  exactly: a body using `#` or `##`, or a predefined macro whose value depends on where it is used. */
 export interface GlslMacro {
   params: readonly string[] | null;
+  definition?: string;
   body: readonly Spelled[] | null;
   positionDependent?: true;
 }
@@ -35,6 +36,8 @@ export interface GlslToken {
   end: number;
   /** The outermost macro call it came from, in active code; `null` for a token written there. */
   call: Span | null;
+  macros: GlslMacros;
+  positionDependent?: true;
 }
 
 export interface GlslScan {
@@ -42,7 +45,8 @@ export interface GlslScan {
   version: number;
   tokens: GlslToken[];
   calls: readonly Span[];
-  muted: readonly Span[];
+  macros: GlslMacros;
+  hasLineDirective: boolean;
 }
 
 const IDENT = /^[A-Za-z_]\w*$/;
@@ -148,7 +152,8 @@ function expandTokens(input: readonly Tok[], budget: { left: number }, calls?: S
       if (!expanded) return null;
       expandedArgs.push(expanded);
     }
-    const hide = new Set(tok.hide).add(tok.text);
+    const hide = new Set(collected ? [...tok.hide].filter((name) => collected.close.hide.has(name)) : tok.hide);
+    hide.add(tok.text);
     const at = { macros: tok.macros, call, seg: tok.seg };
     const result: Tok[] = [];
     for (const b of macro.body) {
@@ -220,6 +225,20 @@ function macroOf(tail: Spelled[], parenAt: boolean): GlslMacro | null {
   return { params, body: body.some((t) => t.text === '#') ? null : body };
 }
 
+function directiveComments(code: string): string {
+  let from = 0;
+  let prefix = '';
+  return code.replace(COMMENTS, (comment, offset: number) => {
+    const text = code.slice(from, offset);
+    const newline = Math.max(text.lastIndexOf('\r'), text.lastIndexOf('\n'));
+    prefix = newline < 0 ? prefix + text : text.slice(newline + 1);
+    from = offset + comment.length;
+    if (/^\s*#/.test(prefix)) return ' '.repeat(comment.length);
+    if (/[\r\n]/.test(comment)) prefix = '';
+    return comment.replace(/[^\r\n]/g, ' ');
+  });
+}
+
 /**
  * The active code of `source`, macros expanded, each token carrying where it is spelled: what the compiler sees.
  * `null` where the kit cannot follow it exactly: a malformed directive or call, a condition it cannot decide, or a
@@ -227,30 +246,24 @@ function macroOf(tail: Spelled[], parenAt: boolean): GlslMacro | null {
  */
 export function scanGlsl(source: string): GlslScan | null {
   const { code, offsets } = logicalSource(source);
-  const blanked = code.replace(COMMENTS, (comment) => comment.replace(/[^\r\n]/g, ' '));
+  const blanked = directiveComments(code);
   const spell = (text: string, at: number): Spelled[] => [...text.matchAll(WORDS)].map((w) => {
     const s = at + w.index;
     return { text: w[0], start: offsets[s], end: offsets[s + w[0].length - 1] + 1 };
   });
   let macros: Map<string, GlslMacro> = new Map(PREDEFINED);
   let version = 100;
-  const stack: { parent: boolean; taken: boolean }[] = [];
+  const stack: { parent: boolean; taken: boolean; otherwise?: true }[] = [];
   const active: Tok[] = [];
   const calls: Span[] = [];
-  const muted: Span[] = [];
+  let hasLineDirective = false;
   const budget = { left: BUDGET };
   let on = true;
   let seg = 0;
   const toks = (spelled: Spelled[]): Tok[] => spelled.map((s) => ({ ...s, hide: NONE, macros, call: null, seg }));
   for (const line of blanked.matchAll(/[^\r\n]+/g)) {
-    const directive = /^\s*#\s*(\w+)\s*(.*)$/.exec(line[0]);
+    const directive = /^\s*#\s*(\w*)\s*(.*)$/.exec(line[0]);
     const kind = directive?.[1];
-    if (!on || (kind && /^(?:define|undef|if|ifdef|ifndef|elif|else|endif)$/.test(kind))) {
-      for (const part of line[0].matchAll(/\S+/g)) {
-        const start = line.index + part.index;
-        muted.push({ start: offsets[start], end: offsets[start + part[0].length - 1] + 1 });
-      }
-    }
     if (!directive) {
       if (on) active.push(...toks(spell(line[0], line.index)));
       continue;
@@ -260,10 +273,13 @@ export function scanGlsl(source: string): GlslScan | null {
     const bodyAt = line.index + line[0].length - body.length;
     if (kind === 'if' || kind === 'ifdef' || kind === 'ifndef') stack.push({ parent: on, taken: false });
     if (kind === 'endif') {
-      on = stack.pop()?.parent ?? true;
+      const branch = stack.pop();
+      if (!branch) return null;
+      on = branch.parent;
     } else if (/^(?:if|ifdef|ifndef|elif|else)$/.test(kind ?? '')) {
       const branch = stack.at(-1);
-      if (!branch) return null;
+      if (!branch || branch.otherwise) return null;
+      if (kind === 'else') branch.otherwise = true;
       let holds: boolean | null = false;
       if (branch.parent && !branch.taken) {
         if (kind === 'else') holds = true;
@@ -276,6 +292,8 @@ export function scanGlsl(source: string): GlslScan | null {
       if (holds === null) return null;
       on = holds;
       branch.taken ||= on;
+    } else if (on && kind === 'line') {
+      hasLineDirective = true;
     } else if (on && kind === 'version') {
       version = Number.parseInt(body, 10);
       if (Number.isNaN(version)) return null;
@@ -291,14 +309,14 @@ export function scanGlsl(source: string): GlslScan | null {
       }
       const macro = macroOf(spell(tail, bodyAt + name.length), tail.startsWith('('));
       if (!macro) return null;
-      macros.set(name, macro);
+      macros.set(name, { ...macro, definition: body });
     }
   }
   if (stack.length) return null;
   const expanded = expandTokens(active, budget, calls);
   if (!expanded || expanded.some((t) => t.unknown)) return null;
-  const tokens = expanded.map(({ text, start, end, call }) => ({ text, start, end, call }));
-  return { version, tokens, calls, muted };
+  const tokens = expanded.map(({ text, start, end, call, macros, positionDependent }) => ({ text, start, end, call, macros, positionDependent }));
+  return { version, tokens, calls, macros, hasLineDirective };
 }
 
 /**

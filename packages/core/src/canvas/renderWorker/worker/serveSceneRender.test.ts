@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { imageLoader, registerProgram, WeaselRenderer, type ShaderProgramHandle } from '@weasel-js/renderer';
+import { getPaintDrawKind, imageLoader, registerPaintDrawKindLoader, registerProgram, WeaselRenderer, type ShaderProgramHandle } from '@weasel-js/renderer';
 import { createGLRecorder } from '@weasel-js/renderer/testing/glRecorder';
 import { createScene } from '../../../core/scene/scene';
 import { asNodeId, type RectPose, type Scene } from '../../../core/scene/types';
@@ -49,7 +49,89 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+function workerLodScene() {
+  const scene = createScene<object, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+  const pose = { x: 0, y: 0, width: 20, height: 20 };
+  const group = scene.add({ id: asNodeId('chart'), kind: 'group', layer: 'main', pose, data: { chart: true } });
+  for (const id of ['left', 'right']) {
+    scene.add({ id: asNodeId(id), kind: 'mark', layer: 'main', parent: group, pose, data: { chartMark: true } });
+  }
+  return scene as unknown as Scene<unknown, string, unknown>;
+}
+
+function watchWorkerLodMarks() {
+  const painted: string[] = [];
+  stops.push(registerNodeShape({
+    id: 'test:worker-lod-chart',
+    matches: (node) => (node.data as { chart?: boolean } | null)?.chart === true,
+    paint: () => [],
+    ladder: {
+      rungs: [
+        { id: 'summary', fromPx: 0, children: 'skip', keeps: (_node, ids, reads) => ids.filter((id) => reads.selected.includes(id)), paint: () => [] },
+        { id: 'full', fromPx: 50 },
+      ],
+    },
+  }, { priority: 'high' }));
+  stops.push(registerNodeShape({
+    id: 'test:worker-lod-mark',
+    matches: (node) => (node.data as { chartMark?: boolean } | null)?.chartMark === true,
+    paint: (node) => { painted.push(node.id); return []; },
+  }, { priority: 'high' }));
+  return () => painted.splice(0);
+}
+
 describe('hostSceneRender', () => {
+  it('paints the selected children a worker rung keeps and clears them with the selection', () => {
+    const take = watchWorkerLodMarks();
+    const { send } = host();
+    const scene = workerLodScene();
+    const writer = createFrameWriter();
+    let id = 0;
+    const paint = (selected: readonly string[]) => {
+      send({ ...writer.write({ scene, view: VIEW, width: 20, height: 20, dpr: 1, selected }), id: ++id });
+      return take();
+    };
+    expect(paint(['left'])).toEqual(['left']);
+    expect(paint(['right'])).toEqual(['right']);
+    expect(paint([])).toEqual([]);
+  });
+
+  it('resets hysteresis for a replacement scene and keeps it when the same scene resyncs', () => {
+    const take = watchWorkerLodMarks();
+    const { send, out } = host();
+    const writer = createFrameWriter();
+    let id = 0;
+    const paint = (scene: Scene<unknown, string, unknown>, z: number) => {
+      const view = { ...VIEW, scale: { x: z, y: z } };
+      send({ ...writer.write({ scene, view, width: 20, height: 20, dpr: 1 }), id: ++id });
+      return take();
+    };
+    const first = workerLodScene();
+    expect(paint(first, 1)).toEqual([]);
+    writer.lost();
+    expect(paint(first, 3)).toEqual([]);
+
+    const replacement = workerLodScene();
+    const epoch = writer.replaceScene();
+    expect(paint(replacement, 3)).toEqual(['left', 'right']);
+    expect(out.at(-1)).toMatchObject({ type: 'drawn', sceneEpoch: epoch, painted: true });
+    writer.lost();
+    expect(paint(replacement, 2)).toEqual(['left', 'right']);
+  });
+
+  it('posts dirty when a renderer-only paint loader resolves', async () => {
+    const { out } = host();
+    out.length = 0;
+    const id = 'test:worker-late-paint';
+    const off = registerPaintDrawKindLoader(id, async () => ({ id, bind: () => null }));
+    try {
+      expect(getPaintDrawKind(id)).toBeUndefined();
+      await vi.waitFor(() => expect(out).toContainEqual({ type: 'dirty' }));
+    } finally {
+      off();
+    }
+  });
+
   it('reports worker paint costs only on frames that request timing', () => {
     const { frame, out, stop } = host();
     try {

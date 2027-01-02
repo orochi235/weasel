@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { boundsOfPath } from '@weasel-js/geom';
+import * as fc from 'fast-check';
+import { invert, boundsOfPath } from '@weasel-js/geom';
+import { placeNode } from './placeBox';
 import { decomposeRotation, formatMatrix, parseTransform } from './transform';
 import { parseSvg } from '../read/parse';
 import type { SvgPathNode } from '../types';
@@ -109,4 +111,51 @@ describe('decomposeRotation', () => {
     const { nodes } = parseSvg('<svg xmlns="http://www.w3.org/2000/svg"><rect x="-50000" y="-5" width="100000" height="10" transform="scale(1.00004)"/></svg>');
     expect(boundsOfPath((nodes[0] as SvgPathNode).path).width).toBeCloseTo(100_004, 3);
   });
+});
+
+describe('placing small and degenerate boxes', () => {
+  it('retains shear for text that can overflow a zero-width box', () => {
+    const node: Parameters<typeof placeNode>[0] = { x: 0, y: 0, width: 0, height: 60 };
+    placeNode(node, parseTransform('skewY(30)'), false);
+    expect(node.rotation).toBeCloseTo(Math.atan(Math.tan(Math.PI / 6)));
+  });
+
+  it('retains the scale of a tiny quarter-turn', () => {
+    const node = { x: 0, y: 0, width: 1, height: 1 };
+    placeNode(node, [0, 1e-6, -1e-6, 0, 0, 0], true);
+    expect(node.width).toBe(1e-6);
+    expect(node.height).toBe(1e-6);
+  });
+
+  it('retains a small translation relative to both boxes and paths', () => {
+    const node = { x: 0, y: 0, width: 0.0001, height: 0.0001 };
+    placeNode(node, [1, 0, 0, 1, 0.00008, 0], true);
+    expect(node.x).toBeCloseTo(0.00008, 10);
+    const { nodes } = parseSvg('<svg xmlns="http://www.w3.org/2000/svg"><rect width=".0001" height=".0001" transform="translate(.00008)"/></svg>');
+    expect(boundsOfPath((nodes[0] as SvgPathNode).path).x).toBeCloseTo(0.00008, 10);
+  });
+
+  it('retains nonuniform scale for text with no size', () => {
+    const node: Parameters<typeof placeNode>[0] = { x: 0, y: 0, width: 0, height: 0 };
+    placeNode(node, [2, 0, 0, 1, 0, 0], false);
+    expect(node.transform).toBeDefined();
+  });
+});
+
+it('writes nearly dependent invertible matrix columns without making them singular', () => {
+  expect(invert(parseTransform(formatMatrix([1, 1, 1, 1.0000004, 0, 0])!))).not.toBeNull();
+});
+
+
+it('preserves invertibility across matrices with nearly parallel columns', async () => {
+  await fc.assert(fc.property(
+    fc.integer({ min: 1, max: 100 }),
+    fc.integer({ min: 1, max: 100 }),
+    fc.integer({ min: 1, max: 8 }),
+    (a, b, exponent) => {
+      const matrix = [a, b, a, b + 10 ** -exponent, 0, 0] as const;
+      if (invert(matrix) === null) return;
+      expect(invert(parseTransform(formatMatrix(matrix)!))).not.toBeNull();
+    },
+  ), { numRuns: 80 });
 });

@@ -92,7 +92,7 @@ const NO_ANCHORS: ReadonlySet<number> = new Set();
 /** Whether `id` names a node `scene` holds and `selection` includes, or the path a selected effect hides and is edited
  *  through. */
 export function isSelectedNode(
-  scene: Pick<Scene<unknown, string, unknown>, 'get'>,
+  scene: Scene<unknown, string, unknown>,
   selection: { readonly current: readonly string[] },
   id: string,
 ): boolean {

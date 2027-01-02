@@ -34,8 +34,9 @@ export interface DrawnBoundsScene {
   childrenOf?(id: NodeId): readonly NodeId[];
   /** Its layers. A node on one with `visible: false` is not painted, though its children are. */
   readonly layers?: readonly GatedLayer[];
-  /** The path a node drawn at `pose` shows in place of its pose's, or `null` for one that shows its own. */
-  derivedPathOf?(id: NodeId, pose?: unknown): Path | null;
+  /** The path a node drawn at `pose` shows in place of its pose's: `null` for one that derives a path and
+   *  has nothing to draw, `undefined` for one that shows its own. */
+  derivedPathOf?(id: NodeId, pose?: unknown): Path | null | undefined;
   /** The pose whose turn a derived path is painted in, for a node drawn at `pose`. Absent, `pose`:
    *  where frames compose, `drawnBoundsScene` answers one with the node's own turn alone. */
   derivedFrameOf?(id: NodeId, pose: unknown): unknown;
@@ -56,7 +57,7 @@ export interface DrawnBoundsOptions {
   /** A member's world pose, for boxing a container around its members.
    *  Default: its pose as stored, which is world unless containers compose. */
   worldPoseOf?: (id: NodeId) => unknown;
-  /** `false` answers the pose box alone. Default `true`. */
+  /** `false` answers the pose or computed path box without ink. Default `true`. */
   includeStroke?: boolean;
   /** View scale, which a screen-pixel stroke width is resolved at. Default 1. */
   scale?: number | Scale2;
@@ -66,7 +67,7 @@ export interface DrawnBoundsOptions {
  * The box of `id` drawn at `pose`, stroke included, in the frame the pose is
  * drawn in: a turned node's box comes back turned with it. A node with no
  * stroke, a painter that declares no {@link NodeShapeEntry.drawnBounds}, or
- * `includeStroke: false` answers `framedBounds` unchanged. A group's box
+ * `includeStroke: false` answers the framed pose or computed path without ink. A group's box
  * reaches as far as its members' boxes and its own border do; a mark's, as far as its own ink and its
  * children's do. A node showing a derived path is
  * boxed around that path, and its placeholder pose plays no part.
@@ -77,8 +78,13 @@ export function drawnBoundsOf(
   pose: unknown,
   opts: DrawnBoundsOptions = {},
 ): Bounds {
-  const derived = scene.derivedPathOf?.(id, pose) ?? null;
-  const box = derived !== null
+  return drawnBoundsWithPath(scene, id, pose, opts, scene.derivedPathOf?.(id, pose));
+}
+
+function drawnBoundsWithPath(
+  scene: DrawnBoundsScene, id: NodeId, pose: unknown, opts: DrawnBoundsOptions, derived: Path | null | undefined,
+): Bounds {
+  const box = derived != null
     ? derivedBoundsOf(scene, id, pose, derived, opts)
     : outsetBox(framedBounds(pose, descriptorFor(scene, id, opts)), inkExtentsOf(scene, id, pose, opts));
   const node = (opts as ContentReaderOptions).includeLabels ? scene.get(id) : undefined;
@@ -250,7 +256,9 @@ export function ownDrawnBoundsOf(
 
 function boundsAlone(scene: DrawnBoundsScene, id: NodeId, pose: unknown, clips: boolean, alone: ReaderOptions, paints: PaintsOwn): Bounds | null {
   const node = clips ? scene.get(id) : undefined;
-  return node !== undefined && !paints(node, pose) ? null : drawnBoundsOf(scene, id, pose, alone);
+  if (node !== undefined && !paints(node, pose)) return null;
+  const path = scene.derivedPathOf?.(id, pose);
+  return path === null ? null : drawnBoundsWithPath(scene, id, pose, alone, path);
 }
 
 /** Whether a node drawn at a pose paints anything itself; see {@link paintsOwn}. */

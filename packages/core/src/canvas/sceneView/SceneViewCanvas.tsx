@@ -12,7 +12,8 @@
  */
 import {
   useCallback,
-  useEffect,
+  useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -187,7 +188,7 @@ function PageSceneView<TData, TLayer extends string, TPose>(
   const { width, height } = useSurfaceSize(props, localRef);
 
   const [viewTiles] = useState(createSceneViewTiles);
-  const [ownLodState] = useState(createLodState);
+  const ownLodState = useMemo(() => { void scene; return createLodState(); }, [scene]);
   const lodState = props.lodState ?? ownLodState;
   useTiledAlphas(scene, alphaFor, props.redrawOn, tiles ? viewTiles.repaint : undefined);
 
@@ -214,7 +215,7 @@ function PageSceneView<TData, TLayer extends string, TPose>(
           overrides: animator,
           cull,
           paintBounds,
-          dpr,
+          dpr: renderer.dpr,
           camera: props.camera,
           lod: { state: lodState, clock: { now: performance.now(), reducedMotion: prefersReducedMotion }, ...(lod ? { options: lod } : {}) },
           ...(host ? { tiled: viewTiles.frame(host, tiles!, { scene, drawOne, paintBounds: paintBounds ?? paintBoundsFor(drawOne), alphaFor, overrides: animator, camera: props.camera, ...(lod ? { lod } : {}) }) } : {}),
@@ -238,10 +239,10 @@ function PageSceneView<TData, TLayer extends string, TPose>(
 
   // Override writes never bump the scene version, so the version subscription
   // above cannot see them.
-  useEffect(() => scene.overrides.subscribe(requestRedraw), [scene, requestRedraw]);
-  useEffect(() => scene.scroll?.subscribe(requestRedraw), [scene, requestRedraw]);
-  useEffect(() => animator?.onTick(requestRedraw), [animator, requestRedraw]);
-  useEffect(() => subscribeToSources(paintOverrideSources(animator))(requestRedraw), [animator, requestRedraw]);
+  useLayoutEffect(() => scene.overrides.subscribe(requestRedraw), [scene, requestRedraw]);
+  useLayoutEffect(() => scene.scroll?.subscribe(requestRedraw), [scene, requestRedraw]);
+  useLayoutEffect(() => animator?.onTick(requestRedraw), [animator, requestRedraw]);
+  useLayoutEffect(() => subscribeToSources(paintOverrideSources(animator))(requestRedraw), [animator, requestRedraw]);
 
   return (
     <SurfaceCanvas

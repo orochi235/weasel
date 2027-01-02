@@ -15,6 +15,6 @@ export interface EnteredViewport {
 export function enterViewport(
   el: Element, style: StyleContext, gradients: GradientTable, onWarn: (m: string) => void,
 ): EnteredViewport | null {
-  if (hasEmptyViewport(el)) return null;
+  if (hasEmptyViewport(el, onWarn)) return null;
   return { offset: contentOffset(el, style, onWarn), paints: gradientsWithin(gradients, el) };
 }

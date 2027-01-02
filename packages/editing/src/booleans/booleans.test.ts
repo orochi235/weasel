@@ -32,8 +32,9 @@ function makeAdapter(nodes: { id: NodeId; path: Path }[]): {
   let nextId = 1;
   const idx = new Map(nodes.map((n, i) => [n.id, i]));
   const paths = new Map(nodes.map((n) => [n.id, n.path]));
+  const live = new Map<string, { id: string }>(nodes.map((n) => [n.id, n]));
   const adapter: BooleansAdapter = {
-    ...rootsTree(),
+    ...rootsTree([], (id) => live.get(id)),
     getSelection: () => nodes.map((n) => n.id),
     getWorldPath: (id) => paths.get(id),
     compareZ: (a, b) => (idx.get(a) ?? 0) - (idx.get(b) ?? 0),
@@ -44,8 +45,8 @@ function makeAdapter(nodes: { id: NodeId; path: Path }[]): {
       (node as any).producedBy = producedBy;
       return node;
     },
-    insertNode: (node) => state.inserted.push(node as any),
-    removeNode: (id) => state.removed.push(id),
+    insertNode: (node) => { live.set(node.id, node); state.inserted.push(node as any); },
+    removeNode: (id) => { live.delete(id); state.removed.push(id); },
     setSelection: (ids) => { state.selection = ids; },
     applyOps: (ops, label) => {
       state.batches.push({ ops, label: label ?? '' });
@@ -79,7 +80,7 @@ describe('applyBooleanOp', () => {
       { id: fullA.id, path: fullA.path },
       { id: fullB.id, path: fullB.path },
     ]);
-    h.adapter.getNode = (id) => (id === fullA.id ? fullA : id === fullB.id ? fullB : undefined);
+    h.adapter.getNode = (id) => (h.state.removed.includes(id) ? undefined : id === fullA.id ? fullA : id === fullB.id ? fullB : undefined);
     applyBooleanOp(h.adapter, 'union');
     const deleteOps = h.state.batches[0].ops.filter((o) => o.label === undefined || !('insert' in o));
     // Invert each delete op and apply — should restore the full object.
@@ -261,7 +262,7 @@ function makeZOrderedAdapter(initialOrder: { id: string; path: Path }[]) {
       paths.set(id, path);
       return { id };
     },
-    insertNode: (node) => { if (!order.includes(node.id)) order.push(node.id); },
+    insertNode: (node, index) => { if (!order.includes(node.id)) order.splice(index ?? order.length, 0, node.id); },
     removeNode: (id) => {
       const i = order.indexOf(id);
       if (i >= 0) order.splice(i, 1);
@@ -301,21 +302,21 @@ describe('applyBooleanOp — z-position among root siblings', () => {
     expect(h.order[1]).toMatch(/^result_/);
   });
 
-  it('places all divide results contiguously at the topmost source\'s slot', () => {
+  it('keeps an untouched sibling between the sources of divide pieces', () => {
     const h = makeZOrderedAdapter([
       rect('a', 0, 0, 10, 10),
-      rect('b', 0, 0, 10, 10),  // back of selection
-      rect('c', 5, 5, 10, 10),  // top of selection
+      rect('b', 0, 0, 10, 10),
+      rect('c', 5, 5, 10, 10),
       rect('d', 0, 0, 10, 10),
     ]);
-    h.adapter.getSelection = () => ['b' as NodeId, 'c' as NodeId];
+    h.adapter.getSelection = () => ['a' as NodeId, 'c' as NodeId];
     applyBooleanOp(h.adapter, 'divide');
-    // Three result nodes replace b + c at the topmost slot (c's original
-    // index = 2 → index 1 after deletes). Final order: [a, r1, r2, r3, d].
     expect(h.order).toHaveLength(5);
-    expect(h.order[0]).toBe('a');
+    expect(h.order[0]).toMatch(/^result_/);
+    expect(h.order[1]).toBe('b');
+    expect(h.order[2]).toMatch(/^result_/);
+    expect(h.order[3]).toMatch(/^result_/);
     expect(h.order[4]).toBe('d');
-    for (let i = 1; i <= 3; i++) expect(h.order[i]).toMatch(/^result_/);
   });
 
   it('leaves the result where the insert put it when no parent lists the sources', () => {

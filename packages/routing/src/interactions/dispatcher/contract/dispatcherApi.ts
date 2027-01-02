@@ -124,6 +124,8 @@ export interface UiOngoingControl<P = Record<string, unknown>> {
 export interface UiOngoingStart {
   action: Action;
   deps: ActionDeps;
+  /** Params resolved by this admission for the start alone. */
+  startParams?: Record<string, unknown> | undefined;
 }
 
 /**
@@ -162,8 +164,8 @@ export interface ResolveOnlyResult {
  *    already fired, which by default is reported over its own `eligible`
  *    rule and leaves `enabled()` unasked, or it is a repeat binding of the
  *    action that itself won higher in the list (several bindings may point
- *    at one action, and the dispatcher tries each variant, an action with
- *    its params, at most once). A repeat of an action that was
+ *    at one action, and the dispatcher can retry a variant with different
+ *    invocation options after an empty handle). A repeat of an action that was
  *    already judged `ineligible`, `disabled`, or `cannot-run` is NOT shadowed — it inherits
  *    that action's verdict, since that is the reason it doesn't fire.
  */
@@ -354,6 +356,6 @@ export interface Dispatcher {
     deps: ActionDeps,
     params?: Record<string, unknown>,
     action?: Action,
-    admit?: () => UiOngoingStart | null,
+    admit?: (committed: boolean) => UiOngoingStart | null,
   ): UiOngoingControl | null;
 }

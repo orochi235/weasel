@@ -1,3 +1,4 @@
+import { registerPresentationOwner } from 'domains/presentation/presentationStep';
 /**
  * Builds a stable `ViewApi` that reads from `currentViewRef` and writes via
  * `onViewChange`. It does **not** call `useDepSource('view', ...)` itself:
@@ -67,7 +68,7 @@ export function useViewDepSource(
       wiring.current.animation?.stopIfExternal();
       wiring.current.onViewChange(v);
     };
-    return {
+    const view: ViewApi = {
       get: () => wiring.current.currentViewRef.current,
       // Not the canvas's only cancel feed (`onViewChange` is), but a `view` dep
       // wired to something other than a `<SceneCanvas>` has only this one.
@@ -98,5 +99,7 @@ export function useViewDepSource(
       ...(hasContentBounds ? { contentBounds: () => wiring.current.contentBounds?.() ?? null } : {}),
       ...(hasLayerRanks ? { layerRanks: () => wiring.current.layerRanks?.() ?? null } : {}),
     };
-  }, [wiring, hasRecenter, hasHostSize, hasAnimation, hasDecay, hasLayerIsPainted, hasContentBounds, hasLayerRanks]);
+    registerPresentationOwner(view, currentViewRef);
+    return view;
+  }, [wiring, currentViewRef, hasRecenter, hasHostSize, hasAnimation, hasDecay, hasLayerIsPainted, hasContentBounds, hasLayerRanks]);
 }

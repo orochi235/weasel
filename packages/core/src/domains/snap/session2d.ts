@@ -14,7 +14,7 @@ import { createSnapReach2d } from './reach';
 import { createSnapOutcomeStore, type SnapOutcomeStore } from './outcomeStore';
 import { lockedResizeProbes, resizedBox, resizeSides, resizeSubject, type ResizeSubject } from './resizeBox';
 import { pxPerUnit, screenOf } from './screen';
-import { snapDetail } from './detail';
+import { createSnapDetail } from './detail';
 import type { DrawnRungs } from 'core/scene/nodeState/nodeLod';
 import type { SnapCollect, SnapFrame, SnapMark, SnapProbeAt, SnapSource } from './types';
 
@@ -61,6 +61,7 @@ export function createSession2d(given: Session2dInputs): SnapSession {
   const inputs = { ...given, exclude: given.exclude ?? req.exclude ?? req.ids ?? [] };
   const sources = snapSourcesFor(inputs.sources, req.gesture);
   const fixed = collectAtPress(inputs);
+  const detail = createSnapDetail(inputs);
   const out = store.writer();
   const debug = inputs.debug?.snapWriter();
   // An aspect-locked resize's probes, offered while the lock is held.
@@ -87,7 +88,7 @@ export function createSession2d(given: Session2dInputs): SnapSession {
       }
       const heldTo = { x: h[0]!, y: h[1]! };
       const subject = subjectAt(inputs, heldTo, aspect);
-      const candidates = collectAll(sources, probesAt, { ...fixed, ...subject, ...snapDetail(inputs) }, { delta0: heldTo, pointer: { x: p.x, y: p.y }, view, plane }, inputs.reachPx);
+      const candidates = collectAll(sources, probesAt, { ...fixed, ...subject, ...detail() }, { delta0: heldTo, pointer: { x: p.x, y: p.y }, view, plane }, inputs.reachPx);
       const res = resolveHolding(candidates, resolve, (d) => ({ x: d[0]!, y: d[1]! }));
       if (debug?.enabled()) recordSnapCandidates(debug, candidates, res, resolve, probesAt, h, plane);
       const delta = { x: res.delta[0], y: res.delta[1] };

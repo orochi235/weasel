@@ -12,6 +12,8 @@ import { warnOnce } from '../warnOnce';
 import { lerpPremultiplied, perceptualColumnBlender, type ColorSpace } from '@weasel-js/paint';
 import { evalPatch, hasArea, isValidPatch, patchBounds, type MeshPatch, type MeshPoint } from './surface';
 import { PatchRaster, type PatchVertex } from './patchRaster';
+import { rasterPatchGrid } from './rasterPatchGrid';
+import { sharedBoundaries } from './sharedBoundary';
 import type { Rect } from '@weasel-js/geom';
 
 /** Texels on a side of a bake when the caller names no size. The renderer
@@ -64,16 +66,24 @@ function drawableColors(patch: MeshPatch): PatchColors | null {
   return hasArea(patch) ? corners as PatchColors : null;
 }
 
-/** The union of the bounds of every patch that is drawn, or `null` when none is: a patch with a color that
- *  does not parse is not, nor is one collapsed onto a line or a curve. */
+/** The union of the bounds of every patch that is drawn, or `null` when none is. */
 export function meshBounds(patches: readonly MeshPatch[]): MeshRect | null {
+  return boundsOfDrawable(patches);
+}
+
+function boundsOfDrawable(
+  patches: readonly MeshPatch[],
+  visit?: (patch: MeshPatch, rgba: PatchColors, bounds: Rect) => void,
+): MeshRect | null {
   let minX = Infinity;
   let minY = Infinity;
   let maxX = -Infinity;
   let maxY = -Infinity;
   for (const patch of patches) {
-    if (!drawableColors(patch)) continue;
+    const rgba = drawableColors(patch);
+    if (!rgba) continue;
     const b = patchBounds(patch);
+    visit?.(patch, rgba, b);
     minX = Math.min(minX, b.x);
     minY = Math.min(minY, b.y);
     maxX = Math.max(maxX, b.x + b.width);
@@ -115,6 +125,18 @@ function perceptualGridOf(
   });
 }
 
+function boundaryColor(corners: PatchColors, space: ColorSpace): (u: number, v: number) => number[] {
+  if (space === 'oklab' || space === 'oklch') {
+    const column = perceptualColumnBlender(corners, space);
+    return (u, v) => column(u)(v);
+  }
+  return (u, v) => {
+    const bottom = lerpPremultiplied(corners[0], corners[1], u, space);
+    const top = lerpPremultiplied(corners[3], corners[2], u, space);
+    return lerpPremultiplied(bottom, top, v, space);
+  };
+}
+
 /**
  * Rasterize `patches` into a square bitmap covering their union, or `null`
  * when no patch is drawable. `size` is rounded up to a whole number, one at least.
@@ -124,7 +146,14 @@ export function bakeMesh(
   space: ColorSpace = 'rgb',
   size: number = MESH_BAKE_SIZE,
 ): BakedMesh | null {
-  const box = meshBounds(patches);
+  const drawable: MeshPatch[] = [];
+  const colors: PatchColors[] = [];
+  const bounds: Rect[] = [];
+  const box = boundsOfDrawable(patches, (patch, rgba, b) => {
+    drawable.push(patch);
+    colors.push(rgba);
+    bounds.push(b);
+  });
   if (!box) return null;
   size = Math.max(1, Math.ceil(size));
   const raster = new PatchRaster(size);
@@ -139,18 +168,13 @@ export function bakeMesh(
     y: ((p.y - box.y) / box.height) * span + offset,
   });
 
-  for (const patch of patches) {
-    const rgba = drawableColors(patch);
-    if (!rgba) continue;
-    const points = gridOf(patch, rgba, grid, space, toTexel);
-    for (let i = 0; i < grid; i++) {
-      for (let j = 0; j < grid; j++) {
-        const from = points[i][j], to = points[i + 1][j + 1];
-        raster.fillTriangle(from, points[i + 1][j], to);
-        raster.fillTriangle(from, to, points[i][j + 1]);
-      }
-    }
-    const b = patchBounds(patch);
+  const seams = sharedBoundaries(drawable, grid);
+  for (let i = 0; i < drawable.length; i += 1) {
+    const rgba = colors[i];
+    const points = gridOf(drawable[i], rgba, grid, space, toTexel);
+    const sides = seams.get(i);
+    rasterPatchGrid(raster, points, grid, sides && { sides, toTexel, color: boundaryColor(rgba, space) });
+    const b = bounds[i];
     const lo = toTexel({ x: b.x, y: b.y });
     const hi = toTexel({ x: b.x + b.width, y: b.y + b.height });
     raster.compositePatch({

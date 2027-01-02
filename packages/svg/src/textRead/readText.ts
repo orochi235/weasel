@@ -3,12 +3,13 @@
 import type { Matrix, SvgNode, SvgTextNode } from '../types';
 import { resolveScreenLength } from '@weasel-js/paint';
 import {
-  DEFAULT_TEXT_STYLE, type StyledRun, type TextStyle, type TextPaint, layoutRuns, resolveRuns, resolveTextStyle,
+  DEFAULT_TEXT_STYLE, type StyledRun, type TextStyle, type TextPaint, layoutRuns, resolveRuns, resolveTextStyle, runFontSize, type ResolvedTextStyle,
 } from '@weasel-js/text';
 import { multiply } from '../geometry/transform';
 import { transformOf } from '../cssAnimation/cssGeometry';
 import { nested } from '../read/nestingLimit';
 import { shownText } from './nestedTspans';
+import { keptText, type KeptText } from './textWhitespace';
 import { ownOf } from '../cascade/own';
 import { anchorOffset } from '../text/textAnchor';
 import { placeRead } from '../read/placeRead';
@@ -20,12 +21,14 @@ import { breaksIn, splitAtBreaks } from '../text/hardBreaks';
 import { heldTextTable } from './heldTextPaints';
 import { readRuns } from './readRuns';
 import { inheritedLang } from './textLang';
+import { notePaintOrder } from '../cascade/dropped';
+import { lineHeightOf } from '../properties/propertyLengths';
 import { shiftInEms } from '../properties/properties';
 import type { GradientTable } from '../paint/readGradients';
 import {
   deriveStyle, ownValue, styleValue, type StyleContext,
 } from '../cascade/cascade';
-import { readStroke, isNonScalingStroke, coreStroke, coreTextFill } from '../paint/readPaint';
+import { readPaint, readStroke, isNonScalingStroke, coreStroke, corePaint } from '../paint/readPaint';
 import { hasPrivateMarkers, withOutlinedStroke } from '../stroke/strokeOutlineSvg';
 
 /** Average glyph advance as a fraction of the em. Sans-serif Latin runs
@@ -52,12 +55,12 @@ function laidOutWidth(runs: readonly StyledRun[], style: TextStyle, plain: strin
 
 /** The widest line of `runs` at an estimated advance per glyph and its letter spacing, each run at its own size and
  *  spacing over the node's. */
-function estimatedWidth(runs: readonly StyledRun[], node: { fontSize: number; letterSpacing: number }): number {
+function estimatedWidth(runs: readonly StyledRun[], node: ResolvedTextStyle): number {
   let widest = 0;
   let line = 0;
   const split = splitAtBreaks(runs.map((run) => run.text));
   runs.forEach((run, k) => {
-    const size = run.fontSize != null ? resolveScreenLength(run.fontSize, 1) : node.fontSize * (run.fontScale ?? 1);
+    const size = runFontSize(run, node);
     const spacing = run.letterSpacing != null ? resolveScreenLength(run.letterSpacing, 1) : node.letterSpacing;
     split[k]!.lines.forEach((part, i) => {
       if (i > 0) {
@@ -71,12 +74,12 @@ function estimatedWidth(runs: readonly StyledRun[], node: { fontSize: number; le
 }
 
 /** The first absolute `font-size`, above zero, set by a descendant of `el` that holds text SVG lays out. */
-function firstRunSize(el: Element): number | undefined {
+function firstRunSize(el: Element, kept: KeptText): number | undefined {
   return nested(undefined, () => {
     for (const e of Array.from(el.children)) {
-      if (shownText(e) === '') continue;
+      if (shownText(e, undefined, kept) === '') continue;
       const own = ownValue(e, 'font-size')?.fontSize;
-      const size = own != null && own > 0 ? own : firstRunSize(e);
+      const size = own != null && own > 0 ? own : firstRunSize(e, kept);
       if (size !== undefined) return size;
     }
     return undefined;
@@ -119,9 +122,10 @@ export function parseTextElement(
   const ax = readFirstLength(el, 'x', 0, onWarn, fontSizeOf(leafStyle));
   const ay = readFirstLength(el, 'y', 0, onWarn, fontSizeOf(leafStyle));
 
+  const kept = keptText(el, onWarn);
   const textStyle = readTextStyle(leafStyle, onWarn);
   // A zero size is no em for the runs' scales and shifts to be in, so the node takes a run's size, its runs a scale of 0.
-  if (textStyle.fontSize === 0) textStyle.fontSize = firstRunSize(el) ?? DEFAULT_FONT_SIZE;
+  if (textStyle.fontSize === 0) textStyle.fontSize = firstRunSize(el, kept) ?? DEFAULT_FONT_SIZE;
   // weasel states the default family on every text it writes, so stating it says nothing of its own.
   if (writtenByWeasel(el) && textStyle.fontFamily === DEFAULT_TEXT_STYLE.fontFamily) delete textStyle.fontFamily;
   const lang = inheritedLang(el);
@@ -147,12 +151,13 @@ export function parseTextElement(
   // text child would drop it. Seed those children with it instead; a <tspan>
   // naming its own still wins, as the SVG cascade says.
   const textShift = ownOf(el, 'text', 'baseline-shift', onWarn, fontSizeOf(leafStyle));
-  const inheritedShift = textShift ? shiftInEms(textShift, fontSize) : {};
+  const shiftBasis = textShift?.fraction !== undefined && !writtenByWeasel(el) ? lineHeightOf(leafStyle) : undefined;
+  const inheritedShift = textShift ? shiftInEms(textShift, fontSize, fontSize, shiftBasis) : {};
   // A share of a zero size is no shift at the size standing in for it.
-  if (fontSizeOf(leafStyle) === 0 && textShift?.px == null) delete inheritedShift.baselineShift;
+  if (fontSizeOf(leafStyle) === 0 && textShift?.px == null && shiftBasis === undefined) delete inheritedShift.baselineShift;
 
   const tracker = new LineTracker(el, onWarn, fontSizeOf(leafStyle));
-  const { runs, lead, firstX, runsFrom } = readRuns(el, tracker, inheritedShift, textStyle, gradients, leafStyle, onWarn);
+  const { runs, lead, firstX, runsFrom } = readRuns(el, tracker, inheritedShift, textStyle, gradients, leafStyle, kept, onWarn);
   const plain = runs.map((r) => r.text).join('');
   // If serialized by us, `y` is already the top edge. Otherwise SVG's
   // default is `y` = baseline of the first line — shift up by one
@@ -275,12 +280,18 @@ function readTextPaint(
   nonScalingStroke = false,
 ): TextPaint {
   const out: TextPaint = {};
-  if (style['fill'] != null || style['fill-opacity'] != null) out.fill = coreTextFill(style, gradients, onWarn);
+  const fill = style['fill'] != null || style['fill-opacity'] != null ? readPaint(style, 'fill', gradients, onWarn) : undefined;
+  if (fill !== undefined) {
+    const paint = corePaint(fill);
+    out.fill = paint === null ? null : { paint };
+  }
   // Text strokes used to be dropped here with a warning: an SDF glyph is a
   // sampled field, with no geometry to stroke. The outline tier gave large
   // text real contours, so a stroke is now a paint like any other — and one
   // that stays in the document even at sizes that render it unstroked.
-  const stroke = coreStroke(withOutlinedStroke(el, readStroke(style, gradients, onWarn, nonScalingStroke, hasPrivateMarkers(el))));
-  if (stroke) out.stroke = stroke;
+  const stroke = withOutlinedStroke(el, readStroke(style, gradients, onWarn, nonScalingStroke, hasPrivateMarkers(el), false, el));
+  notePaintOrder(el, style, fill, stroke);
+  const painted = coreStroke(stroke);
+  if (painted) out.stroke = painted;
   return out;
 }

@@ -1,9 +1,8 @@
 import { tryParseColor } from '@weasel-js/paint';
 import { composedParentOf } from '@weasel-js/gestures';
-import { type LoupePoint, probeUnderLens } from '@weasel-js/labkit/loupe';
-import { createPart } from '@weasel-js/registry';
-import './loupe.css';
-import { PROBE_ATTR } from './trialAt';
+import { type LoupePoint } from '@weasel-js/labkit/loupe';
+import { generatedHits, type PaintHit } from './generatedPaint';
+import { stackIn, withStack } from './paintStack';
 
 /** A color an element shows, and the property it shows it through. */
 export interface ColorAt {
@@ -54,18 +53,14 @@ const paintsBox = (style: CSSStyleDeclaration) => style.display !== 'contents' &
 const recolors = (style: CSSStyleDeclaration) =>
   !isUnset(style, 'filter', 'none') || !isUnset(style, 'mask-image', 'none') || !isUnset(style, 'mix-blend-mode', 'normal');
 
-/** Whether `el` is drawn inside `within`, `within` itself included, looking out through every shadow root on the way. */
-function isIn(within: Element, el: Element): boolean {
-  for (let at: Element | null = el; at; at = composedParentOf(at)) if (at === within) return true;
-  return false;
-}
-
 /** What `el` and the boxes around it up to `within` do to what it paints. */
+type PaintGroup = Element | { style: CSSStyleDeclaration };
+
 interface Context {
   /** Something on the way has `opacity: 0`, which leaves `el` out of the picture though a hit test still finds it. */
   readonly faded: boolean;
   /** The elements on the way that paint what is inside them as a group, through an opacity or an effect, outermost first. */
-  readonly groups: readonly Element[];
+  readonly groups: readonly PaintGroup[];
 }
 
 const TOP: Context = { faded: false, groups: [] };
@@ -92,92 +87,6 @@ function contextsIn(within: Element): (el: Element) => Context {
   return contextOf;
 }
 
-/** What a shadow root takes in while a probe hit-tests inside it: loupe.css's rule cannot reach into its tree. */
-const probeSheets = createPart((doc: Document): CSSStyleSheet | null => {
-  const Sheet = doc.defaultView?.CSSStyleSheet;
-  if (!Sheet) return null;
-  try {
-    const sheet = new Sheet();
-    sheet.replaceSync('* { pointer-events: auto !important; }');
-    return sheet;
-  } catch {
-    return null;
-  }
-});
-
-/** Undoes what standing a tree up for a hit test changed, each exactly as it was. */
-type Restore = () => void;
-
-/**
- * Stands every element in `tree` up for a hit test: an inline `pointer-events: … !important` beats any stylesheet,
- * so it is taken out of the element's `style` attribute, which `Restore` puts back as it was, character for character.
- */
-function liftInline(tree: Element | ShadowRoot): Restore {
-  const lifted: [HTMLElement, string | null][] = [];
-  const all = tree.querySelectorAll<HTMLElement>('[style*="pointer-events" i]');
-  for (const el of tree.nodeType === Node.ELEMENT_NODE ? [tree as HTMLElement, ...all] : all) {
-    if (el.style.getPropertyPriority('pointer-events') !== 'important') continue;
-    lifted.push([el, el.getAttribute('style')]);
-    el.style.removeProperty('pointer-events');
-  }
-  return () => {
-    for (const [el, style] of lifted) {
-      if (style === null) el.removeAttribute('style');
-      else el.setAttribute('style', style);
-    }
-  };
-}
-
-/** Stands a shadow root's tree up for a hit test, as loupe.css does the document's, through a sheet it adopts meanwhile. */
-function standUp(root: ShadowRoot): Restore {
-  const sheet = probeSheets(root.ownerDocument);
-  // A copy: the property answers the live list, which the assignment below changes.
-  const adopted = root.adoptedStyleSheets ? [...root.adoptedStyleSheets] : null;
-  if (sheet && adopted) root.adoptedStyleSheets = [...adopted, sheet];
-  const inline = liftInline(root);
-  return () => {
-    inline();
-    if (sheet && adopted) root.adoptedStyleSheets = adopted;
-  };
-}
-
-/**
- * The elements under a client point inside `within`, topmost first, `within` itself included. Inside a lens the layer takes
- * no pointer, so the hit test runs under labkit's `interior` probe, which stands the lens's interior up for it. A hit
- * with an open shadow root is preceded by what its root holds there, as labkit's `elementsBeneath` finds them; a closed
- * root is not reached.
- */
-export function stackIn(within: Element, client: LoupePoint): readonly Element[] {
-  return probeUnderLens(within, 'interior', () => {
-    // Hit testing skips `pointer-events: none`, which still paints: loupe.css stands every element inside up meanwhile.
-    const held = within.hasAttribute(PROBE_ATTR);
-    within.setAttribute(PROBE_ATTR, '');
-    const restores = [liftInline(within)];
-    try {
-      const out: Element[] = [];
-      const seen = new Set<Element>();
-      const visit = (hits: readonly Element[]): void => {
-        for (const hit of hits) {
-          if (seen.has(hit) || !isIn(within, hit)) continue;
-          seen.add(hit);
-          const root = hit.shadowRoot;
-          if (root) {
-            restores.push(standUp(root));
-            // A root's hit test also answers the outer page's elements, and the host itself: keep only what is inside it.
-            visit((root.elementsFromPoint?.(client.x, client.y) ?? []).filter((h) => h !== hit && root.contains(h)));
-          }
-          out.push(hit);
-        }
-      };
-      visit(within.ownerDocument.elementsFromPoint?.(client.x, client.y) ?? []);
-      return out;
-    } finally {
-      for (const restore of restores.reverse()) restore();
-      if (!held) within.removeAttribute(PROBE_ATTR);
-    }
-  });
-}
-
 /** The topmost element painted under a client point inside `within`, `within` itself included, of those `stackIn` finds. */
 export function topmostIn(within: Element, client: LoupePoint): Element | undefined {
   const contextOf = contextsIn(within);
@@ -189,10 +98,12 @@ type Painted =
   | { kind: 'text'; property: 'color' | '-webkit-text-fill-color'; value: string; rgba: Rgba | null }
   | { kind: 'background'; value: string; rgba: Rgba | null }
   /** Something no color decides: an image, a gradient, a replaced or SVG element, or a clipped background. */
-  | { kind: 'undetermined' };
+  | { kind: 'undetermined' }
+  | { kind: 'backdrop' }
+  | { kind: 'native-text' };
 
 /** One thing painted at a point, by which element, inside which groups. */
-export type Paint = Painted & { element: Element; groups: readonly Element[] };
+export type Paint = Painted & { element: Element; groups: readonly PaintGroup[]; generated?: true };
 
 /** Elements that draw content of their own, whatever their background. */
 const DRAWS = new Set(['img', 'canvas', 'video', 'iframe', 'object', 'embed']);
@@ -228,10 +139,27 @@ function textPaint(el: Element, style: CSSStyleDeclaration, client: LoupePoint):
   return { kind: 'text', property, value, rgba };
 }
 
+const TEXT_INPUTS = new Set(['text', 'search', 'url', 'tel', 'email', 'password', 'number']);
+
+function nativeTextAt(element: Element, style: CSSStyleDeclaration, point: LoupePoint): boolean {
+  if (element.localName !== 'textarea'
+    && !(element.localName === 'input' && TEXT_INPUTS.has((element as HTMLInputElement).type))) return false;
+  const field = element as HTMLInputElement | HTMLTextAreaElement;
+  if (!(field.value || field.placeholder)) return false;
+  const rect = field.getBoundingClientRect();
+  const x = rect.width / (field.offsetWidth || rect.width || 1);
+  const y = rect.height / (field.offsetHeight || rect.height || 1);
+  const px = (value: string) => Number.parseFloat(value) || 0;
+  return point.x >= rect.left + x * (px(style.borderLeftWidth) + px(style.paddingLeft))
+    && point.x <= rect.right - x * (px(style.borderRightWidth) + px(style.paddingRight))
+    && point.y >= rect.top + y * (px(style.borderTopWidth) + px(style.paddingTop))
+    && point.y <= rect.bottom - y * (px(style.borderBottomWidth) + px(style.paddingBottom));
+}
+
 /** What `el`'s own box paints at a point it is hit at, or null for nothing a color shows. A border or an outline does not count. */
-function boxPaint(el: Element, style: CSSStyleDeclaration): Painted | null {
+function boxPaint(el: Element, style: CSSStyleDeclaration, generated = false): Painted | null {
   // The outer `<svg>` is a box like any other; a shape inside it is drawn in a fill or stroke no CSS color names.
-  if (DRAWS.has(el.localName) || (el.namespaceURI === SVG_NS && el.localName !== 'svg')) return { kind: 'undetermined' };
+  if (!generated && (DRAWS.has(el.localName) || (el.namespaceURI === SVG_NS && el.localName !== 'svg'))) return { kind: 'undetermined' };
   if (!paintsBox(style)) return null;
   if (!isUnset(style, 'background-image', 'none')) return { kind: 'undetermined' };
   const value = style.backgroundColor;
@@ -240,6 +168,22 @@ function boxPaint(el: Element, style: CSSStyleDeclaration): Painted | null {
   if (rgba?.[3] === 0) return null;
   if (!isUnset(style, 'background-clip', 'border-box')) return { kind: 'undetermined' };
   return { kind: 'background', value, rgba };
+}
+
+function addGenerated(out: Paint[], hit: PaintHit, groups: readonly PaintGroup[]): void {
+  const { element, pseudo, uncertain } = hit;
+  if (uncertain || !pseudo) {
+    out.push({ element, kind: 'undetermined', groups });
+    return;
+  }
+  const style = getComputedStyle(element, pseudo);
+  if (!paintsBox(style) || opacityOf(style) === 0) return;
+  const backdrop = !isUnset(style, 'backdrop-filter', 'none');
+  const within = opacityOf(style) < 1 || recolors(style) || backdrop ? [...groups, { style }] : groups;
+  if (style.content !== '""' && style.content !== "''") out.push({ element, kind: 'native-text', groups: within, generated: true });
+  const box = boxPaint(element, style, true);
+  if (box) out.push({ ...box, element, groups: within, generated: true });
+  if (backdrop) out.push({ element, kind: 'backdrop', groups: within, generated: true });
 }
 
 /**
@@ -251,14 +195,39 @@ function boxPaint(el: Element, style: CSSStyleDeclaration): Painted | null {
 export function paintsAt(within: Element, client: LoupePoint): readonly Paint[] {
   const contextOf = contextsIn(within);
   const out: Paint[] = [];
-  for (const element of stackIn(within, client)) {
+  const hits = withStack(within, client, (hit) => generatedHits(hit(), hit), true);
+  const hitSet = new Set<Element>();
+  for (const hit of hits) {
+    if ('nodeType' in hit) hitSet.add(hit);
+    else if (!hit.pseudo) hitSet.add(hit.element);
+  }
+  const add = (element: Element, boxHit: boolean): void => {
     const { faded: gone, groups } = contextOf(element);
-    if (gone) continue;
+    if (gone) return;
     const style = getComputedStyle(element);
-    const text = isShown(style) ? textPaint(element, style, client) : null;
-    if (text) out.push({ ...text, element, groups });
+    for (const child of element.children) {
+      if (!hitSet.has(child) && getComputedStyle(child).display === 'contents') add(child, false);
+    }
+    if (isShown(style)) {
+      const text = nativeTextAt(element, style, client) ? { kind: 'native-text' } as const : textPaint(element, style, client);
+      if (text) out.push({ ...text, element, groups });
+    }
+    if (!boxHit) return;
     const box = boxPaint(element, style);
     if (box) out.push({ ...box, element, groups });
+    if (paintsBox(style) && !isUnset(style, 'backdrop-filter', 'none')) out.push({ kind: 'backdrop', element, groups });
+  };
+  for (const hit of hits) {
+    if ('nodeType' in hit) {
+      add(hit, true);
+      continue;
+    }
+    const { element, pseudo, uncertain } = hit;
+    if (!pseudo && !uncertain) add(element, true);
+    else {
+      const { faded: gone, groups } = contextOf(element);
+      if (!gone) addGenerated(out, hit, groups);
+    }
   }
   return out;
 }
@@ -273,14 +242,14 @@ export function paintsAt(within: Element, client: LoupePoint): readonly Paint[] 
 export function colorAt(client: LoupePoint, within: HTMLElement): ColorAt | Undetermined | null {
   const top = paintsAt(within, client)[0];
   if (!top) return null;
-  if (top.kind === 'undetermined') return { element: top.element, undetermined: true };
+  if (top.generated || (top.kind !== 'text' && top.kind !== 'background')) return { element: top.element, undetermined: true };
   return { element: top.element, property: top.kind === 'text' ? top.property : 'background-color', value: top.value };
 }
 
 /** What a composite of paints came to, or why it cannot be told. */
 type Composite = { rgba: Rgba } | { unreadable: string } | { undetermined: true };
 
-const UNKNOWN: Composite = { undetermined: true };
+const UNKNOWN = { undetermined: true } satisfies Composite;
 
 /** `top` laid over `under`: an opaque color hides whatever is not known beneath it. */
 function lay(top: Composite, under: Composite): Composite {
@@ -290,13 +259,14 @@ function lay(top: Composite, under: Composite): Composite {
 }
 
 function shownBy(paint: Paint): Composite {
-  if (paint.kind === 'undetermined') return UNKNOWN;
+  if (paint.kind === 'backdrop') return { rgba: CLEAR };
+  if (paint.kind !== 'text' && paint.kind !== 'background') return UNKNOWN;
   return paint.rgba ? { rgba: paint.rgba } : { unreadable: paint.value };
 }
 
 /** A group's content once its own opacity and effects apply to it. */
-function closed(group: Element, content: Composite): Composite {
-  const style = getComputedStyle(group);
+function closed(group: PaintGroup, content: Composite): Composite {
+  const style = 'nodeType' in group ? getComputedStyle(group) : group.style;
   if (recolors(style)) return UNKNOWN;
   if (!('rgba' in content)) return content;
   const rgba = faded(content.rgba, opacityOf(style));
@@ -309,18 +279,20 @@ function closed(group: Element, content: Composite): Composite {
  * opacity or an effect, is drawn on its own and then faded or found undetermined as a whole. A stacking context keeps
  * its group's paints together in the order, so a group closes once a paint outside it comes up.
  */
-function composite(paints: readonly Paint[]): Composite {
-  const open: { group: Element | null; content: Composite }[] = [{ group: null, content: { rgba: CLEAR } }];
+function composite(paints: readonly Paint[], relativeTo: readonly PaintGroup[] = TOP.groups, end = paints.length): Composite {
+  const open: { group: PaintGroup | null; content: Composite }[] = [{ group: null, content: { rgba: CLEAR } }];
   const close = () => {
     const { group, content } = open.pop()!;
     const parent = open.at(-1)!;
     parent.content = lay(closed(group!, content), parent.content);
   };
-  for (let i = paints.length - 1; i >= 0; i -= 1) {
+  for (let i = end - 1; i >= 0; i -= 1) {
     const paint = paints[i] as Paint;
-    let shared = 0;
-    while (shared < paint.groups.length && open[shared + 1]?.group === paint.groups[shared]) shared += 1;
-    while (open.length > shared + 1) close();
+    let outer = 0;
+    while (outer < relativeTo.length && paint.groups[outer] === relativeTo[outer]) outer += 1;
+    let shared = outer;
+    while (shared < paint.groups.length && open[shared - outer + 1]?.group === paint.groups[shared]) shared += 1;
+    while (open.length > shared - outer + 1) close();
     for (const group of paint.groups.slice(shared)) open.push({ group, content: { rgba: CLEAR } });
     const top = open.at(-1)!;
     top.content = lay(shownBy(paint), top.content);
@@ -344,13 +316,14 @@ export type PaintedText =
  * nothing opaque lies behind the text.
  */
 export function paintedText(paints: readonly Paint[]): PaintedText | null {
-  const at = paints.findIndex((p) => p.kind === 'text');
+  const at = paints.findIndex((p) => p.kind === 'text' || p.kind === 'native-text');
   const text = paints[at];
-  if (!text || text.kind !== 'text') return null;
-  if (!text.rgba) return { unreadable: text.value };
-  const cover = composite(paints.slice(0, at));
+  if (!text || (text.kind !== 'text' && text.kind !== 'native-text')) return null;
+  const cover = composite(paints, text.groups, at);
   if (!('rgba' in cover)) return cover;
   if (cover.rgba[3] === 1) return null;
+  if (text.kind === 'native-text') return UNKNOWN;
+  if (!text.rgba) return { unreadable: text.value };
   const drawn = composite(paints);
   const background = composite(paints.filter((p) => p !== text));
   if (!('rgba' in drawn)) return drawn;

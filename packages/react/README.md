@@ -20,6 +20,8 @@ React pieces the weasel packages share, and the kit settings store each package 
 | `claimAttribute` | An attribute several owners set on one element, given back once the last lets go |
 | `adoptCss`, `adoptCssOnce` | A stylesheet in an element's document or shadow root |
 
+Import `createKitSettingsStore` from `@weasel-js/react/kit-settings` to use the store without React.
+
 Part of [weasel](https://github.com/orochi235/weasel), a domain-agnostic
 scene-graph engine for React. See the
 [API reference](https://orochi235.github.io/weasel/#pkg/react).

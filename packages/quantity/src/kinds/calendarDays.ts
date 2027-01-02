@@ -1,5 +1,5 @@
 import type { Captured } from './instantShape';
-import { inReach, utcMs, type WallTime } from './instantZone';
+import { inReach, MAX_DATE_MS, utcMs, type WallTime } from './instantZone';
 
 const DAY_MS = 86_400_000;
 
@@ -57,6 +57,8 @@ export interface CalendarDays {
   yearOf(day: Day): Month[];
   /** A day in `year` of `era`, undefined where the calendar has none in reach. */
   dayIn(era: string, year: number): Day | undefined;
+  /** The years at the first and last days of the era, in chronological order. */
+  eraYears(era: string): readonly [number, number] | undefined;
   /** The name of every month the display writes as `word`: several for a narrow `M`, March and May. */
   monthNames(word: string): readonly string[];
   /** The era the display writes as `word`. */
@@ -65,7 +67,10 @@ export interface CalendarDays {
   yearCounted(): boolean;
 }
 
-export const noon = (day: Day): number => day * DAY_MS + DAY_MS / 2;
+export const noon = (day: Day): number => {
+  const start = day * DAY_MS;
+  return start === MAX_DATE_MS ? start : start + DAY_MS / 2;
+};
 
 export const today = (): Day => Math.floor(Date.now() / DAY_MS);
 
@@ -105,13 +110,15 @@ export function calendarDays(calendar: string, readUtc: (ms: number) => Captured
     known.set(day, date);
     return date;
   };
-  let samples: EraSample[] | undefined;
-  const sampled = () => samples ??= SAMPLE_YEARS.map((year) => {
-    const day = dayOf({ year, month: 7, day: 1 });
+  const sample = (day: Day): EraSample => {
     const at = dateOf(day)!;
     const own = readUtc(noon(day));
     return { era: at.era, word: own?.words.get('era'), year: at.year, shown: own?.numbers.get('year'), day };
-  });
+  };
+  let samples: EraSample[] | undefined;
+  const sampled = () => samples ??= SAMPLE_YEARS.map((year) => sample(dayOf({ year, month: 7, day: 1 })));
+  let discovered: EraSample[] | undefined;
+  const historical = () => discovered ??= calendar === 'japanese' ? erasBetween(sampled(), sample, dateOf) : [];
   // A year before the first is written with a minus sign the year itself does not hold. Only years near now are asked:
   // a year spelled in letters is read as one near now (Hebrew leaves out the thousands).
   let isCounted: boolean | undefined;
@@ -120,7 +127,8 @@ export function calendarDays(calendar: string, readUtc: (ms: number) => Captured
 
   /** A day in `year` of `era`: estimated from the samples of that era, then moved until Intl agrees. */
   const dayIn = (era: string, year: number): Day | undefined => {
-    const own = sampled().filter((s) => s.era === era);
+    let own = sampled().filter((s) => s.era === era);
+    if (own.length === 0) own = historical().filter((s) => s.era === era);
     if (own.length === 0) return undefined;
     const first = own[0]!;
     const last = own[own.length - 1]!;
@@ -141,6 +149,15 @@ export function calendarDays(calendar: string, readUtc: (ms: number) => Captured
       day += Math.round((year - at.year) * perYear);
     }
     return undefined;
+  };
+
+  const latestDay = MAX_DATE_MS / DAY_MS;
+  const eraYears = (era: string): readonly [number, number] | undefined => {
+    const inside = (sampled().find((s) => s.era === era) ?? historical().find((s) => s.era === era))?.day;
+    if (inside === undefined) return undefined;
+    const first = firstWhere(-latestDay, inside, (d) => dateOf(d)?.era === era);
+    const end = firstWhere(inside, latestDay + 1, (d) => dateOf(d)?.era !== era);
+    return [dateOf(first)!.year, dateOf(end - 1)!.year];
   };
 
   const monthOf = (day: Day): Month | undefined => {
@@ -180,7 +197,30 @@ export function calendarDays(calendar: string, readUtc: (ms: number) => Captured
     }
     return [...named.get(word) ?? []];
   };
-  const eraNamed = (word: string): string | undefined => sampled().find((s) => s.word === word)?.era;
+  const eraNamed = (word: string): string | undefined =>
+    (sampled().find((s) => s.word === word) ?? historical().find((s) => s.word === word))?.era;
 
-  return { dateOf, monthOf, yearOf, dayIn, monthNames, eraNamed, yearCounted };
+  return { dateOf, monthOf, yearOf, dayIn, eraYears, monthNames, eraNamed, yearCounted };
+}
+
+/** Every unsampled era between the known Japanese dates, which lie in successive, nonrecurring eras. */
+function erasBetween(
+  samples: readonly EraSample[], sample: (day: Day) => EraSample, dateOf: CalendarDays['dateOf'],
+): EraSample[] {
+  const known = new Set(samples.map(({ era }) => era));
+  const found: EraSample[] = [];
+  for (let i = 1; i < samples.length; i++) {
+    let left = samples[i - 1]!;
+    const right = samples[i]!;
+    while (left.era !== right.era) {
+      const era = left.era;
+      const day = firstWhere(left.day + 1, right.day, (at) => dateOf(at)?.era !== era);
+      left = sample(day);
+      if (!known.has(left.era)) {
+        known.add(left.era);
+        found.push(left);
+      }
+    }
+  }
+  return found;
 }

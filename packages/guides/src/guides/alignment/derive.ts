@@ -1,4 +1,4 @@
-import { maxOf, minOf, type FramedRect as Bounds } from '@weasel-js/geom';
+import { maxOf, minOf, type Path, type FramedRect as Bounds } from '@weasel-js/geom';
 import type { Guide } from '../types';
 import { coveredBox, isFiniteBox } from './finite';
 import type { DeriveAlignmentGuidesOptions } from './types';
@@ -21,7 +21,15 @@ const SAME_LINE = 1e-12;
  *  The lines are in the camera's world: a sibling on a parallax layer needs
  *  `planeOf` to say which plane its pose is in. A box with a coordinate that
  *  is not finite offers no lines. */
-export function deriveAlignmentGuides<TPose = Bounds>(
+export function deriveAlignmentGuides<TPose extends Bounds | Path = Bounds>(
+  targets: readonly TPose[],
+  opts?: DeriveAlignmentGuidesOptions<TPose>,
+): Guide[];
+export function deriveAlignmentGuides<TPose>(
+  targets: readonly TPose[],
+  opts: DeriveAlignmentGuidesOptions<TPose> & { poseDescriptor: PoseDescriptor<TPose> },
+): Guide[];
+export function deriveAlignmentGuides<TPose>(
   targets: readonly TPose[],
   opts: DeriveAlignmentGuidesOptions<TPose> = {},
 ): Guide[] {

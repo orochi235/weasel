@@ -70,7 +70,8 @@ would run the file again, so the test is retried once in its worker, nothing is 
 
 **A timeout fails more than its own test, so its file runs again whole.** The tests behind the stuck
 one fail by containment (below). `scripts/vitest-overlap.mjs` reruns each file where a test or a hook timed out,
-with one worker, and takes that verdict where nothing outside those files failed. Each file that passes alone prints
+with one worker, and takes that verdict where nothing outside those files failed. The run's count of tests waits for it,
+since onto fails a job that counted a failure even when it exits 0. Each file that passes alone prints
 `weasel: load-failure <file> > <test name>` for each test that failed for itself the first time, not by containment, or
 `weasel: load-failure <file>` where none did, as when a `beforeAll` timed out. It does so even where the run stays red
 for something else. `npm run test:fleet` records these lines, and

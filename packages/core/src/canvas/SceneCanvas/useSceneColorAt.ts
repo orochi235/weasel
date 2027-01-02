@@ -1,11 +1,11 @@
 /** The `colorAt` dep `<SceneCanvas>` sources: its `sampleLayers`, or its scene's own layers. */
 import type { RefObject } from 'react';
 import type { FlattenTolerance, ImageMinification, ShaderProgramHandle } from '@weasel-js/renderer';
-import { paintedLayers, type RenderLayer } from 'core/layers/render';
+import { paintedLayers, type LayerGroup, type RenderLayer } from 'core/layers/render';
 import { annotationLayerIds } from 'core/scene/layers/annotation';
 import type { Scene } from 'core/scene/types';
 import type { View } from '@weasel-js/geom';
-import { resolveDpr } from '../backend/canvasRenderer';
+import { paintedDpr } from '../backend/canvasRenderer';
 import type { CanvasExtensionApi } from '../extension/canvasExtension';
 import { colorSamplingSettings, useColorAtDepSource } from '../deps/colorAt';
 import type { SceneSlotLayers } from '../layers/layerSlots';
@@ -36,10 +36,12 @@ export function useSceneColorAt(args: {
   shaders?: readonly ShaderProgramHandle[] | undefined;
   flattenTolerance?: FlattenTolerance | undefined;
   imageMinification?: ImageMinification | undefined;
+  layerGroups?: readonly LayerGroup[] | undefined;
 }): void {
-  const { sampleLayers, sceneSlot, scene, layerVisibility, layerOrder, viewRef, apiRef, dpr, shaders, flattenTolerance, imageMinification } = args;
+  const { sampleLayers, sceneSlot, scene, layerVisibility, layerOrder, viewRef, apiRef, dpr, shaders, flattenTolerance, imageMinification, layerGroups } = args;
   useColorAtDepSource({
     ...colorSamplingSettings({ shaders, flattenTolerance, imageMinification }),
+    layerGroups,
     layers: () => sampleLayers ?? documentLayersOf(sceneSlot, scene, layerVisibility, layerOrder),
     // Layers the caller names are the page's to draw; the scene's own are the worker's, where one paints them.
     painter: () => (sampleLayers ? null : apiRef.current?.worker ?? null),
@@ -48,7 +50,7 @@ export function useSceneColorAt(args: {
       const api = apiRef.current;
       if (!api?.element) return null;
       const { width, height } = api.getSurfaceRect();
-      return { width, height, dpr: resolveDpr(dpr) };
+      return { width, height, dpr: paintedDpr(api.surface, dpr) };
     },
   });
 }

@@ -58,7 +58,8 @@ export interface SurfaceViewInputs
   chromeCaps?: ChromeCaps;
   /** Inputs the declared views share with the surface's document color sampler. */
   sampling?: Pick<ColorAtSource, 'shaders' | 'imageMinification' | 'flattenTolerance'> & {
-    dpr: number | undefined;
+    /** The density the surface paints at now. */
+    dpr: () => number;
     sampleLayers: readonly RenderLayer<unknown>[] | undefined;
     documentLayers: () => readonly RenderLayer<unknown>[];
   };

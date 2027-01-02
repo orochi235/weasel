@@ -6,6 +6,7 @@
   "packages/core/src/core/layers/children.ts",
   "packages/core/src/core/layers/dims.ts",
   "packages/core/src/core/layers/gateLayer.ts",
+  "packages/core/src/core/layers/layerFailure.ts",
   "packages/core/src/core/layers/layerGroup.ts",
   "packages/core/src/core/layers/layerStack.ts",
   "packages/core/src/core/layers/layerVisibility.ts",
@@ -59,6 +60,73 @@
    "at": "2026-12-20T04:58:35.646Z",
    "matcher": "claude-opus-5-5",
    "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.30865180000000003,
+   "minutes": 1.3072,
+   "at": "2026-12-22T23:28:25.291Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3322647,
+   "minutes": 1.8779166666666667,
+   "at": "2026-12-22T23:30:21.696Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.2740701,
+   "minutes": 1.2801833333333332,
+   "at": "2026-12-22T23:31:50.775Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.2898318,
+   "minutes": 1.3766833333333335,
+   "at": "2026-12-22T23:33:20.218Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3385729,
+   "minutes": 1.5272333333333334,
+   "at": "2026-12-22T23:34:55.201Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4320138,
+   "minutes": 2.2144833333333334,
+   "at": "2026-12-30T06:27:08.892Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
   }
  ],
  "defects": [
@@ -395,6 +463,453 @@
      4
     ]
    }
+  },
+  {
+   "id": "D17",
+   "claim": "Closing a gated mask layer can erase the layers beneath it instead of leaving them untouched",
+   "where": "packages/core/src/core/layers/gateLayer.ts:32 (gateLayer)",
+   "severity": "high",
+   "scenario": "Wrap the sole member of a destination-in layer group in gateLayer and close its predicate to disable the mask. The wrapper returns an empty draw, which drawLayers treats as an active transparent mask and composites over the backdrop. The closed gate should disable the mask pass.",
+   "fix": [
+    "packages/core/src/core/layers/render.ts",
+    "packages/core/src/core/layers/layerVisibility.ts",
+    "packages/core/src/core/layers/renderLayer.ts",
+    "packages/core/src/core/layers/gateLayer.ts"
+   ],
+   "size": "design",
+   "cause": "closed gate represented as a visible empty draw",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Nested layer containers lose tile routing when drawn through drawOneLayer",
+   "where": "packages/core/src/core/layers/render.ts:218 (drawOneLayer)",
+   "severity": "medium",
+   "scenario": "A container with tilesWithin draws a second container with tilesWithin, which in turn draws a tiled scene. The outer container passes its tile host to drawOneLayer for the second container, but the second draw receives the outer namespace or no host in dims.tiles. Two sibling containers drawing the same child id can share one tile entry instead of getting independent tiles.",
+   "size": "function",
+   "cause": "tile scoping only applied at the top-level stack",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    9
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Timing spans for empty layers are placed before commands from earlier layers",
+   "where": "packages/core/src/core/layers/render.ts:126 (drawLayers)",
+   "severity": "low",
+   "scenario": "Draw grouped A, empty ungrouped B, then ungrouped C with spans enabled. B's span is immediately emitted at offset zero while A's run is still pending, so B is recorded ahead of A and at the wrong boundary. The empty span should reflect where B falls in the draw sequence.",
+   "size": "function",
+   "cause": "span emitted before pending group output",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    9
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A tiled mask layer clears the backdrop while its first tiles are still missing",
+   "where": "packages/core/src/core/layers/render.ts:190 (drawTiledLayer)",
+   "severity": "medium",
+   "scenario": "Put a tiled layer with nonempty mask geometry in a destination-in group. On a cold frame with no floor or cached stand-ins and the bake budget paused or already spent, the host returns no tile commands. drawLayers treats this as a genuinely empty mask and clears the backdrop. The group needs the live mask or a fallback that avoids destructive compositing with incomplete coverage, including when only some tiles are ready.",
+   "fix": [
+    "packages/core/src/core/layers/tileHost.ts",
+    "packages/core/src/core/layers/tiles.ts"
+   ],
+   "size": "design",
+   "cause": "tile availability indistinguishable from transparent content",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Effect thunks are skipped for empty live layers but run for empty tiled layers",
+   "where": "packages/core/src/core/layers/render.ts:244 (drawLayerOnce)",
+   "severity": "medium",
+   "scenario": "A layer whose draw returns no commands has an effects thunk that throws. The live path never evaluates or reports it, while the tiled path evaluates and reports the same thunk before drawing. The documented once-per-frame effect resolution and failure reporting should agree across both paths.",
+   "size": "function",
+   "cause": "empty-command return precedes effect resolution",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     8,
+     10
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/layers/render.ts"
+   ]
+  },
+  {
+   "id": "D22",
+   "claim": "A closed gate still evaluates the wrapped layer's dependencies",
+   "where": "packages/core/src/core/layers/gateLayer.ts:46 (gateLayer)",
+   "severity": "medium",
+   "scenario": "Gate a cached layer on the presence of a selected item, with draw and deps both reading that item's revision. Clear the selection. drawLayers evaluates the wrapped deps before it can reach the guarded draw, so it can report a draw failure for a layer that should have been skipped.",
+   "size": "line",
+   "cause": "unconditional dependency evaluation after predicate check",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/layers/gateLayer.ts"
+   ]
+  },
+  {
+   "id": "D23",
+   "claim": "A gated layer can call a deps or hitTest method that has since been removed from the wrapped layer",
+   "where": "packages/core/src/core/layers/gateLayer.ts:46 (gateLayer)",
+   "severity": "medium",
+   "scenario": "Wrap a layer that exposes hitTest only while handles are installed, or deps only while memoization is enabled. Remove the optional callback while the gate remains open. The wrapper continues exposing a function and calls the now-undefined source method, throwing instead of passing through the hit or drawing uncached. If the callback was absent at wrapping time, installing it later is likewise invisible to the wrapper.",
+   "size": "function",
+   "cause": "optional callback presence captured at construction",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A tiled draw failure leaves the old command cache entry alive",
+   "where": "packages/core/src/core/layers/render.ts:222 (drawOneLayer)",
+   "severity": "medium",
+   "scenario": "Draw a layer live with a cache, then draw the same layer through a tile host for a frame where its draw throws. Switch back to live drawing with the same dependency key. The tile error is reported, but the next live frame reuses the pre-failure commands. The helper promises to remove the cache entry after a draw failure so the next frame retries.",
+   "fix": [
+    "packages/core/src/core/layers/render.ts"
+   ],
+   "size": "function",
+   "cause": "tiled path bypasses command-cache error cleanup",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Nested live drawing forwards tile access to layers that opted out",
+   "where": "packages/core/src/core/layers/render.ts:223 (drawOneLayer)",
+   "severity": "medium",
+   "scenario": "A layer that draws its children calls drawOneLayer with the DrawDims and tile host it received. A child with deps and tilesWithin still sees dims.tiles and can emit tiles, even when drawOneLayer receives a command cache and can reuse the child’s old tile commands in later frames. A child with deps should lose tile access, as it does at the top-level drawLayers entry point.",
+   "fix": [
+    "packages/core/src/core/layers/render.ts"
+   ],
+   "size": "function",
+   "cause": "nested drawing skips the tile-access check and scoping",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A closed gate still delivers uncaptured hover moves to the wrapped layer",
+   "where": "packages/core/src/core/layers/gateLayer.ts:49 (gateLayer)",
+   "severity": "medium",
+   "scenario": "Wrap a canvas hover tracker like the ones in Canvas.hover.test.tsx and close the predicate. The layer stops painting and claiming hits, but layerHover still sees it as painted and invokes the forwarded move callback, so a hidden layer can keep updating its hover state. The gate should suppress moves while closed and preserve leave cleanup.",
+   "size": "function",
+   "cause": "only hitTest is gated on the input path",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Nested draws can share tiles across different layer branches",
+   "where": "packages/core/src/core/layers/render.ts:223 (drawOneLayer)",
+   "severity": "medium",
+   "scenario": "Put two layer containers beneath one tilesWithin parent and have each render its own tiled child called scene. Each container passes the dims.tiles it received to drawOneLayer, following the documented nesting protocol. drawLayers prefixes the top-level container id, but drawOneLayer forwards the same dims into both nested containers. Their scene children then share the same tile-host id and can reuse the other branch's pixels when their tile settings and deps are equal.",
+   "size": "function",
+   "cause": "tile namespace applied only at the top-level draw",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A throwing tile-options accessor escapes per-layer error handling and can abort the whole layer walk",
+   "where": "packages/core/src/core/layers/render.ts:119 (drawLayers)",
+   "severity": "medium",
+   "scenario": "A class-based layer supplies tiles through a getter that computes options from its source, like the getter-based wrappers supported by gateLayer. If the getter throws during a frame, drawLayers reads it before entering either protected draw path. The exception escapes, later layers do not draw, and the tile host misses endFrame. The layer failure should be reported and the walk should continue.",
+   "size": "function",
+   "cause": "tile dispatch reads layer options outside the error boundary",
+   "confidence": "sure",
+   "recurs": "D8",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Draw spans can trigger a split-group warning for a single composited run",
+   "where": "packages/core/src/core/layers/render.ts:137 (walkLayers)",
+   "severity": "low",
+   "scenario": "Request spans for painted layers A, B, C, where A is empty, B paints independently, and A and C share a group. A opens a span-only run that gets registered as a bracket. C then warns that the group composites in multiple passes even though only C produced a pass. The same frame without spans emits no warning.",
+   "size": "function",
+   "cause": "span-only runs counted as composited brackets",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Adding a redraw listener changes the source of existing subscriptions",
+   "where": "packages/core/src/core/layers/redrawSource.ts:18 (subscribeToSources)",
+   "severity": "medium",
+   "scenario": "Use the documented thunk form with a source selector. Subscribe one listener while it returns A, switch the selector to B, then subscribe another listener. Subscribing the second listener detaches the first from A and attaches it to B. The first subscription should keep the sources read when it was created. The documented way to move existing subscriptions is `liveSources.reconcile`.",
+   "size": "function",
+   "cause": "one live reconciler shared by snapshot subscriptions",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A source can leave a listener subscribed after its teardown",
+   "where": "packages/core/src/core/layers/redrawSource.ts:55 (attach)",
+   "severity": "low",
+   "scenario": "Reconcile an existing subscription onto a source that delivers its current value immediately on subscribe. The now-satisfied listener calls its unsubscribe during the notification. Teardown runs before the new source returns its cleanup, then `attach` stores that cleanup on the removed entry. Subsequent source updates still invoke the listener.",
+   "size": "function",
+   "cause": "subscriptions committed after reentrant teardown",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A viewport's eraser can cut holes in the surrounding canvas",
+   "where": "packages/core/src/core/layers/layerStack.ts:34 (layerStackCommands)",
+   "severity": "medium",
+   "scenario": "Draw a transparent viewport over a colored canvas with a child layer that uses `destination-out`. In a standalone raster of the viewport stack, erasing transparent pixels leaves them transparent. On the canvas, the viewport's ordinary clipped group runs the same eraser against the surrounding canvas pixels inside the clip. The transparent viewport should composite its own result over those pixels.",
+   "fix": [
+    "packages/core/src/domains/viewports/viewportLayer.ts"
+   ],
+   "size": "function",
+   "cause": "viewport commands share the outer backdrop",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A missing effect program can change the group's blend and opacity",
+   "where": "packages/core/src/core/layers/layerGroup.ts:130 (wrapGroup)",
+   "severity": "medium",
+   "scenario": "Give two overlapping layers a group opacity of 0.5 and an effect whose program is unavailable to the current renderer. The nonempty effects array suppresses explicit isolation. The renderer sees no runnable effect and draws the children directly, each at half opacity, so their overlap accumulates opacity. The group should still composite the overlap at half opacity. The same fallback also lets a member eraser read the outer backdrop.",
+   "size": "line",
+   "cause": "effect declarations mistaken for guaranteed isolation",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Fallback drawing of a screen-space tiled layer can reuse stale commands",
+   "where": "packages/core/src/core/layers/render.ts:235 (drawTiledOrLive)",
+   "severity": "low",
+   "scenario": "Supply a screen-space layer with tile options, a damage feed for content edits, and stable tile-wide deps. The layer warns and draws live as documented. On the next frame a content edit leaves the tile-wide deps unchanged; the screen-space check discarded the options before the cache check could see the damage feed, so the old commands are reused. Live fallback should draw fresh as specified for layers with damage feeds.",
+   "size": "line",
+   "cause": "tile rejection discards damage-based cache policy",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A failed effects thunk logs that the entire layer disappeared",
+   "where": "packages/core/src/core/layers/layerFailure.ts:13 (reportLayerFailure)",
+   "severity": "low",
+   "scenario": "With the default reporter, throw while computing effects for a layer or group with valid draw commands. The console says the layer painted nothing, while the same frame paints those commands without effects. The diagnostic should identify the effects failure and the fallback that actually ran.",
+   "fix": [
+    "packages/core/src/core/layers/render.ts"
+   ],
+   "size": "function",
+   "cause": "draw and effects failures share one diagnostic",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A throwing layer-error handler is invoked twice on a tiled effects failure",
+   "where": "packages/core/src/core/layers/render.ts:185 (drawTiledLayer)",
+   "severity": "low",
+   "scenario": "Supply an error handler that throws a test assertion or wraps and rethrows a layer error. When a tiled layer's effects thunk fails, the handler receives the original error. The tiled draw catches the handler's exception and calls the handler again with that exception as a new layer failure. The handler should receive the effects failure once, with its exception propagating as it does on the ordinary live path.",
+   "size": "function",
+   "cause": "reporting callback runs inside the tiled failure boundary",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -462,7 +977,7 @@
  },
  "lines": 721,
  "firstArea": "core.core.layers_1",
- "reviewAt": "92408d2fbb2bb03811cfcdcdc3e2565dfbbc2f61",
+ "reviewAt": "062a69cd5eb082a061e657d9a9be20e962a634f4",
  "fixMoves": [
   {
    "run": 487,
@@ -477,6 +992,13 @@
    "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "to": "92408d2fbb2bb03811cfcdcdc3e2565dfbbc2f61",
    "changed": true
+  },
+  {
+   "run": 877,
+   "after": 4,
+   "from": "92408d2fbb2bb03811cfcdcdc3e2565dfbbc2f61",
+   "to": "da70f0ce6e838b5f7e6a6873dc04f63dbba2f39b",
+   "changed": true
   }
  ],
  "drifts": [
@@ -485,6 +1007,19 @@
    "from": "791b84386010a5931f510e727d7f54746e5385ca",
    "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "kept": 0.879,
+   "gained": 1
+  },
+  {
+   "after": 4,
+   "from": "da70f0ce6e838b5f7e6a6873dc04f63dbba2f39b",
+   "to": "d9d3f90b5d2e1f3b3d88bb9d17fe15febbae37ce",
+   "kept": 1
+  },
+  {
+   "after": 9,
+   "from": "d9d3f90b5d2e1f3b3d88bb9d17fe15febbae37ce",
+   "to": "062a69cd5eb082a061e657d9a9be20e962a634f4",
+   "kept": 0.806,
    "gained": 1
   }
  ]

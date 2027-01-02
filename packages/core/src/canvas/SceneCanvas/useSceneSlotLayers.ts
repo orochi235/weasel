@@ -9,7 +9,7 @@ import { getOwn } from '@weasel-js/registry';
 import type { PaintOverrides } from '../nodeDraw/paintOverrides';
 import type { Node, Scene } from 'core/scene/types';
 import type { FramedRect as Bounds } from '@weasel-js/geom';
-import { buildSceneLayers, type SceneSlotConfig } from '../sceneSlot/buildSceneLayer';
+import { buildSceneLayers, type SceneSlotConfig, type WiredSceneSlot } from '../sceneSlot/buildSceneLayer';
 import type { HierarchicalAdapter } from '../sceneSlot/buildSceneTree';
 import { isCustomEntry, type LayersMap, type SceneSlotLayers } from '../layers/layerSlots';
 import { wireSceneSlotToScene } from '../sceneSlot/sceneSlotWiring';
@@ -23,6 +23,10 @@ import type { TileOptions } from 'core/layers/tiles';
 
 type SceneSlot<TData, TLayer extends string, TPose> =
   LayersMap<Node<TData, TLayer, TPose>, TPose>['scene'];
+
+export type BuiltSceneSlot<TData, TLayer extends string, TPose> =
+  | WiredSceneSlot<Node<TData, TLayer, TPose>, TPose>
+  | Exclude<SceneSlot<TData, TLayer, TPose>, SceneSlotConfig<Node<TData, TLayer, TPose>, TPose>>;
 
 export function useSceneSlotLayers<TData, TLayer extends string, TPose>(args: {
   /** The slot after `mergeLayersWithDefaults`. */
@@ -44,7 +48,7 @@ export function useSceneSlotLayers<TData, TLayer extends string, TPose>(args: {
   redrawOn?: readonly RedrawSource[];
 }): {
   /** The scene-wired config, for whatever else paints with its `drawOne`. */
-  config: SceneSlot<TData, TLayer, TPose>;
+  config: BuiltSceneSlot<TData, TLayer, TPose>;
   /** Absent when the slot is empty or carries no `drawOne`; a pre-built layer is the whole slot. */
   layers: SceneSlotLayers | undefined;
 } {
@@ -66,17 +70,17 @@ export function useSceneSlotLayers<TData, TLayer extends string, TPose>(args: {
   );
   useTiledAlphas(scene, alphaFor, args.redrawOn, tileSources?.repaint);
 
-  const config = useMemo(() => {
-    if (!own) return slot;
+  const config = useMemo<BuiltSceneSlot<TData, TLayer, TPose>>(() => {
+    if (!slot || isCustomEntry(slot)) return slot;
     return wireSceneSlotToScene(
-      tiles ? { ...own, tiles: { ...own.tiles, ...tiles } } : own,
+      tiles ? { ...slot, tiles: { ...slot.tiles, ...tiles } } : slot,
       scene,
       alphaFor,
       paintOverrides,
       lodState,
       tileSources,
     );
-  }, [slot, own, alphaFor, scene, paintOverrides, lodState, tiles, tileSources]);
+  }, [slot, alphaFor, scene, paintOverrides, lodState, tiles, tileSources]);
 
   const sceneLayersKey = useSceneLayersKey(adapter);
   const layers = useMemo<SceneSlotLayers | undefined>(() => {

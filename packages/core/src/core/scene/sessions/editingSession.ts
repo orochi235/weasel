@@ -165,17 +165,17 @@ function sessionMembers(scene: Scene<unknown, string, unknown>, state: SessionSt
 /** A session's read-only switch in its two halves, for `useEditingSession`: turning it (and its version) without a
  *  word, which an insertion effect may do, and then telling its subscribers, which only a later effect may. */
 interface ReadOnlySwitch {
-  /** Whether it changed. */
-  turn(next: boolean): boolean;
+  readonly followers: Set<ReadOnlySwitch>;
+  turn(next: boolean): void;
   tell(): void;
 }
 
 const switches = new WeakMap<object, ReadOnlySwitch>();
 
-/** Turn `session`'s read-only switch without telling its subscribers; whether it changed. Tell them with
+/** Turn `session`'s read-only switch without telling its subscribers. Tell them with
  *  {@link tellReadOnlyTurned}. */
-export function turnReadOnlyQuietly(session: EditingSession<unknown, string, unknown>, next: boolean): boolean {
-  return switches.get(session)!.turn(next);
+export function turnReadOnlyQuietly(session: EditingSession<unknown, string, unknown>, next: boolean): void {
+  switches.get(session)!.turn(next);
 }
 
 /** Tell `session`'s subscribers its read-only switch turned. */
@@ -183,20 +183,37 @@ export function tellReadOnlyTurned(session: EditingSession<unknown, string, unkn
   switches.get(session)!.tell();
 }
 
+/** Link a hook's switch to the source without notifying subscribers during insertion. */
+export function followReadOnlyQuietly(
+  session: EditingSession<unknown, string, unknown>,
+  source: EditingSession<unknown, string, unknown>,
+): () => void {
+  const follower = switches.get(session)!;
+  const upstream = switches.get(source)!;
+  upstream.followers.add(follower);
+  follower.turn(source.readOnly);
+  return () => { upstream.followers.delete(follower); };
+}
+
 /** `session` with the read-only switch over it, and its own subscribers hearing the switch turn. */
 function gated(session: Scene<unknown, string, unknown>, initial: boolean): object {
   let readOnly = initial;
   let turns = 0;
+  let told = 0;
   const heard = new Set<{ listener: () => void }>();
   const flip: ReadOnlySwitch = {
+    followers: new Set(),
     turn(next) {
-      if (next === readOnly) return false;
+      if (next === readOnly) return;
       readOnly = next;
       turns += 1;
-      return true;
+      for (const follower of flip.followers) follower.turn(next);
     },
     tell() {
+      if (told === turns) return;
+      told = turns;
       for (const entry of [...heard]) if (heard.has(entry)) entry.listener();
+      for (const follower of flip.followers) follower.tell();
     },
   };
   const gate = Object.create(session, {
@@ -204,7 +221,8 @@ function gated(session: Scene<unknown, string, unknown>, initial: boolean): obje
     readOnly: { get: () => readOnly },
     setReadOnly: {
       value(next: boolean) {
-        if (flip.turn(next)) flip.tell();
+        flip.turn(next);
+        flip.tell();
       },
     },
     subscribe: {
