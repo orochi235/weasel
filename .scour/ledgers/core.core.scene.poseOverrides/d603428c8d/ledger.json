@@ -1,0 +1,884 @@
+{
+ "area": "core.core.scene.poseOverrides",
+ "commit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+ "files": [
+  "packages/core/src/core/scene/poseOverrides/plyStacks.ts",
+  "packages/core/src/core/scene/poseOverrides/poseFeed.ts",
+  "packages/core/src/core/scene/poseOverrides/poseHold.ts",
+  "packages/core/src/core/scene/poseOverrides/poseOverrideTypes.ts",
+  "packages/core/src/core/scene/poseOverrides/poseOverrides.ts",
+  "packages/core/src/core/scene/poseOverrides/posePlies.ts",
+  "packages/core/src/core/scene/poseOverrides/proposedNode.typetest.ts",
+  "packages/core/src/core/scene/poseOverrides/proposedNodes.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.4027003,
+   "minutes": 1.9427833333333333,
+   "at": "2027-01-02T03:45:02.637Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.478981,
+   "minutes": 2.4832,
+   "at": "2027-01-02T03:47:44.317Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3988083,
+   "minutes": 2.14325,
+   "at": "2027-01-02T03:50:11.928Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Pose feed does not report a node replaced under the same id with a different kind when its pose, data and layer are unchanged, so a renderer keeps drawing the old kind",
+   "where": "packages/core/src/core/scene/poseFeed.ts:42 (snapshot compare)",
+   "severity": "medium",
+   "scenario": "Spec reconciliation changes a node's kind but keeps the same pose, data and layer references; the node is removed and re-added in one untracked edit, and both the feed's full walk and its touched-id path treat the id as already seen with unchanged fields, so they emit nothing",
+   "fix": [
+    "packages/core/src/core/scene/poseFeed.ts"
+   ],
+   "size": "line",
+   "cause": "feed snapshot ignores node identity/kind",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.scene.history",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D118",
+    "sightings": [],
+    "from": {
+     "area": "core.core.scene.recording",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D77",
+     "sightings": [],
+     "from": {
+      "area": "core.core.scene.poses",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D2",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Clearing a ply from the wrong node deletes its saved claim, so on reinstall the ply's precedence changes and it can override a writer that was above it",
+   "where": "packages/core/src/core/scene/plyStacks.ts:58",
+   "severity": "",
+   "scenario": "Clear a ply naming the wrong node: no change notification is sent, but the original node's ply loses its saved place; once that node is fully cleared and its writers reinstall, the ply takes a new claim and outranks a writer that was above it",
+   "fix": [
+    "packages/core/src/core/scene/plyStacks.ts"
+   ],
+   "size": "line",
+   "cause": "saved claim deleted before checking node membership",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.scene.history",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D119",
+    "sightings": [],
+    "from": {
+     "area": "core.core.scene.recording",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D78",
+     "sightings": [],
+     "from": {
+      "area": "core.core.scene.poses",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D3",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "An override entry shared across two nodes reuses the first node's claim timestamp, so on the second node it can land below an older writer even when newly installed",
+   "where": "packages/core/src/core/scene/plyStacks.ts:31 (claim)",
+   "severity": "medium",
+   "scenario": "One override entry is installed on one node and then newly on a second node that has an older writer; it lands below that writer. Clearing it on one node drops the timestamp for both.",
+   "cause": "claims is keyed only by entry reference, not per node",
+   "size": "design",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.scene.history",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D120",
+    "sightings": [],
+    "from": {
+     "area": "core.core.scene.recording",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D81",
+     "sightings": [],
+     "from": {
+      "area": "core.core.scene.poses",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D6",
+      "sightings": [
+       3,
+       4
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Releasing an override entry deletes its claim timestamp before checking that the entry is installed on the requested node, erasing ordering another node needs",
+   "where": "packages/core/src/core/scene/plyStacks.ts:31 (release)",
+   "severity": "medium",
+   "scenario": "One override entry is installed on one node and then newly on a second node that has an older writer; it lands below that writer. Clearing it on one node drops the timestamp for both.",
+   "cause": "claims is keyed only by entry reference, not per node",
+   "recurs": "D3",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.scene.history",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D121",
+    "sightings": [],
+    "from": {
+     "area": "core.core.scene.recording",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D82",
+     "sightings": [],
+     "from": {
+      "area": "core.core.scene.poses",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D7",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "The pose feed does not report a change to a node's document pose while an override holds its effective pose steady, so a feed-driven renderer keeps a stale node.pose",
+   "where": "packages/core/src/core/scene/poseFeed.ts:51",
+   "severity": "medium",
+   "scenario": "A new document pose is committed while an override holds the shown pose steady; no changed entry is produced and the renderer keeps drawing the document pose from before the commit.",
+   "cause": "the snapshot compares only effective pose, data and layer, not node.pose",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.scene.history",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D122",
+    "sightings": [],
+    "from": {
+     "area": "core.core.scene.recording",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D83",
+     "sightings": [],
+     "from": {
+      "area": "core.core.scene.poses",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D9",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Negative insertion indices put the preview and the committed node in different sibling slots",
+   "where": "packages/core/src/core/scene/proposedNodes.ts:63 (childrenOf)",
+   "severity": "low",
+   "scenario": "Propose insertion with index -1 among three siblings. Preview splices before the last sibling, while Scene.add clamps the same index to the first slot.",
+   "size": "line",
+   "cause": "splice index normalization differs from slotIndex",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.scene.history",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D123",
+    "sightings": [],
+    "from": {
+     "area": "core.core.scene.recording",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D88",
+     "sightings": [],
+     "from": {
+      "area": "core.core.scene.poses",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D14",
+      "sightings": [
+       4
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Reusing a proposal object inserts its ID twice into the preview tree",
+   "where": "packages/core/src/core/scene/proposedNodes.ts:69 (proposedTree)",
+   "severity": "medium",
+   "scenario": "Two holds publish the same ProposedNode object for a new root, for example when handing a preview between writers. Both copies pass the candidate identity check and childrenOf(null) lists the ID twice. The first proposal should occupy one slot.",
+   "size": "function",
+   "cause": "candidate identity is mistaken for occurrence identity",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.scene.history",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D124",
+    "sightings": [],
+    "from": {
+     "area": "core.core.scene.recording",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D103",
+     "sightings": [],
+     "from": {
+      "area": "core.core.scene.poses",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D31",
+      "sightings": [
+       5,
+       6,
+       7,
+       8,
+       9
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Reusing one override entry across removed nodes retains every old ID",
+   "where": "packages/core/src/core/scene/plyStacks.ts:30 (createPlyStacks)",
+   "severity": "high",
+   "scenario": "A long-lived preview reuses one override entry for its current target, and each target is removed before the preview switches to a new target. Each full drop leaves an ID in that entry's claim map. The map grows with all removed targets while the entry remains live, even when only one target is overridden at a time.",
+   "fix": [
+    "packages/core/src/core/scene/poseOverrides.ts",
+    "packages/core/src/core/scene/poseOverrideTypes.ts",
+    "packages/core/src/core/scene/poseOverrides/poseOverrideTypes.ts",
+    "packages/core/src/core/scene/poseOverrides/poseOverrides.ts"
+   ],
+   "size": "design",
+   "cause": "claim history tied only to entry lifetime",
+   "confidence": "sure",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "core.core.scene.history",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D125",
+    "sightings": [],
+    "from": {
+     "area": "core.core.scene.recording",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D113",
+     "sightings": [],
+     "from": {
+      "area": "core.core.scene.poses",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D41",
+      "sightings": [
+       6,
+       7,
+       9
+      ]
+     }
+    }
+   },
+   "firstOccasion": 1,
+   "reach": "rare"
+  },
+  {
+   "id": "D9",
+   "claim": "Pose feed misses in-place updates to class-instance poses",
+   "where": "packages/core/src/core/scene/poseOverrides/poseFeed.ts:50 (moved)",
+   "severity": "medium",
+   "scenario": "An override uses a mutable class instance as its pose. After the first feed read, change one of the instance's coordinates and call overrides.commit(). The feed subscriber wakes, but read() omits the node from changed because snapshotPose retains the instance and samePoseValue accepts that identity immediately. A renderer applying feed deltas keeps the old coordinates.",
+   "size": "design",
+   "cause": "reference-only fallback for opaque poses despite pushed invalidation",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A failed pose feed read consumes changes that were never delivered",
+   "where": "packages/core/src/core/scene/poseOverrides/poseFeed.ts:149 (createPoseFeed.read)",
+   "severity": "high",
+   "scenario": "After an initial read, move two nodes before reading again. If the second node's derivePose throws transiently, read() throws after advancing the token and may also have replaced the first node's snapshot. Once the callback recovers, retrying the read can return an empty delta and leave the renderer at the old positions. Failed reads should leave the last successfully reported state intact.",
+   "size": "function",
+   "cause": "token and per-node snapshots are committed before the delta is complete",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A failed frame iterator leaves half of a hold's frame installed",
+   "where": "packages/core/src/core/scene/poseOverrides/poseHold.ts:32 (createPoseHold.publish)",
+   "severity": "medium",
+   "scenario": "A lazy frame yields a preview for A and then throws while computing B. Catching the exception leaves A claimed or modified, the prior frame's omitted nodes still held, and no commit or notification. A read with no cached override can observe A immediately, or another writer's later commit can expose the partial frame. A failed frame should leave the previous frame visible.",
+   "size": "function",
+   "cause": "the iterable is consumed while mutating live entries",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Proposed nodes lose fields implemented as prototype getters",
+   "where": "packages/core/src/core/scene/poseOverrides/proposedNodes.ts:26 (nodeOf)",
+   "severity": "medium",
+   "scenario": "Pass an AddNodeSpec instance whose id, kind and layer are own fields and whose pose is a prototype getter. Scene.add reads the getter and stores its rectangle. The proposal is accepted under its ID but the preview node has no pose, so a painter expecting the rectangle can fail before the same spec commits successfully.",
+   "size": "function",
+   "cause": "object rest copies own enumerable fields only",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Republishing a proposal object can leave its preview at the original pose",
+   "where": "packages/core/src/core/scene/poseOverrides/proposedNodes.ts:26 (nodeOf)",
+   "severity": "medium",
+   "scenario": "Publish a proposal, change its pose through the original mutable spec, then publish it again. The hold produces a new proposal array and the tree rebuilds, but nodeOf returns the same copy with the old pose reference. A newly published frame should show the replacement pose.",
+   "size": "function",
+   "cause": "preview node memo keys only on proposal identity",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A hold accepts proposal poses incompatible with its scene",
+   "where": "packages/core/src/core/scene/poseOverrides/poseOverrideTypes.ts:129 (PoseHold.show)",
+   "severity": "high",
+   "scenario": "Pass a proposal with pose: null to a hold on a RectPose scene. The call typechecks because the proposal pose is unknown. proposedTree casts it into a RectPose node, so a renderer using pose.x can throw. The hold should require the destination scene's pose type.",
+   "fix": [
+    "packages/routing/src/interactions/actions/proposedNode.ts",
+    "packages/core/src/core/scene/poseOverrides/proposedNodes.ts",
+    "packages/core/src/core/scene/poseOverrides/poseHold.ts",
+    "packages/core/src/core/scene/poseOverrides/poseOverrides.ts"
+   ],
+   "size": "design",
+   "cause": "scene-agnostic proposal type at a scene-typed boundary",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A data override method can require a receiver that the fold never supplies",
+   "where": "packages/core/src/core/scene/poseOverrides/poseOverrideTypes.ts:39 (PoseOverride.data)",
+   "severity": "high",
+   "scenario": "An entry typed PoseOverride defines data(stored) { return this.pose === undefined ? stored : replacement; }. TypeScript allows access to the entry via this. The compositor invokes the function without a receiver, so drawing or reading the shown node throws. A callback invoked this way should have a this: void type.",
+   "size": "design",
+   "cause": "method signature permits receiver-dependent callbacks",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Carrying a rounded ply path through a nonuniform resize redraws its corners",
+   "where": "packages/core/src/core/scene/poseOverrides/plyStacks.ts:122 (plyPath)",
+   "severity": "medium",
+   "scenario": "A lower ply gives a 100×100 rounded polygon path with radius 10 and its box. An upper ply widens that box to 400×100. The carried path should stretch each corner to span 40 horizontally and 10 vertically. The default transform used by `carryBoxPath` instead scales editable radii by the geometric mean and redraws the corner with radius 20 on both axes.",
+   "fix": [
+    "packages/core/src/core/scene/derived/depFrame.ts"
+   ],
+   "size": "function",
+   "cause": "box carry leaves corner expansion off",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "carried": {
+  "area": "core.core.scene.history",
+  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+  "reviewAt": "b3394596fe7285d2a1c2958013f14f29ca901f23",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/01-claude.md",
+    "costUsd": 1.0617018,
+    "minutes": 1.9019666666666666,
+    "at": "2026-12-04T02:11:16.307Z",
+    "findings": 1
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.3636430000000002,
+    "minutes": 2.4227166666666666,
+    "at": "2026-12-04T02:13:42.604Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 0.8172518000000001,
+    "minutes": 2.4036833333333334,
+    "at": "2026-12-04T02:16:07.894Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 0.9315528,
+    "minutes": 2.9046333333333334,
+    "at": "2026-12-04T02:19:05.883Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.9563666000000002,
+    "minutes": 2.6470499999999997,
+    "at": "2026-12-04T02:22:05.735Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 0.682936,
+    "minutes": 2.050483333333333,
+    "at": "2026-12-04T02:24:09.428Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 0.7946418000000001,
+    "minutes": 2.7443833333333334,
+    "at": "2026-12-04T02:26:56.020Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 1.1549444000000002,
+    "minutes": 3.2323,
+    "at": "2026-12-04T02:30:13.157Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.2155718,
+    "minutes": 0.1169,
+    "at": "2026-12-04T04:52:36.292Z",
+    "matcher": "claude-opus-5-5",
+    "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+    "findings": 0
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/10-codex.md",
+    "costUsd": 0.0164008,
+    "minutes": 0.3006,
+    "at": "2026-12-05T18:08:47.511Z",
+    "matcher": "gpt-6.2-sol",
+    "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "findings": 4
+   },
+   {
+    "n": 11,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/11-codex.md",
+    "costUsd": 0.3643532,
+    "minutes": 2.29895,
+    "at": "2026-12-05T18:11:07.702Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 13
+   },
+   {
+    "n": 12,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/12-codex.md",
+    "costUsd": 0.40775230000000007,
+    "minutes": 1.7562000000000002,
+    "at": "2026-12-24T00:03:06.488Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 13,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/13-codex.md",
+    "costUsd": 0.4713452,
+    "minutes": 2.5475166666666667,
+    "at": "2026-12-24T00:05:54.960Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 14,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/14-codex.md",
+    "costUsd": 0.4445268,
+    "minutes": 2.0243666666666664,
+    "at": "2026-12-24T00:07:57.547Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 11
+   },
+   {
+    "n": 15,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/15-codex.md",
+    "costUsd": 0.4521974,
+    "minutes": 2.2450666666666668,
+    "at": "2026-12-24T00:10:17.572Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   },
+   {
+    "n": 16,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/16-codex.md",
+    "costUsd": 0.418972,
+    "minutes": 1.723,
+    "at": "2026-12-24T00:12:04.591Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   },
+   {
+    "n": 17,
+    "source": "carryover",
+    "kind": "ingest",
+    "file": "reviews/17-carryover.md",
+    "costUsd": 0.1930792,
+    "minutes": 0.20655,
+    "at": "2026-12-29T01:39:34.126Z",
+    "matcher": "claude-opus-5-6",
+    "reviewed": "13589236311870eab1e9e5a4afb62f2d2110f5d5",
+    "findings": 1
+   },
+   {
+    "n": 18,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/18-codex.md",
+    "costUsd": 0.7130249,
+    "minutes": 3.7647666666666666,
+    "at": "2026-12-29T01:43:33.028Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 19,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/19-codex.md",
+    "costUsd": 0.6596269,
+    "minutes": 4.188816666666667,
+    "at": "2026-12-29T01:48:06.023Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 20,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/20-codex.md",
+    "costUsd": 0.7692709,
+    "minutes": 4.940883333333333,
+    "at": "2026-12-29T01:53:48.857Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 21,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/21-codex.md",
+    "costUsd": 0.5723728,
+    "minutes": 3.3827,
+    "at": "2026-12-29T01:57:50.585Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 22,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/22-codex.md",
+    "costUsd": 0.6142757000000001,
+    "minutes": 3.3268833333333334,
+    "at": "2026-12-29T02:01:45.458Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 23,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/23-codex.md",
+    "costUsd": 0.7171415000000001,
+    "minutes": 3.6567,
+    "at": "2026-12-30T06:31:19.150Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 24,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/24-codex.md",
+    "costUsd": 0.823026,
+    "minutes": 4.095683333333334,
+    "at": "2026-12-30T06:35:30.305Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 25,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/25-codex.md",
+    "costUsd": 0.656469,
+    "minutes": 2.6902666666666666,
+    "at": "2026-12-30T06:38:15.322Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 26,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/26-codex.md",
+    "costUsd": 0.7713528000000001,
+    "minutes": 3.4863,
+    "at": "2026-12-30T06:41:48.455Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   },
+   {
+    "n": 27,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/27-codex.md",
+    "costUsd": 0.7341507,
+    "minutes": 3.5919333333333334,
+    "at": "2026-12-30T06:45:31.124Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 28,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/28-codex.md",
+    "costUsd": 0.8014401,
+    "minutes": 3.7324333333333337,
+    "at": "2026-12-30T06:49:18.535Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   }
+  ],
+  "after": 22,
+  "lines": 2064,
+  "kept": 0
+ },
+ "reviewAt": "8a431f1bba624e99ca93aa791bedb60bbdc3131a",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "to": "8a431f1bba624e99ca93aa791bedb60bbdc3131a",
+   "kept": 1
+  }
+ ],
+ "lines": 891
+}

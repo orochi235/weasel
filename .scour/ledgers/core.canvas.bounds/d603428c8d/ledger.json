@@ -1,0 +1,1217 @@
+{
+ "area": "core.canvas.bounds",
+ "commit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+ "files": [
+  "packages/core/src/canvas/bounds/adapterWorldPose.ts",
+  "packages/core/src/canvas/bounds/contentBounds.ts",
+  "packages/core/src/canvas/bounds/contentLabelBounds.ts",
+  "packages/core/src/canvas/bounds/contentLevels.ts",
+  "packages/core/src/canvas/bounds/copiesAbove.ts",
+  "packages/core/src/canvas/bounds/drawnBounds.ts",
+  "packages/core/src/canvas/bounds/drawnScenePose.ts",
+  "packages/core/src/canvas/bounds/inkBoxes.ts",
+  "packages/core/src/canvas/bounds/shownNodes.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.5739276000000001,
+   "minutes": 2.8466,
+   "at": "2027-01-02T08:34:35.953Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.6082082,
+   "minutes": 3.1976500000000003,
+   "at": "2027-01-02T08:37:50.438Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.6229396,
+   "minutes": 3.445383333333333,
+   "at": "2027-01-02T08:41:19.682Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5150699,
+   "minutes": 2.346316666666667,
+   "at": "2027-01-02T08:43:42.914Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.49453650000000005,
+   "minutes": 2.4038333333333335,
+   "at": "2027-01-02T08:46:09.471Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Zoom-to-fit counts the copies of a copying container that sits inside a hidden subtree",
+   "where": "packages/core/src/canvas/contentBounds.ts:36 (sceneContentBounds)",
+   "severity": "medium",
+   "scenario": "a group with `hidden: true` holds a symmetry group (which has `copiesFromPose`) with visible children. `shown` prunes the hidden group's subtree from the roots. But the copies loop walks every `scene.nodes` entry and checks only `flags.hidden(node)` on the copying container itself, plus whether an ancestor consumes children. It never checks for a hidden ancestor. So `own` (the union of the container's unhidden children) is carried through each copy into `parts`, and zoom-to-fit or a minimap frames content `buildSceneTree` never draws, because `hidesSubtree` returns at the hidden ancestor. The loop should skip a container with a hidden ancestor, as it already skips one with a consuming ancestor.",
+   "size": "line",
+   "cause": "hidden-ancestor gate missing from copies loop",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.views",
+    "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+    "id": "D55",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part1_2",
+     "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+     "id": "D4",
+     "sightings": [
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "derivedBoundsOf measures a derived path's screen-pixel stroke with an untransformed zero rectangle, so selection bounds are wrong for a rotated derived path under anisotropic zoom",
+   "where": "packages/core/src/canvas/drawnBounds.ts:130 (derivedBoundsOf)",
+   "severity": "medium",
+   "scenario": "Under an anisotropic zoom, a rotated derived path with a fixed-pixel stroke gets selection bounds that cut through the visible stroke or extend past it",
+   "cause": "inkCtx is given an identity-transform rectangle instead of the frame that positions the path",
+   "size": "line",
+   "confidence": "sure",
+   "fix": [
+    "packages/core/src/canvas/drawnBounds.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.views",
+    "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+    "id": "D58",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part1_2",
+     "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+     "id": "D8",
+     "sightings": [
+      8,
+      9,
+      10,
+      11,
+      12
+     ]
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Content bounds size outline clips at the camera zoom instead of their layer's zoom",
+   "where": "packages/core/src/canvas/contentLevels.ts:96 (ContentLevels.clipBoxOf)",
+   "severity": "medium",
+   "scenario": "Put a container whose outline is screen-sized text on a parallax layer with a different effective zoom, and put content inside the text outline. Zoom-to-fit supplies the camera's scale and plane lookup. The bounds reader lays out the outline at the camera scale before mapping its path out of the plane, while the render walk lays it out at the layer scale. If the bounds reader makes the clip smaller, it can cut visible content out of the fit.",
+   "size": "function",
+   "cause": "outline scale is not converted to the clipping layer",
+   "confidence": "sure",
+   "fix": [
+    "packages/core/src/canvas/contentLevels.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.views",
+    "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+    "id": "D60",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part1_2",
+     "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+     "id": "D13",
+     "sightings": [
+      9,
+      10,
+      11,
+      12
+     ]
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Fit and selection export can crop a default label outside its pose box",
+   "where": "packages/core/src/canvas/drawnBounds.ts:100 (inkExtentsOf)",
+   "severity": "medium",
+   "scenario": "Put a long data.label on a small shape. defaultDrawOne paints the label from an inset anchor and defaultPaintBounds treats it as unbounded for culling, but the bounds used for content fit and selection export include only the pose and shape ink. The label can extend beyond the fitted or exported rectangle.",
+   "fix": [
+    "packages/core/src/canvas/drawnBounds.ts",
+    "packages/core/src/canvas/defaultDrawOne.ts"
+   ],
+   "size": "design",
+   "cause": "bounds omit the painter-independent text overlay",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.views",
+    "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+    "id": "D62",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part1_2",
+     "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+     "id": "D23",
+     "sightings": [
+      10
+     ]
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Commands measure pixel-width strokes using the camera zoom on every plane, so ink boxes are wrong on planes with their own scale",
+   "where": "packages/core/src/canvas/inkBoxes.ts:26 (inkBoxes)",
+   "severity": "medium",
+   "scenario": "At camera zoom 2, use an ink-aware arrange or transform on a rectangle with a centered 8px stroke on a zoom-0 parallax layer. Its plane stays at zoom 1, so each side adds 4 world units of ink in the plane. The command measures the rectangle at camera zoom 2 and puts its ink edge only 2 units out, so positioning based on that edge lands incorrectly.",
+   "size": "function",
+   "cause": "camera scale used for all node ink measurements",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.views",
+    "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+    "id": "D103",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part2_1",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D70",
+     "sightings": [
+      12
+     ]
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A composing adapter can resolve a dependency in a different parent frame than the paint walk",
+   "where": "packages/core/src/canvas/bounds/adapterWorldPose.ts:38 (createAdapterParentLookup)",
+   "severity": "medium",
+   "scenario": "A bare adapter exposes getChildren and composePose and returns an application record with parent: null for a node that getChildren lists under a translated group. The paint walk applies the group translation, but a derived path that reads that node through composedReads uses the untransformed root pose. The fallback must follow the tree the adapter actually presents to the paint walk.",
+   "size": "function",
+   "cause": "the untyped node's parent field takes precedence over the paint hierarchy",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Copies widen a turned box even when the copy cancels its turn",
+   "where": "packages/core/src/canvas/bounds/contentLevels.ts:126 (carryThrough)",
+   "severity": "medium",
+   "scenario": "The bounds callback supplies a 100-by-10 box at 45 degrees. A container draws a copy that undoes the 45-degree turn and moves the result away from the original. The copy should have a 100-by-10 world box. Boxing the original upright first makes the copy's reported box 110 by 110. Under a rectangular ancestor clip, this can count a copy whose carried box misses the clip altogether.",
+   "size": "function",
+   "cause": "world AABB taken before transforming the box's corners",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Inserting into nested symmetry can exhaust memory before the first shape is drawn",
+   "where": "packages/core/src/canvas/bounds/copiesAbove.ts:54 (composedCopies)",
+   "severity": "high",
+   "scenario": "Set five nested containers to draw 99 copies each, with the innermost container empty. Starting an insert there calls copiesWithin, which eagerly makes every product of the five levels, including the authored place at each level. It attempts ten billion transforms even for a single new mark. The paint tree can share the copied content, and the bounds fold limits enumeration, but the insert preview materializes the full product before it can paint or commit.",
+   "fix": [
+    "packages/core/src/canvas/bounds/copiesAbove.ts",
+    "packages/editing/src/actions/insert/action.ts",
+    "packages/core/src/canvas/previews/ghostTree.ts",
+    "packages/core/src/canvas/SceneCanvas/usePreviewGhostLayer.ts",
+    "packages/core/src/barrel/editingSeams.ts"
+   ],
+   "size": "design",
+   "cause": "eager expansion of the Cartesian product of copy levels",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Disabling stroke bounds also drops a container's children",
+   "where": "packages/core/src/canvas/bounds/drawnBounds.ts:103 (inkExtentsOf)",
+   "severity": "medium",
+   "scenario": "A box group is 20 units wide and contains an unstroked child stretching 100 units beyond it. With boundsIncludeStroke disabled, inkBoxes returns just the group's own pose box. Alignment or selection chrome loses the protruding geometry even though the option only asks to omit stroke. A container with a computed path has the same early exit in derivedBoundsOf.",
+   "size": "function",
+   "cause": "stroke opt-out also short-circuits child geometry measurement",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Selection export frames the placeholder of a derived path that paints nothing",
+   "where": "packages/core/src/canvas/bounds/drawnBounds.ts:297 (contentBoxes)",
+   "severity": "medium",
+   "scenario": "A selected derived mark consumes its children, has a positive-size placeholder pose, and returns null from derivePath because the current operands have no intersection. With no label or other paint, it should add nothing to the export region. Since it consumes its children, the content fold uses boxOf, which calls drawnAabbOf and falls back to the placeholder. Selection export can produce a blank region for the empty mark or enlarge a region shared with visible marks. The reader already distinguishes null from undefined in boundsAlone.",
+   "size": "design",
+   "cause": "the content reader treats a null derived result like an ordinary pose",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A bare adapter's derived path follows scroll that its target opted out of",
+   "where": "packages/core/src/canvas/bounds/adapterWorldPose.ts:66 (composedReads)",
+   "severity": "medium",
+   "scenario": "A composing bare adapter's childFrame subtracts a horizontal scroll offset of 50. A child under that container has scrollWithParent set to false. The paint walk uses the unscrolled frame for the child, but composedReads forwards childFrame directly into composeWorldPose and a path following the child reads it 50 units to the left.",
+   "size": "function",
+   "cause": "the dependency fold lacks the paint walk's unscrolled frame",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Selection export drops the default label when a derived mark has no path",
+   "where": "packages/core/src/canvas/bounds/drawnBounds.ts:261 (boundsAlone)",
+   "severity": "medium",
+   "scenario": "A selected non-consuming derived mark has a label and derivePath returns null. The default painter still emits the label. Selection export passes layerDraws and ownBoxOf, so the content fold uses boundsAlone even for a mark with no children. Its null-path return skips label measurement, and an export of just the labeled mark fails as an empty selection.",
+   "size": "function",
+   "cause": "no derived outline is treated as no paint of any kind",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Derived strokes disappear from the ink extents that transform actions read",
+   "where": "packages/core/src/canvas/bounds/drawnBounds.ts:109 (inkExtentsOf)",
+   "severity": "medium",
+   "scenario": "A derived rectangular path matches its pose box and paints a centered stroke ten units wide. The framed bounds account for the five-unit outset, but inkBoxes.extents returns zero on every side. Rotation uses that zero to skip its ink-aware branch, and resize receives no stroke allowance. The derived painter can report the correct bounds when it receives the path.",
+   "size": "function",
+   "cause": "the ink context leaves out the computed path",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "An outline clip derives from scene poses instead of the supplied drawing poses",
+   "where": "packages/core/src/canvas/bounds/contentLevels.ts:90 (ContentLevels.clipBoxOf)",
+   "severity": "medium",
+   "scenario": "A reader supplies poseOf for an alternate drawing state. A clip-outline mark derives a rectangular path from a separate driver mark, and the alternative poses move the driver and clipped child 100 units right. Even though clipBoxOf reads the clipper's supplied pose, its sceneClipOf resolver derives the outline using the driver's default scene pose. It can cut the child entirely out of the bounds where the clip in the alternate drawing state encloses it.",
+   "size": "design",
+   "cause": "supplied pose lookup stops at the clipper and never reaches its outline dependencies",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/nodeDraw/sceneOutlineClip.ts",
+    "packages/core/src/canvas/nodeDraw/derivedPath.ts"
+   ]
+  },
+  {
+   "id": "D15",
+   "claim": "Omitting the default scale changes a screen-sized outline clip on a parallax plane",
+   "where": "packages/core/src/canvas/bounds/drawnBounds.ts:185 (scaleInPlane)",
+   "severity": "medium",
+   "scenario": "Call sceneContentBounds with a plane whose scale is two on each axis and a clip-outline text node sized in screen pixels. Omitting scale should give the same clip as scale: 1, the documented default. The omitted scale reaches the silhouette as undefined and is resolved locally, while the explicit 1 becomes a plane-local 0.5. The omission measures a smaller text clip and can omit the bounds of content the clip should leave visible.",
+   "size": "line",
+   "cause": "the default scale bypasses plane conversion",
+   "confidence": "sure",
+   "reach": "occasional",
+   "recurs": "D3",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/bounds/contentLevels.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "A scalar zoom mismeasures pixel strokes on transformed poses",
+   "where": "packages/core/src/canvas/bounds/drawnBounds.ts:333 (inkCtx)",
+   "severity": "medium",
+   "scenario": "Measure a rectangle whose pose doubles its horizontal axis and whose centered stroke is 10 px, at scale 1. The scalar path supplies no screen matrix, so the stroke is measured as five local units on each side and the transformed bounds add ten world units on the left and right. The same zoom expressed as {x: 1, y: 1} supplies the pose transform and correctly adds five on each side. Omitting scale has the same problem as scalar 1.",
+   "size": "function",
+   "cause": "scalar scale omits the pose matrix",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Measuring a container can throw for a child whose pose the reader omits",
+   "where": "packages/core/src/canvas/bounds/drawnBounds.ts:208 (membersExtents)",
+   "severity": "high",
+   "scenario": "Make a contentBoxes reader whose poseOf answers a rect for a group and undefined for one of its children. Asking for the child's box directly returns null as documented. Asking for the group's box sends the same undefined pose to drawnBoundsOf, where the default descriptor dereferences it. Asking for childrenBoxOf triggers the same exception.",
+   "size": "function",
+   "cause": "recursive measurement bypasses the missing-pose handling",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "One nonfinite member erases valid container bounds",
+   "where": "packages/core/src/canvas/bounds/drawnBounds.ts:216 (membersExtents)",
+   "severity": "medium",
+   "scenario": "Measure an upright group containing one valid rectangle outside its own pose box and another rectangle with NaN width. The second child's corners poison the running extrema via Math.min and Math.max. The resulting NaN extents poison the group's own box, and sceneContentBounds drops the whole group at its final union. Only the invalid contribution should be dropped.",
+   "size": "function",
+   "cause": "nonfinite corners enter the member accumulator",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A singular container box loses children that still have world bounds",
+   "where": "packages/core/src/canvas/bounds/drawnBounds.ts:214 (membersExtents)",
+   "severity": "medium",
+   "scenario": "In an absolute-pose scene, give a group the transform [0, 0, 0, 1] and a child a normal rectangle away from it. The child remains at its independent world pose and paints normally. worldToLocal rejects every child corner, so drawnAabbOf returns only the collapsed group box. A root content fit using that group box can miss the child entirely.",
+   "size": "design",
+   "cause": "descendant coverage is representable only in the parent's frame",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A visible overlay label can disappear from clipped selection bounds",
+   "where": "packages/core/src/canvas/bounds/drawnBounds.ts:261 (boundsAlone)",
+   "severity": "medium",
+   "scenario": "Select a derived mark under an ancestor clip that fully contains its default overlay label. The mark has a valid label anchor but its path derivation returns null. The painter still emits the independent label. Selection export takes the mark's own content box under the clip, and the early null-path return drops the label before it can be measured, so the export rejects the visible selection as empty.",
+   "size": "function",
+   "cause": "absent primary geometry also suppresses independent label bounds",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Selection bounds can overflow the call stack just looking for clips and copies",
+   "where": "packages/core/src/canvas/bounds/contentBounds.ts:164 (ContentFold.noteUnder)",
+   "severity": "high",
+   "scenario": "Call `sceneContentBounds` with `of` selecting the root of a scene with a chain of 20,000 ordinary groups and an externally supplied box reader that answers the aggregate in constant time. Even when none of the groups has a clip or copies, the selection path recurses once per descendant and throws before it uses the box. The whole-scene path for the same input uses an iterative scan and can return the box.",
+   "size": "function",
+   "cause": "unbounded call stack for the selection's discovery walk",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A large uncut gap between children can widen the bounds of their rotated copy",
+   "where": "packages/core/src/canvas/bounds/contentBounds.ts:228 (ContentFold.addCopies)",
+   "severity": "medium",
+   "scenario": "Put two 2×2 marks centered at (−100, −100) and (100, 100) under a group that copies them by −45° around the origin. The copy puts both centers at y=0 and its x reach is about ±143. This path rotates the 202×202 union rectangle, reporting ±143 on both axes and needlessly widening even the total union with the authored marks, whose y reach is ±101. There is just one copy placement, well below the grouping threshold.",
+   "size": "function",
+   "cause": "children are boxed together before applying the copy",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A clip drops nested copies from the default content bounds",
+   "where": "packages/core/src/canvas/bounds/contentBounds.ts:175 (ContentFold.boxes)",
+   "severity": "medium",
+   "scenario": "Give a shown root a clip spanning x=0..200. Inside it, a group copies a child from x=10..20 to x=110..120. Call sceneContentBounds with boxOf and omit ownBoxOf. The root's authored box can end at x=20. The copy is registered on the root clip, but boxes takes the whole-box fallback without visiting leftUnder, and the final addCopiesUnder(null) only drains copiers outside clips. The visible copy at x=110..120 is missing. Keeping the original whole box as a conservative fallback still requires counting the copies.",
+   "size": "function",
+   "cause": "whole-box fallback bypasses clip-local copiers",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "carried": {
+  "area": "core.canvas.views",
+  "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+  "reviewAt": "0612902756e6c6858928e7c10742cb9a50f2cef8",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/01-claude.md",
+    "costUsd": 1.0648875999999998,
+    "minutes": 1.5880166666666666,
+    "at": "2026-11-30T06:51:05.681Z",
+    "findings": 3
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 0.5707892,
+    "minutes": 1.34755,
+    "at": "2026-11-30T06:52:26.734Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.1896074,
+    "minutes": 3.3781166666666667,
+    "at": "2026-11-30T06:55:49.629Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 0.6590212,
+    "minutes": 1.8135666666666665,
+    "at": "2026-11-30T06:57:38.651Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.7783536,
+    "minutes": 2.1125499999999997,
+    "at": "2026-11-30T06:59:45.633Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 0.7576959999999999,
+    "minutes": 2.22125,
+    "at": "2026-11-30T07:01:59.111Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 0.6168049999999999,
+    "minutes": 1.5174833333333333,
+    "at": "2026-11-30T07:03:30.375Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 0.5982886000000001,
+    "minutes": 1.6168500000000001,
+    "at": "2026-11-30T07:05:07.618Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 0.8262571999999999,
+    "minutes": 2.350166666666667,
+    "at": "2026-11-30T07:07:28.827Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 0.5902188,
+    "minutes": 1.5633833333333333,
+    "at": "2026-11-30T07:09:02.852Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 0.566868,
+    "minutes": 1.5115333333333334,
+    "at": "2026-11-30T07:10:33.749Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 0.5156656,
+    "minutes": 1.3271166666666667,
+    "at": "2026-11-30T07:11:53.586Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 0.7053276,
+    "minutes": 1.8869500000000001,
+    "at": "2026-11-30T07:13:47.014Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 14,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/14-claude.md",
+    "costUsd": 0.7018772,
+    "minutes": 2.18385,
+    "at": "2026-11-30T07:15:58.238Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 15,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/15-claude.md",
+    "costUsd": 0.481743,
+    "minutes": 1.2055333333333333,
+    "at": "2026-11-30T07:17:10.804Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 16,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/16-claude.md",
+    "costUsd": 0.5001777999999999,
+    "minutes": 1.4756,
+    "at": "2026-11-30T07:18:39.557Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 17,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/17-claude.md",
+    "costUsd": 0.5908274,
+    "minutes": 1.5400833333333335,
+    "at": "2026-11-30T07:20:12.167Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 18,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/18-claude.md",
+    "costUsd": 0.7145434,
+    "minutes": 1.93095,
+    "at": "2026-11-30T07:22:08.267Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 19,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/19-claude.md",
+    "costUsd": 0.8294250000000001,
+    "minutes": 2.5176666666666665,
+    "at": "2026-11-30T07:24:39.634Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 20,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/20-claude.md",
+    "costUsd": 0.7167851999999999,
+    "minutes": 1.7734833333333333,
+    "at": "2026-11-30T07:26:26.246Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 21,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/21-claude.md",
+    "costUsd": 0.8029492,
+    "minutes": 2.0146333333333333,
+    "at": "2026-11-30T07:28:27.363Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 22,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/22-claude.md",
+    "costUsd": 0.543892,
+    "minutes": 1.5564333333333333,
+    "at": "2026-11-30T07:30:00.968Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 23,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/23-claude.md",
+    "costUsd": 0.723998,
+    "minutes": 2.187533333333333,
+    "at": "2026-11-30T07:32:12.431Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 24,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/24-claude.md",
+    "costUsd": 0.6024828000000001,
+    "minutes": 1.69305,
+    "at": "2026-11-30T07:33:54.338Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 25,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/25-claude.md",
+    "costUsd": 0.6152314000000001,
+    "minutes": 1.4509666666666667,
+    "at": "2026-11-30T07:35:21.727Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 26,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/26-claude.md",
+    "costUsd": 0.490332,
+    "minutes": 1.2659333333333334,
+    "at": "2026-11-30T07:36:37.892Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 27,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/27-claude.md",
+    "costUsd": 0.5474546,
+    "minutes": 1.4956833333333333,
+    "at": "2026-11-30T07:38:07.891Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 28,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/28-claude.md",
+    "costUsd": 0.5924583999999999,
+    "minutes": 1.7656666666666665,
+    "at": "2026-11-30T07:39:54.048Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 29,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/29-claude.md",
+    "costUsd": 0.6372331999999999,
+    "minutes": 1.5857666666666665,
+    "at": "2026-11-30T07:41:29.426Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 30,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/30-claude.md",
+    "costUsd": 0.7032086000000001,
+    "minutes": 1.7777833333333335,
+    "at": "2026-11-30T07:43:16.320Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 31,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/31-claude.md",
+    "costUsd": 1.0953760000000001,
+    "minutes": 2.54595,
+    "at": "2026-11-30T07:45:49.311Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 32,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/32-claude.md",
+    "costUsd": 0.981328,
+    "minutes": 2.741816666666667,
+    "at": "2026-11-30T07:48:34.029Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 33,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/33-claude.md",
+    "costUsd": 1.0447373999999998,
+    "minutes": 2.7652,
+    "at": "2026-11-30T07:51:20.151Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 34,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/34-claude.md",
+    "costUsd": 0.6587008000000001,
+    "minutes": 1.4891166666666669,
+    "at": "2026-11-30T07:52:49.720Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 35,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/35-claude.md",
+    "costUsd": 0.9491768,
+    "minutes": 2.2595333333333336,
+    "at": "2026-11-30T07:55:05.497Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 36,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/36-claude.md",
+    "costUsd": 0.6925436,
+    "minutes": 1.65375,
+    "at": "2026-11-30T07:56:44.930Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 37,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/37-claude.md",
+    "costUsd": 0.6944192,
+    "minutes": 1.9764833333333331,
+    "at": "2026-11-30T07:58:43.739Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 38,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/38-claude.md",
+    "costUsd": 0.7452882000000001,
+    "minutes": 1.9379166666666665,
+    "at": "2026-11-30T08:00:40.206Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 39,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/39-claude.md",
+    "costUsd": 0.6442582000000001,
+    "minutes": 1.6269,
+    "at": "2026-11-30T08:02:18.058Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 40,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/40-claude.md",
+    "costUsd": 0.8751652000000001,
+    "minutes": 2.7262666666666666,
+    "at": "2026-11-30T08:05:01.894Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 41,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/41-codex.md",
+    "costUsd": 0.23907979999999998,
+    "minutes": 0.12718333333333334,
+    "at": "2026-12-04T04:45:38.802Z",
+    "matcher": "claude-opus-5-5",
+    "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+    "findings": 1
+   },
+   {
+    "n": 42,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/42-codex.md",
+    "costUsd": 0.1892452,
+    "minutes": 0.23236666666666667,
+    "at": "2026-12-27T22:20:52.578Z",
+    "matcher": "claude-opus-5-6",
+    "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "findings": 3
+   },
+   {
+    "n": 43,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/43-codex.md",
+    "costUsd": 0.8043243999999999,
+    "minutes": 3.5300333333333334,
+    "at": "2026-12-27T22:24:32.807Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 11
+   },
+   {
+    "n": 44,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/44-codex.md",
+    "costUsd": 0.6525379,
+    "minutes": 2.7744,
+    "at": "2026-12-27T22:27:28.338Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 45,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/45-codex.md",
+    "costUsd": 0.583821,
+    "minutes": 2.4640833333333334,
+    "at": "2026-12-27T22:30:04.083Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 11
+   },
+   {
+    "n": 46,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/46-codex.md",
+    "costUsd": 0.6217108,
+    "minutes": 2.6341666666666663,
+    "at": "2026-12-27T22:32:54.389Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 9
+   }
+  ],
+  "after": 46,
+  "lines": 2629
+ },
+ "reviewAt": "5e9a31f4a5107398b7656f7ae72fc00a3a96e3b3",
+ "fixMoves": [
+  {
+   "run": 2655,
+   "after": 0,
+   "from": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "to": "385e15c790646ba170b8d693b24ab9d150649523",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 0,
+   "from": "385e15c790646ba170b8d693b24ab9d150649523",
+   "to": "5e9a31f4a5107398b7656f7ae72fc00a3a96e3b3",
+   "kept": 0.984
+  }
+ ],
+ "lines": 1003
+}

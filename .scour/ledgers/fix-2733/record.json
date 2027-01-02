@@ -1,0 +1,594 @@
+{
+ "run": 2733,
+ "areas": [
+  {
+   "area": "core.canvas.bounds",
+   "ledgerCommit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "8600943e0e66a1aeae552a00eb12813b9aaac73f",
+     "defects": [
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/bounds/contentBounds.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/bounds/contentBounds.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/bounds/contentBounds.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/bounds/contentLevels.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/bounds/drawnBounds.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/canvas/bounds/drawnBounds.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/bounds/contentLevels.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/bounds/drawnBounds.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/bounds/drawnBounds.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/bounds/drawnBounds.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/bounds/drawnBounds.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/bounds/drawnBounds.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/bounds/drawnBounds.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/bounds/drawnBounds.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/bounds/adapterWorldPose.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/bounds/adapterWorldPose.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/nodeDraw/sceneOutlineClip.ts",
+        "packages/core/src/canvas/nodeDraw/derivedPath.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/canvas/bounds/copiesAbove.ts",
+        "packages/editing/src/actions/insert/action.ts",
+        "packages/core/src/canvas/previews/ghostTree.ts",
+        "packages/core/src/canvas/SceneCanvas/usePreviewGhostLayer.ts",
+        "packages/core/src/barrel/editingSeams.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Deep selection traversal (scour) — fixed 100f680f27. Temporary storage grows with the pending traversal frontier.",
+       "sha": "100f680f27"
+      },
+      {
+       "id": "D23",
+       "verdict": "question",
+       "line": "[D23] Nested copies under a clip (scour) — question (The aggregate-box fallback still bypasses the clip’s copy collection. No fix landed.)",
+       "sha": null
+      },
+      {
+       "id": "D22",
+       "verdict": "question",
+       "line": "[D22] Rotated copies widen gaps (scour) — question (The copy path still transforms an aggregate box, which includes the gap between children. No fix landed.)",
+       "sha": null
+      },
+      {
+       "id": "D7",
+       "verdict": "question",
+       "line": "[D7] Copies widen turned boxes (scour) — question (The copy path still converts the input box to an axis-aligned box before applying the copy transform. No fix landed.)",
+       "sha": null
+      },
+      {
+       "id": "D9",
+       "verdict": "question",
+       "line": "[D9] Disabling stroke drops children (scour) — question (The stroke option still short-circuits measurement before child extents are included. No fix landed.)",
+       "sha": null
+      },
+      {
+       "id": "D13",
+       "verdict": "question",
+       "line": "[D13] Derived strokes missing from ink extents (scour) — question (The extents reader still calls the painter without the derived path. No fix landed.)",
+       "sha": null
+      },
+      {
+       "id": "D15",
+       "verdict": "question",
+       "line": "[D15] Omitted scale changes parallax clips (scour) — question (The plane conversion still skips an omitted scale. No fix landed.)",
+       "sha": null
+      },
+      {
+       "id": "D16",
+       "verdict": "question",
+       "line": "[D16] Scalar zoom mismeasures pixel strokes (scour) — question (Scalar zoom still bypasses the pose-to-screen transform used for per-axis zoom. No fix landed.)",
+       "sha": null
+      },
+      {
+       "id": "D17",
+       "verdict": "question",
+       "line": "[D17] An omitted child pose can throw (scour) — question (Member measurement still passes the missing pose to the bounds reader. No fix landed.)",
+       "sha": null
+      },
+      {
+       "id": "D19",
+       "verdict": "question",
+       "line": "[D19] Singular container bounds drop children (scour) — question (The container still discards child corners when its frame cannot be inverted. No fix landed.)",
+       "sha": null
+      },
+      {
+       "id": "D18",
+       "verdict": "question",
+       "line": "[D18] A nonfinite child erases valid bounds (scour) — question (Member extrema still admit nonfinite coordinates. No fix landed.)",
+       "sha": null
+      },
+      {
+       "id": "D12",
+       "verdict": "question",
+       "line": "[D12] A pathless derived mark loses its export label (scour) — question (Own bounds still return early when derivation returns null. No fix landed.)",
+       "sha": null
+      },
+      {
+       "id": "D20",
+       "verdict": "question",
+       "line": "[D20] An ancestor clip can hide a visible label from bounds (scour) — question (The clipped selection reads the same own bounds that skip label measurement. No fix landed.)",
+       "sha": null
+      },
+      {
+       "id": "D10",
+       "verdict": "question",
+       "line": "[D10] Export frames an empty derived mark (scour) — question (Aggregate bounds can still use the placeholder pose when derivation returns null. No fix landed.)",
+       "sha": null
+      },
+      {
+       "id": "D6",
+       "verdict": "question",
+       "line": "[D6] Adapter dependency reads use a different parent (scour) — question (Fallback lookup still prefers the record’s parent field over the child listing. No fix landed.)",
+       "sha": null
+      },
+      {
+       "id": "D11",
+       "verdict": "question",
+       "line": "[D11] Adapter dependencies inherit opted-out scroll (scour) — question (The dependency adapter still forwards the child frame directly. No fix landed.)",
+       "sha": null
+      },
+      {
+       "id": "D14",
+       "verdict": "question",
+       "line": "[D14] Outline clips ignore supplied drawing poses (scour) — question (The clip resolver still starts from the scene even when the bounds reader supplies alternate poses. No fix landed.)",
+       "sha": null
+      },
+      {
+       "id": "D8",
+       "verdict": "question",
+       "line": "[D8] Nested symmetry exhausts insert preview memory (scour) — question (Insert preview still eagerly builds the Cartesian product of copy transforms. No fix landed.)",
+       "sha": null
+      }
+     ],
+     "commits": 4,
+     "branch": "scour2733-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 9,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3761,
+       "total": 3761
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.11391258,
+     "minutes": 5.853479999999999
+    }
+   ]
+  },
+  {
+   "area": "core.canvas.sceneView",
+   "ledgerCommit": "af477767f687cfb826b8edd4558ec4706fd60cae",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "8600943e0e66a1aeae552a00eb12813b9aaac73f",
+     "defects": [
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/sceneView/SceneViewCanvas.tsx",
+        "packages/core/src/canvas/sceneView/sceneViewRender.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/frame/useRedrawOn.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/sceneView/SceneViewCanvas.tsx"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/sceneView/SceneViewCanvas.tsx",
+        "packages/core/src/canvas/SceneCanvas/useSceneSlotLayers.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D20",
+       "verdict": "question",
+       "line": "[D20] Tiled layers use different ancestor visibility (scour) — question (The tiled walk still receives the scene’s unfiltered layer adapter. No fix landed.)",
+       "sha": null
+      },
+      {
+       "id": "D18",
+       "verdict": "question",
+       "line": "[D18] Changing redraw sources can leave stale tile alpha (scour) — question (Replacing the source list still does not trigger the alpha scan. No fix landed.)",
+       "sha": null
+      },
+      {
+       "id": "D25",
+       "verdict": "question",
+       "line": "[D25] Scene edits can leave old tiles undimmed (scour) — question (Changes within the same scene object still do not trigger the scan. No fix landed.)",
+       "sha": null
+      },
+      {
+       "id": "D28",
+       "verdict": "question",
+       "line": "[D28] A new dimmed node can go untracked (scour) — question (The scan can still miss the alpha used when a new node first bakes. No fix landed.)",
+       "sha": null
+      }
+     ],
+     "commits": 4,
+     "branch": "scour2733-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 9,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3761,
+       "total": 3761
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 0
+    }
+   ]
+  },
+  {
+   "area": "core.core.scene.poseOverrides",
+   "ledgerCommit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "8600943e0e66a1aeae552a00eb12813b9aaac73f",
+     "defects": [
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/poseOverrides/poseHold.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/proposedNode.ts",
+        "packages/core/src/core/scene/poseOverrides/proposedNodes.ts",
+        "packages/core/src/core/scene/poseOverrides/poseHold.ts",
+        "packages/core/src/core/scene/poseOverrides/poseOverrides.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/poseOverrides/proposedNodes.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/poseOverrides/proposedNodes.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/poseOverrides/poseFeed.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/poseOverrides/poseFeed.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/derived/depFrame.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/poseOverrides/poseOverrideTypes.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] A failed iterator partially installs a hold frame (scour) — fixed dc962df1cd. Each publication allocates temporary storage proportional to its entries.",
+       "sha": "dc962df1cd"
+      },
+      {
+       "id": "D14",
+       "verdict": "question",
+       "line": "[D14] Holds accept incompatible proposal types (scour) — question (The hold still accepts routing’s scene-agnostic proposal type. No fix landed.)",
+       "sha": null
+      },
+      {
+       "id": "D12",
+       "verdict": "question",
+       "line": "[D12] Proposals lose prototype getters (scour) — question (Proposal materialization still uses object rest, which skips prototype getters. No fix landed.)",
+       "sha": null
+      },
+      {
+       "id": "D13",
+       "verdict": "question",
+       "line": "[D13] Republishing a proposal can keep its old pose (scour) — question (The materialized node is still cached by proposal identity alone. No fix landed.)",
+       "sha": null
+      },
+      {
+       "id": "D9",
+       "verdict": "question",
+       "line": "[D9] Pose feeds miss in-place edits to opaque poses (scour) — question (The snapshot still retains opaque values by reference without tracking their invalidation count. No fix landed.)",
+       "sha": null
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] A failed feed read consumes undelivered changes (scour) — fixed 12b0f14752. Incremental reads stage one map entry per touched node with a pose.",
+       "sha": "12b0f14752"
+      },
+      {
+       "id": "D16",
+       "verdict": "not a defect",
+       "line": "[D16] Nonuniform path carry redraws rounded corners (scour) — not a defect (no longer applies). The frozen tree already expands corners for both whole paths and path parts during carry.",
+       "sha": null
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] A data callback can require a receiver (scour) — fixed 4a5f7f69ff.",
+       "sha": "4a5f7f69ff"
+      }
+     ],
+     "commits": 4,
+     "branch": "scour2733-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 9,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3761,
+       "total": 3761
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.45565032,
+     "minutes": 23.413919999999997
+    }
+   ]
+  },
+  {
+   "area": "renderer.draw.paint",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "8600943e0e66a1aeae552a00eb12813b9aaac73f",
+     "defects": [
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/vertexColors.ts",
+        "packages/renderer/src/draw/clippedTrim.ts",
+        "packages/paint/src/paint.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D26",
+       "verdict": "question",
+       "line": "[D26] Missing vertex colors turn gradients white (scour) — question (The non-solid fallback is still white. The shared paint and vertex-color mix was left unimplemented.)",
+       "sha": null
+      }
+     ],
+     "commits": 4,
+     "branch": "scour2733-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 9,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3761,
+       "total": 3761
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 0
+    }
+   ]
+  },
+  {
+   "area": "renderer.draw.text",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "8600943e0e66a1aeae552a00eb12813b9aaac73f",
+     "defects": [
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/triangleCut.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D33",
+       "verdict": "question",
+       "line": "[D33] Aligned stroke cuts can expose internal seams (scour) — question (Successive cuts still round intermediate vertices to Float32. The shared-edge rewrite and browser proof were left incomplete.)",
+       "sha": null
+      }
+     ],
+     "commits": 4,
+     "branch": "scour2733-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 9,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3761,
+       "total": 3761
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 0
+    }
+   ]
+  }
+ ],
+ "commit": "8600943e0e66a1aeae552a00eb12813b9aaac73f",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-02T09:01:11.746Z",
+ "queuedAt": "2027-01-02T09:30:34.596Z",
+ "finished": "2027-01-02T09:30:35.101Z"
+}
