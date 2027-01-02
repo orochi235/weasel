@@ -4,7 +4,7 @@
  */
 import type { Bounds } from '@weasel-js/routing';
 import type { NodeId, Scene } from '../scene/types';
-import { pageAt, pageHolding, pageOfBounds, type PlacedPage } from './pages';
+import { pageAt, pageHolding, pageOfBounds, pageOverlap, type PlacedPage } from './pages';
 import { pageNodeOf, pageIdOf, pageRunOf, placedPagesOf, type PageTreeReader } from './pageNodes';
 import type { AnyScene } from 'core/scene/anyScene';
 
@@ -255,9 +255,9 @@ function axisShift(min: number, max: number, lo: number, size: number): number {
   return 0;
 }
 
-/** The smallest shift that leaves at least 1 world unit of `bounds` overlapping `pageRect` (all of it, when
- *  `bounds` is thinner than that). `{ dx: 0, dy: 0 }` for a box already on the page. */
+/** Keep overlapping bounds in place. Bring off-page bounds in by up to one world unit per axis. */
 export function keepOnPage(pageRect: Bounds, bounds: Bounds): { dx: number; dy: number } {
+  if (pageOverlap(pageRect, bounds) !== null) return { dx: 0, dy: 0 };
   return {
     dx: axisShift(pageRect.x, pageRect.x + pageRect.width, bounds.x, bounds.width),
     dy: axisShift(pageRect.y, pageRect.y + pageRect.height, bounds.y, bounds.height),

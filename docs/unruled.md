@@ -13226,3 +13226,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-01 (the ruling's direction): a UnitField discards its draft and composition on form reset and
   restores its mount value through onChange or onClear. Held and mixed fields do not report a value change
   (ui.components.NumberField.components D51).
+
+## Minimum overlap when placing content on paper
+
+- 2027-01-02 (the ruling's direction, scour fix 2725): Content that overlaps a page keeps its position. The
+  one-unit minimum only applies when shifting content fully outside the page (core.core.pages D51).
