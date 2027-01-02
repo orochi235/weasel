@@ -60,7 +60,9 @@ export function createProjectConfigs(
         for (const pattern of includes ?? ['**/*']) {
           const prefix = pattern.split(/[*?]/, 1)[0] ?? '';
           const explicit = !/[*?]/.test(pattern);
-          const directory = explicit ? (sys.directoryExists(posixResolve(base, prefix)) ? prefix : dirname(prefix)) : dirname(prefix + (prefix.endsWith('/') ? '_' : ''));
+          const directory = explicit && (!/\.[^/]+$/.test(prefix) || sys.directoryExists(posixResolve(base, prefix)))
+            ? prefix
+            : prefix.endsWith('/') ? prefix : dirname(prefix);
           outside(posixResolve(base, directory));
         }
         return sys.readDirectory(base, extensions, excludes, includes, depth);
@@ -69,7 +71,7 @@ export function createProjectConfigs(
     const source = tsm.readJsonConfigFile(file, sys.readFile);
     const parsed = tsm.parseJsonSourceFileConfigFileContent(source, directories ? host : sys, dirname(file), undefined, file);
     watched.push(...(source.extendedSourceFiles ?? []));
-    for (const path of [...(source.extendedSourceFiles ?? []), file, ...parsed.fileNames]) {
+    for (const path of [...(source.extendedSourceFiles ?? []), file, ...(parsed.raw?.files ?? []).map((path: string) => posixResolve(dirname(file), path))]) {
       if (!path.split('/').includes('node_modules')) outside(dirname(path));
     }
     return parsed;

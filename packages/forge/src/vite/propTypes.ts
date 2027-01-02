@@ -22,8 +22,8 @@ export interface PropReader {
    * neither names one.
    */
   api(file: string, fallback?: string): ReadApi | null;
+  /** Marks the configured set of scripts and declarations stale. */
   filesChanged(): void;
-
 }
 
 /** React's own declarations and TypeScript's libraries: every DOM attribute and event handler an element takes. */
