@@ -66,32 +66,45 @@ export function contributionEntries(tools: Pick<ToolsApi, 'registry' | 'ambient'
 
 /** One role's installation: the hosts it binds to, and how to install it. */
 interface KeyedInstall {
-  readonly callback: object;
   readonly targets: readonly unknown[];
   readonly install: () => () => void;
 }
 
+type Installations<T> = Map<string, Map<object, T>>;
+
+function setInstallation<T>(items: Installations<T>, key: string, callback: object, item: T): void {
+  let roles = items.get(key);
+  if (!roles) items.set(key, roles = new Map());
+  roles.set(callback, item);
+}
+
 /**
- * Keep one installation per key alive: install keys that appeared, tear down
- * keys that went, and reinstall a key whose targets changed. The entry id, role, and callback
- * identify an installation even when the host re-wraps the entry.
+ * Reconcile each installation by entry id, role, and callback, so re-wrapping an entry keeps its roles.
  */
-function useKeyedInstall(items: ReadonlyMap<string, KeyedInstall>): void {
-  const live = useRef(new Map<string, Omit<KeyedInstall, 'install'> & { teardown: () => void }>());
+function useKeyedInstall(items: Installations<KeyedInstall>): void {
+  type Installed = Pick<KeyedInstall, 'targets'> & { teardown: () => void };
+  const live = useRef<Installations<Installed>>(new Map());
   useEffect(() => {
-    for (const [key, installed] of live.current) {
-      const next = items.get(key);
-      if (next && next.callback === installed.callback && sameList(next.targets, installed.targets)) continue;
-      installed.teardown();
-      live.current.delete(key);
+    for (const [key, roles] of live.current) {
+      for (const [callback, installed] of roles) {
+        const next = items.get(key)?.get(callback);
+        if (next && sameList(next.targets, installed.targets)) continue;
+        installed.teardown();
+        roles.delete(callback);
+      }
+      if (roles.size === 0) live.current.delete(key);
     }
-    for (const [key, { callback, targets, install }] of items) {
-      if (live.current.has(key)) continue;
-      live.current.set(key, { callback, targets, teardown: install() });
+    for (const [key, roles] of items) {
+      for (const [callback, { targets, install }] of roles) {
+        if (live.current.get(key)?.has(callback)) continue;
+        setInstallation(live.current, key, callback, { targets, teardown: install() });
+      }
     }
   });
   useEffect(() => () => {
-    for (const installed of live.current.values()) installed.teardown();
+    for (const roles of live.current.values()) {
+      for (const installed of roles.values()) installed.teardown();
+    }
     live.current.clear();
   }, []);
 }
@@ -152,14 +165,14 @@ export function useContributionRoles(
   }
 
   const reader = depRegistry ?? NO_DEPS;
-  const installs = new Map<string, KeyedInstall>();
+  const installs = new Map<string, Map<object, KeyedInstall>>();
   for (const entry of entries) {
     const watch = entry.watch;
     if (watch && depRegistry) {
-      installs.set(`watch:${entry.id}`, { callback: watch, targets: [depRegistry], install: () => watch(() => depRegistry.changed?.()) });
+      setInstallation(installs, `watch:${entry.id}`, watch, { targets: [depRegistry], install: () => watch(() => depRegistry.changed?.()) });
     }
     const attach = entry.attach;
-    if (attach && api) installs.set(`attach:${entry.id}`, { callback: attach, targets: [api, depRegistry], install: () => attach(api, reader) });
+    if (attach && api) setInstallation(installs, `attach:${entry.id}`, attach, { targets: [api, depRegistry], install: () => attach(api, reader) });
   }
   useOrderedDeps(entries, depRegistry);
   useKeyedInstall(installs);
