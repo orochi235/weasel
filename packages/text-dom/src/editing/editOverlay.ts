@@ -71,8 +71,8 @@ export function openEditOverlay(
   const loading = holdFor > 0 || node.carried
     ? holdForFaces(style, node.carried ? domToRuns(overlay) : node.runs ?? [], container.ownerDocument, node.text)
     : null;
-  const hold = holdFor > 0 ? loading : null;
-  if (!hold) overlay.setAttribute(OVERLAY_FACE_STATUS, holdFor > 0 ? 'loaded' : 'unverified');
+  const hold = holdFor > 0 && loading !== 'fallback' ? loading : null;
+  if (!hold) overlay.setAttribute(OVERLAY_FACE_STATUS, holdFor <= 0 ? 'unverified' : loading === 'fallback' ? loading : 'loaded');
   if (hold) overlay.style.opacity = '0';
   const styleEl = installSelectionStyle(container, overlayClass, style);
   const boxes = mountOverlayBoxes(container, overlay);
@@ -133,6 +133,6 @@ export function openEditOverlay(
 
 /** Run `onLoad`'s callback once `hold` settles. Made apart from the overlay's scope, so a load that stalls holds only
  *  the box, which the overlay empties when its hold ends, and not the overlay. */
-function releaseOnLoad(hold: Promise<unknown>, onLoad: { readonly current: ((status: 'loaded' | 'fallback') => void) | null }): void {
-  void hold.then(() => onLoad.current?.('loaded'), () => onLoad.current?.('fallback'));
+function releaseOnLoad(hold: Promise<'loaded' | 'fallback'>, onLoad: { readonly current: ((status: 'loaded' | 'fallback') => void) | null }): void {
+  void hold.then((outcome) => onLoad.current?.(outcome));
 }

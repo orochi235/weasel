@@ -49,6 +49,11 @@ describe('openingRange', () => {
 });
 
 describe('holdForFaces', () => {
+  it('reports a rejected CSS font load as fallback', async () => {
+    const doc = { fonts: { check: () => false, load: () => Promise.reject(new Error('missing face')) } } as unknown as Document;
+    await expect(holdForFaces(resolveTextStyle({ fontFamily: 'Web Font' }), [], doc)).resolves.toBe('fallback');
+  });
+
   it('waits on a face the page\'s CSS defines and is still loading', async () => {
     let loaded = (): void => {};
     const fonts = {
