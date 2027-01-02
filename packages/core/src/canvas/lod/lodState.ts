@@ -166,6 +166,16 @@ function lodStateWith(owed: Emitter): LodState & ViewRecords {
     }
     return undefined;
   };
+  function* ownedPicks(): Iterable<readonly [string, LodPick]> {
+    const seen = walks.size > 1 ? new Set<string>() : undefined;
+    for (const map of walks.values()) {
+      for (const entry of map) {
+        if (seen?.has(entry[0])) continue;
+        seen?.add(entry[0]);
+        yield entry;
+      }
+    }
+  }
   return {
     rungOf: (id) => find(id)?.rung,
     skips: (id) => find(id)?.skip === true,
@@ -197,10 +207,10 @@ function lodStateWith(owed: Emitter): LodState & ViewRecords {
     fading: () => fades.size > 0,
     subscribe: owed.subscribe,
     *skipping() {
-      for (const m of walks.values()) for (const [id, pick] of m) if (pick.skip) yield [id, pick.rung];
+      for (const [id, pick] of ownedPicks()) if (pick.skip) yield [id, pick.rung];
     },
     *rungs() {
-      for (const m of walks.values()) for (const [id, pick] of m) if (pick.skip || pick.rung !== 'full') yield [id, pick.rung, pick.skip];
+      for (const [id, pick] of ownedPicks()) if (pick.skip || pick.rung !== 'full') yield [id, pick.rung, pick.skip];
     },
     keep(keys) {
       const kept = new Set(keys);
