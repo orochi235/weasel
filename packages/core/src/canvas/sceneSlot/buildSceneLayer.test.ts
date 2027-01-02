@@ -245,8 +245,9 @@ describe('a cached scene layer', () => {
 
   it('keeps a tiled layer to its damage, its deps cover the collapse size and paint configuration', () => {
     const scene = createScene<{ label: string }, 'still', typeof POSE>({ systemLayers: [{ id: 'still' }] });
+    const source = { bounds: () => null, damage: { since: () => [] } };
     const deps = (lod?: { collapseBelowPx: number }, postProcess?: () => DrawCommand[]) => {
-      const cfg = { drawOne: () => [], stampOf: createSceneLayerStamps(scene), tiles: { still: {} }, postProcess, ...(lod ? { lod } : {}) };
+      const cfg = { drawOne: () => [], stampOf: createSceneLayerStamps(scene), tiles: { still: {} }, tileSourceFor: () => source, postProcess, ...(lod ? { lod } : {}) };
       const [only] = buildSceneLayers(cfg as never, sceneToAdapter(scene) as never, () => null, () => null);
       return only!.layer.deps!(null, { x: 0, y: 0, scale: { x: 2, y: 2 } }, { width: 1, height: 1, dpr: 1 });
     };
