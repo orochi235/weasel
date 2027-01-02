@@ -6,6 +6,7 @@ import { actSettled } from '@weasel-js/react/testing/renderSettled';
 import { composedParent } from './composedParent';
 import { shown } from './shown';
 import { withIcons } from './withIcons';
+import { withStoryHost } from './withStoryHost';
 
 // The font-cascade harness: each story renders inside a container set in a face of its own, and every element a kit
 // component made must set its text in that face, or in a role's. The rule it holds components to is "Font families"
@@ -276,18 +277,13 @@ export async function caseStrays(
   Story: ComponentType,
   { kit, mounted, wrap: Wrap = Bare }: { kit: Kit; mounted: Set<unknown>; wrap?: ComponentType<{ children: ReactNode }> },
 ): Promise<string[]> {
-  const host = document.body.appendChild(document.createElement('div'));
-  host.setAttribute('data-font-probe', '');
-  let view: { unmount(): void } | null = null;
-  try {
-    view = render(<Wrap><Story /></Wrap>, { container: host, wrapper: withIcons });
+  return withStoryHost(async (host, mounted) => {
+    host.setAttribute('data-font-probe', '');
+    mounted(render(<Wrap><Story /></Wrap>, { container: host, wrapper: withIcons }));
     await settle(host);
     mountedTypes(host, mounted);
     return drawnRoots(host).flatMap((node) => strays(node, kit));
-  } finally {
-    view?.unmount();
-    host.remove();
-  }
+  });
 }
 
 /** One test per case, failing on text in a face it should not be in, then one that every component was mounted. */
