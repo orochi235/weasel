@@ -1,3 +1,4 @@
+import { pageIdOfNode } from '../scene/layers/pageMembership';
 import type { AnyScene } from 'core/scene/anyScene';
 import { AUTO_POSE_DESCRIPTOR } from '../geometry/autoPoseDescriptor';
 import { poseDescriptorForNode, translatePoseViaDescriptor } from '../geometry/poseDescriptor';
@@ -7,7 +8,7 @@ import { composesFrames, composeWorldPose, rebaseLocalPose } from '../scene/posi
 import { sameValue } from '../scene/posing/sameValue';
 import { scenePoseAdapter } from '../scene/store/scenePoseAdapter';
 import type { NodeId, RectPose } from '../scene/types';
-import { pageNodeOf, pagePoses, runPose } from './pageNodes';
+import { pageIdsOf, pagePoses, runPose } from './pageNodes';
 import type { Page, PageLayoutOptions } from './pages';
 
 /** Bring `run`'s page nodes and the run itself to where `layout` places `pages` (`pagePoses`, `runPose`), so the
@@ -19,9 +20,10 @@ export function writeRunPlaces(scene: AnyScene, run: NodeId, pages: readonly Pag
   const previous = scene.get(run)!.pose as RectPose;
   const kept = composesFrames(scene.composition) && (pose.x !== previous.x || pose.y !== previous.y)
     ? captureRunArtwork(scene, run) : null;
+  const byPage = new Map(pageIdsOf(scene, run).map((id) => [pageIdOfNode(id, scene.get(id)!.page), id]));
   for (const page of pages) {
-    const id = pageNodeOf(scene, page.id);
-    if (id === null) continue;
+    const id = byPage.get(page.id);
+    if (id === undefined) continue;
     const pose = scene.get(id)!.pose as RectPose;
     const to = { ...pose, ...poses.get(page.id)! };
     if (!sameValue(pose, to)) writePagePose(scene, id, pose, to);

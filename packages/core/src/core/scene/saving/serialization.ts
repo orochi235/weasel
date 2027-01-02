@@ -186,21 +186,27 @@ function repairSavedPageMembership<TSpec extends { id?: NodeId; parent?: NodeId 
     }
   }
   if (run === undefined) return;
-  const pages = specs.filter((spec) => spec.parent === run && spec.page !== undefined);
-  const byNode = new Set(pages.map((spec) => spec.id!));
-  const used = new Set<string>();
-  for (const spec of pages) {
-    const id = spec.id!;
-    const page = spec.page!;
-    const key = pageIdOfNode(id, page);
-    if (key === id) continue;
-    if (used.has(key) || byNode.has(key as NodeId)) {
-      const { id: _id, ...metadata } = page;
-      spec.page = metadata;
-      console.warn(`[weasel] Scene: "${id}" has a duplicate page id "${key}", which is dropped`);
+  const claimed = new Map<string, TSpec>();
+  const conflicts = new Set<TSpec>();
+  for (const spec of specs) {
+    if (spec.parent !== run || spec.page === undefined) continue;
+    const key = pageIdOfNode(spec.id!, spec.page);
+    const other = claimed.get(key);
+    if (other === undefined || key === spec.id) {
+      if (other !== undefined) conflicts.add(other);
+      claimed.set(key, spec);
     } else {
-      used.add(key);
+      conflicts.add(spec);
     }
+  }
+  for (const spec of conflicts) {
+    const id = spec.id!;
+    const other = claimed.get(id);
+    if (other !== undefined && other !== spec) conflicts.add(other);
+    claimed.set(id, spec);
+    const { id: key, ...metadata } = spec.page!;
+    spec.page = metadata;
+    console.warn(`[weasel] Scene: "${id}" has a duplicate page id "${key}", which is dropped`);
   }
 }
 
