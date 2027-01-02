@@ -310,7 +310,8 @@ function useWheelSteps(
       // A pause between events ends the gesture, and what it left short of a step with it.
       if (e.timeStamp - last > WHEEL_GESTURE_GAP_MS) travel = 0;
       last = e.timeStamp;
-      const px = wheelPixels(e, { x: window.innerWidth, y: window.innerHeight });
+      const view = el.ownerDocument.defaultView;
+      const px = wheelPixels(e, { x: view?.innerWidth ?? 0, y: view?.innerHeight ?? 0 });
       // A mouse without a horizontal wheel sends shift+wheel as vertical, which the page scrolls sideways.
       const { x: dx, y: dy } = e.shiftKey && e.deltaX === 0 ? { x: px.y, y: 0 } : px;
       if (dx === 0 && dy === 0) return;
