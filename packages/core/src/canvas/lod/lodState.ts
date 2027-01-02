@@ -40,8 +40,8 @@ export type LodPicksByView = (viewId: string | null, id: string) => LodPick | un
 
 /** A view's level-of-detail record: one map per walk key, replaced whole by each walk. */
 export interface LodState {
-  /** The rung this view drew `id` at in its last frame, or undefined for a node it did not visit
-   *  or that has one rung. */
+  /** The rung this view drew `id` at in its last frame, or undefined when it has no recorded pick.
+   *  Nodes that always paint at plain full need no entry. */
   rungOf(id: string): RungId | undefined;
   /** Whether `id` was drawn in its last frame at a rung that skips its children. */
   skips(id: string): boolean;
