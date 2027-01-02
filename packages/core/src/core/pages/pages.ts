@@ -124,12 +124,22 @@ export function pageAt(
  *  which ranks a box of no area (a straight line) by the length of it on the page. `null` when they do not
  *  overlap: a box only touching
  *  the page counts only along an axis where the box itself has no extent, as a point or a line on an edge does. */
-export function pageOverlap(page: Bounds, b: Bounds): readonly [area: number, span: number] | null {
-  const w = Math.min(page.x + page.width, b.x + b.width) - Math.max(page.x, b.x);
-  const h = Math.min(page.y + page.height, b.y + b.height) - Math.max(page.y, b.y);
-  if (w < 0 || h < 0 || (w === 0 && b.width > 0) || (h === 0 && b.height > 0)) return null;
+function pageOverlap(page: Bounds, b: Bounds): readonly [area: number, span: number] | null {
+  const w = axisOverlap(page.x, page.width, b.x, b.width);
+  const h = axisOverlap(page.y, page.height, b.y, b.height);
+  if (w < 0 || h < 0) return null;
   const area = w * h;
   return [area, area > 0 ? 0 : w + h];
+}
+
+function axisOverlap(start: number, size: number, lo: number, extent: number): number {
+  const span = Math.min(start + size, lo + extent) - Math.max(start, lo);
+  return span === 0 && extent > 0 ? -1 : span;
+}
+
+export function pageOverlaps(page: Bounds, box: Bounds): boolean {
+  return axisOverlap(page.x, page.width, box.x, box.width) >= 0
+    && axisOverlap(page.y, page.height, box.y, box.height) >= 0;
 }
 
 /**

@@ -48,7 +48,7 @@ export interface LockGuard<TLayer extends string> {
   /** Whether a `lifted` is running. */
   isLifted(): boolean;
   /** Call out to scene subscribers with the ordinary lock checks in effect. */
-  enforced<T>(fn: () => T): T;
+  enforced<T>(around: (fn: () => T) => T, fn: () => T): T;
 }
 
 export function createLockGuard<TData, TLayer extends string, TPose>(
@@ -87,11 +87,12 @@ export function createLockGuard<TData, TLayer extends string, TPose>(
       }
     },
     isLifted: () => bypass > 0,
-    enforced(fn) {
+    enforced(around, fn) {
       const previous = bypass;
+      if (previous === 0) return around(fn);
       bypass = 0;
       try {
-        return fn();
+        return around(fn);
       } finally {
         bypass = previous;
       }

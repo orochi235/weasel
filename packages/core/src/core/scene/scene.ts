@@ -193,7 +193,7 @@ function buildScene<TData, TLayer extends string, TPose>(
   const { state, locks, reads } = doc;
   // The notifier calls its subscribers with no session acting; the sessions are made over it, so it reads them late.
   let outside = (fn: () => void): void => fn();
-  const notifier = createNotifier((fn) => locks.enforced(() => outside(fn)), () => sessions.forgetGone());
+  const notifier = createNotifier((fn) => locks.enforced(outside, fn), () => sessions.forgetGone());
   const mode = createEditMode();
   const sessions = sceneSessions(doc, notifier, doc.memory.lineage.differs);
   outside = sessions.outside;

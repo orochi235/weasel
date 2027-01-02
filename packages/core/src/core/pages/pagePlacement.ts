@@ -4,7 +4,7 @@
  */
 import type { Bounds } from '@weasel-js/routing';
 import type { NodeId, Scene } from '../scene/types';
-import { pageAt, pageHolding, pageOfBounds, pageBoundsRect, pageOverlap, type PlacedPage } from './pages';
+import { pageAt, pageHolding, pageOfBounds, pageBoundsRect, pageOverlaps, type PlacedPage } from './pages';
 import { pageNodeOf, pageIdOf, pageRunOf, placedPagesOf, type PageTreeReader } from './pageNodes';
 import type { AnyScene } from 'core/scene/anyScene';
 
@@ -298,7 +298,7 @@ function axisShift(min: number, max: number, lo: number, size: number): number {
 /** Keep overlapping drawn bounds in place. Bring off-page axis-aligned drawn bounds in by up to one unit per axis. */
 export function keepOnPage(pageRect: Bounds, bounds: Bounds): { dx: number; dy: number } {
   const rect = pageBoundsRect(bounds);
-  if (pageOverlap(pageRect, rect) !== null) return { dx: 0, dy: 0 };
+  if (pageOverlaps(pageRect, rect)) return { dx: 0, dy: 0 };
   return {
     dx: axisShift(pageRect.x, pageRect.x + pageRect.width, rect.x, rect.width),
     dy: axisShift(pageRect.y, pageRect.y + pageRect.height, rect.y, rect.height),
