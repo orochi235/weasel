@@ -48,7 +48,7 @@ function tessellateRect(p: RectPath): Mesh {
 }
 
 /** The contours a fill covers: all of them, or only those a `Z` closed. */
-export function flattenPolygon(p: PolygonPath, tolerance: number): FlattenedContours {
+export function flattenPolygon(p: PolygonPath, tolerance: number | ((command: number) => number)): FlattenedContours {
   const closed = new Set<number>();
   const all = flattenContours(p, tolerance, closed);
   if (fillsOpenSubpaths(p)) return all;
@@ -68,7 +68,7 @@ export function flattenPolygon(p: PolygonPath, tolerance: number): FlattenedCont
 }
 
 /** Flatten every contour, noting in `closed` the index of each one a `Z` ends. */
-function flattenContours(p: PolygonPath, tolerance: number, closed: Set<number>): FlattenedContours {
+function flattenContours(p: PolygonPath, tolerance: number | ((command: number) => number), closed: Set<number>): FlattenedContours {
   const { commands, coords } = p;
   const out: number[] = [];
   const anchorA: number[] = [];
@@ -93,7 +93,7 @@ function flattenContours(p: PolygonPath, tolerance: number, closed: Set<number>)
     anchorT[lastIdx] = 0;
   };
 
-  forEachSegment(commands, coords, (cmd, coordIdx, prevX, prevY, _i, opensSubpath) => {
+  forEachSegment(commands, coords, (cmd, coordIdx, prevX, prevY, command, opensSubpath) => {
     if (opensSubpath) {
       contourStarts.push(out.length / 2);
       out.push(prevX, prevY);
@@ -125,7 +125,7 @@ function flattenContours(p: PolygonPath, tolerance: number, closed: Set<number>)
           prevX, prevY,
           coords[coordIdx], coords[coordIdx + 1],
           coords[coordIdx + 2], coords[coordIdx + 3],
-          tolerance, out, arcAccum,
+          typeof tolerance === 'number' ? tolerance : tolerance(command), out, arcAccum,
         );
         pushCurveAnchors(anchorStart, arcAccum, total, target);
         prevAnchor = target;
@@ -141,7 +141,7 @@ function flattenContours(p: PolygonPath, tolerance: number, closed: Set<number>)
           coords[coordIdx], coords[coordIdx + 1],
           coords[coordIdx + 2], coords[coordIdx + 3],
           coords[coordIdx + 4], coords[coordIdx + 5],
-          tolerance, out, arcAccum,
+          typeof tolerance === 'number' ? tolerance : tolerance(command), out, arcAccum,
         );
         pushCurveAnchors(anchorStart, arcAccum, total, target);
         prevAnchor = target;
