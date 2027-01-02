@@ -6,6 +6,9 @@
 import { describe, expect, it } from 'vitest';
 import { sceneToAdapter } from '../sceneAdapter/sceneAdapter';
 import { buildSceneTree } from './buildSceneTree';
+import { composeWorldPose } from 'core/scene/posing/composeFrame';
+import { definesFrame } from 'core/scene/posing/effectivePose';
+import { adapterPickSource } from '../picking/adapterPickSource';
 import {
   FRAME_FIXTURE_IDS,
   FRAME_FIXTURE_LOCAL,
@@ -139,4 +142,37 @@ describe('the clipboard captures a framed root in world coordinates', () => {
     const item = (snap.items as { id: string; pose: RectPose }[])[0];
     expectSamePose(item.pose, FRAME_FIXTURE_LOCAL.a);
   });
+});
+
+it('agrees with the pose fold and picks for child-specific frames and null poses', () => {
+  type Pose = number | null;
+  const nodes = [
+    { id: 'root', kind: 'group', layer: 'main', parent: null, pose: null },
+    { id: 'envelope', kind: 'group', layer: 'main', parent: 'root', pose: 1, dependsOn: 'children', derivePose: () => 1 },
+    { id: 'a', kind: 'mark', layer: 'main', parent: 'envelope', pose: 5 },
+    { id: 'b', kind: 'mark', layer: 'main', parent: 'envelope', pose: 5 },
+    { id: 'c', kind: 'mark', layer: 'main', parent: 'root', pose: 5 },
+  ];
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const compose = (parent: Pose, child: Pose): Pose => parent === null ? 2 * (child ?? 0) : parent + (child ?? 0);
+  const adapter = {
+    getLayers: () => [{ id: 'main', visible: true }],
+    getNode: (id: string) => byId.get(id),
+    getPose: (id: string) => byId.get(id)!.pose,
+    getParent: (id: string) => byId.get(id)!.parent,
+    getChildren: (id: string | null) => nodes.filter((node) => node.parent === id).map((node) => node.id),
+    composePose: compose,
+    childFrame: (_id: string, world: Pose, child?: string) => child === 'b' ? 10 : world,
+    definesFrame: (id: string) => definesFrame(byId.get(id)! as never),
+  };
+  const painted = new Map<string, Pose>();
+  buildSceneTree(adapter, (node, pose) => { painted.set(node.id, pose); return []; }, VIEW);
+  const source = adapterPickSource(adapter);
+  const picked = new Map(source.order().map((node) => [node.id, node.pose]));
+  for (const node of nodes) {
+    const world = composeWorldPose(adapter, node.id, compose);
+    expect(painted.get(node.id), node.id).toBe(world);
+    expect(picked.get(node.id), node.id).toBe(world);
+  }
+  expect(painted.get('c')).toBe(10);
 });

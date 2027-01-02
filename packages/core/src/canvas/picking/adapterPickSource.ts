@@ -1,3 +1,4 @@
+import { composeInFrame, type WorldFrame } from 'core/scene/posing/composeFrame';
 import { createPart } from '@weasel-js/registry';
 import { DRAWS_CHILDREN, DRAWS_NOTHING, drawnParts } from 'core/scene/nodeFields/drawnParts';
 import { isPageStructure } from 'core/scene/nodeState/nodeGates';
@@ -86,9 +87,13 @@ export function adapterPickSource<TPose>(
 
   const answersWorld = typeof adapter.getWorldPose === 'function';
   const compose = answersWorld ? undefined : adapter.composePose?.bind(adapter);
+  const scrolled = compose ? adapter.childFrame?.bind(adapter) : undefined;
   const reads = compose === undefined ? adapter : readsOf(adapter as PickAdapter<unknown>) as PickAdapter<TPose>;
-  const worldPose = (id: string): TPose =>
-    walkedPoses.get(id) ?? (reads.getWorldPose ? reads.getWorldPose(id) : adapter.getPose(id));
+  const worldPose = (id: string): TPose => {
+    const pose = walkedPoses.get(id);
+    if (pose !== undefined || walkedPoses.has(id)) return pose as TPose;
+    return reads.getWorldPose ? reads.getWorldPose(id) : adapter.getPose(id);
+  };
   const derived = adapterDerivedPathOf(reads);
   const candidates = candidatesOf(adapter) as WeakMap<object, Map<string, PickCandidate<TPose>>>;
   return {
@@ -104,7 +109,7 @@ export function adapterPickSource<TPose>(
       const nextLocked = new Set<string>();
       const poses = new Map<string, TPose>();
       const seen = new Set<string>();
-      const visit = (parentId: string | null, parent: PickCandidate<TPose> | null, frame: TPose | null, lockedAbove: boolean, unscrolled: TPose | null): void => {
+      const visit = (parentId: string | null, parent: PickCandidate<TPose> | null, frame: WorldFrame<TPose> | null, lockedAbove: boolean): void => {
         for (const childId of adapter.getChildren(parentId)) {
           // A cycle mid-reparent paints each node once, so the walk takes each once.
           if (seen.has(childId)) continue;
@@ -113,9 +118,10 @@ export function adapterPickSource<TPose>(
           if (raw == null || parts === DRAWS_NOTHING) continue;
           seen.add(childId);
           const local = adapter.getPose(childId);
-          const parentFrame = raw.scrollWithParent === false ? unscrolled : frame;
           const pose = answersWorld ? adapter.getWorldPose!(childId)
-            : compose && parentFrame !== null ? compose(parentFrame, local) : local;
+            : compose && frame !== null
+              ? composeInFrame(compose, raw.scrollWithParent === false ? undefined : scrolled, frame.id, frame.world, childId, local)
+              : local;
           poses.set(childId, pose);
           const node = candidateOf(candidates, raw, childId, pose);
           if (parent) next.set(childId, parent);
@@ -126,12 +132,11 @@ export function adapterPickSource<TPose>(
           (at === undefined ? elsewhere : byLayer[at]).push(node);
           if ((parts & DRAWS_CHILDREN) === 0) continue;
           const framed = compose && definesFrame(raw as never);
-          const childFrame = !compose ? null
-            : framed ? (adapter.childFrame ? adapter.childFrame(childId, pose) : pose) : frame;
-          visit(childId, node, childFrame, isLocked, framed ? pose : unscrolled);
+          const childFrame = framed ? { id: childId, world: pose } : frame;
+          visit(childId, node, childFrame, isLocked);
         }
       };
-      visit(null, null, null, false, null);
+      visit(null, null, null, false);
       parents = next;
       locked = nextLocked;
       walkedPoses = poses;
