@@ -164,7 +164,7 @@ export interface ViewRegistry extends ViewMarkerRegistry {
   list(): readonly ViewRegistration[];
   /** The live registration with `id`, if any. */
   get(id: string): ViewRegistration | undefined;
-  /** The source view painted under a canvas-local point, including noninteractive views. */
+  /** The innermost view the current stack places under a canvas-local point, by its live bounds. */
   viewAt(at: { x: number; y: number }, opts?: { except?: string }): ViewAt;
   /** What view `id` shows (`null`: the surface's root), or `null` while there is no such view. */
   aimOf(id: string | null): ViewAim | null;
