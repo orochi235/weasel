@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { workspaceEntries } from './lib/packageEntries.mjs';
 import { coreTsconfigPaths, tsconfigPaths as generatedPaths } from './lib/tsconfigPaths.mjs';
 import { weaselAliases } from './vite-aliases';
+import { packageDirs } from './lib/package-dirs.mjs';
 
 const REPO = resolve(__dirname, '..');
 const aliases = weaselAliases(REPO);
@@ -140,9 +141,9 @@ describe('rootDir', () => {
   // A config's `paths` reach into sibling packages, and TS 6 defaults `rootDir` to the config's own directory.
   it('is the repo root for every package, so one typechecked alone has no TS6059', () => {
     expect(compilerOptions('.')?.rootDir).toBe('.');
-    const own = readdirSync(join(REPO, 'packages'))
-      .filter((name) => existsSync(join(REPO, 'packages', name, 'tsconfig.json')))
-      .map((name) => [name, compilerOptions(join('packages', name))?.rootDir])
+    const own = packageDirs(REPO)
+      .filter(({ dir }) => existsSync(join(dir, 'tsconfig.json')))
+      .map(({ name, path }) => [name, compilerOptions(path)?.rootDir])
       .filter(([, rootDir]) => rootDir !== undefined);
     // Core and the icon plugin restate it: tsup resolves an inherited `rootDir` against the package.
     expect(own).toEqual([['core', '../..'], ['icons-plugin', '../..']]);

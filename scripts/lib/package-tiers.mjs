@@ -10,7 +10,8 @@
  * - `other` is the rest: hosts, apps, file formats, tooling. One that doesn't reach core at all is
  *   drawn as standalone, which is a fact about the graph and not declared.
  */
-import { publishableWorkspaces } from './workspaces.mjs';
+import { publishableWorkspaces, repoRoot } from './workspaces.mjs';
+import { relative } from 'node:path';
 
 export const TIERS = ['base', 'core', 'plugin', 'other'];
 export const SCOPE = '@weasel-js/';
@@ -59,8 +60,8 @@ export function tierProblems(packages) {
   const closure = closureOf(packages);
   const base = closure('core');
   const problems = [];
-  for (const [name, { tier }] of packages) {
-    const where = `packages/${name}/package.json`;
+  for (const [name, { dir, tier }] of packages) {
+    const where = `${dir ? relative(repoRoot, dir) : `packages/${name}`}/package.json`;
     if (!TIERS.includes(tier)) {
       problems.push(`${where} has ${tier === undefined ? 'no "weasel.tier"' : `"weasel.tier": "${tier}"`}; ` +
         `set it to one of ${TIERS.join(', ')}.`);

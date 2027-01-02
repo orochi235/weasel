@@ -16,6 +16,6 @@ export const rerunStep = (step, text) => {
   if (step !== 'npm run check:unnameable') return null;
   const names = unnameablePackagesIn(text);
   if (!names.length) return null;
-  const dirs = names.map((n) => `$(ls -d packages/${n} apps/${n} 2>/dev/null)`).join(' ');
+  const dirs = names.map((n) => `$(ls -d packages/${n} packages/*/${n} apps/${n} 2>/dev/null)`).join(' ');
   return `npm run -s check:unnameable -- --build ${dirs}`;
 };

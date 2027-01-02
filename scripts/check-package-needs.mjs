@@ -16,6 +16,7 @@ import { REACT_FREE_ENTRIES } from './react-free-entries.mjs';
 import { renderReadme } from './readme-packages.mjs';
 import { exitUnlessOwnInstall } from './lib/own-install.mjs';
 import { cli } from './lib/help.mjs';
+import { packageDir } from './lib/package-dirs.mjs';
 
 const { values } = cli(import.meta.url, {
   summary: "Holds the README's package table to what the code measures, each package's `weasel.needs` to the WebGL2 and WebAudio it uses, and each React-free entry to typechecking without React (and without lib.dom unless marked).",
@@ -72,7 +73,7 @@ const sources = (dir) =>
     return /\.tsx?$/.test(f) && !/\.(test|spec|stories|story)\./.test(f) ? [p] : [];
   });
 for (const [name, t] of traits) {
-  for (const file of sources(join(repoRoot, 'packages', name, 'src'))) {
+  for (const file of sources(join(packageDir(name, repoRoot), 'src'))) {
     const text = readFileSync(file, 'utf8');
     for (const [need, re] of USES) {
       if (!t[need] && re.test(text)) {

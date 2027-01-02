@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, matchesGlob } from 'node:path';
 import { isTestFile } from './fleet-triggers.mjs';
+import { workspaceOf } from './package-dirs.mjs';
 
 /** Untracked and not ignored, so `onto test` sends it with the tree and the next sync cleans it away. */
 export const MARKER = '.onto/fleet-tree.json';
@@ -93,7 +94,7 @@ export const lockScope = (before, after) => {
     if (JSON.stringify(was[key]) === JSON.stringify(now[key])) continue;
     const link = now[key]?.link ? now[key] : was[key]?.link ? was[key] : undefined;
     if (link) dirs.add(link.resolved);
-    else if (/^packages\/[^/]+$/.test(key)) dirs.add(key);
+    else if (/^packages\/[^/]+(?:\/(?!node_modules)[^/]+)?$/.test(key)) dirs.add(key);
     else return null;
   }
   return [...dirs].sort();
@@ -103,15 +104,15 @@ export const lockScope = (before, after) => {
  * What a branch run changes, as repo paths: `changed`, the marker's `select` list, `reshaped`, the
  * ones in it the branch adds or deletes, and `seed`, what the run selects tests from. Undefined, so
  * everything runs, unless the marker carries that list and is this run's, and when a listed path
- * matches one of `triggers`. A path matching `scoped` belongs to the workspace or app its first two
- * segments name, and so does the lockfile when the marker's `lockScope` lists what it touched: in
+ * matches one of `triggers`. A path matching `scoped` belongs to the workspace or app it
+ * is in, and so does the lockfile when the marker's `lockScope` lists what it touched: in
  * `seed` such a path is replaced by every file of what it belongs to, which reaches that package's
  * tests and its dependents' without running everything.
  */
 /** The workspace directories a changed path's tests are confined to, or undefined when it reaches past one. */
 export const scopeOf = (path, { scoped = [], lockScope }) => {
   if (path === LOCKFILE) return Array.isArray(lockScope) ? lockScope : undefined;
-  return scoped.some((glob) => matchesGlob(path, glob)) ? [path.split('/').slice(0, 2).join('/')] : undefined;
+  return scoped.some((glob) => matchesGlob(path, glob)) ? [workspaceOf(path)] : undefined;
 };
 
 /** Whether a branch changing `changed` runs every test: it changes a trigger no one workspace owns. */

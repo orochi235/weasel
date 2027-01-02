@@ -3,10 +3,11 @@
 // entry points and reports which ones lack a JSDoc block at their definition
 // site. Run `node scripts/audit-jsdoc.mjs --help` for options.
 import { Project, Node } from 'ts-morph';
-import { readFileSync, existsSync, readdirSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { cli } from './lib/help.mjs';
+import { packageDirs, workspaceNameOf } from './lib/package-dirs.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PACKAGES = join(ROOT, 'packages');
@@ -123,17 +124,12 @@ const project = new Project({
   skipAddingFilesFromTsConfig: false,
 });
 
-const packageDirs = readdirSync(join(ROOT, 'packages'), { withFileTypes: true })
-  .filter((d) => d.isDirectory())
-  .map((d) => d.name)
-  .filter((name) => (only ? name === only : true))
-  .sort();
+const selected = packageDirs(ROOT).filter(({ name }) => (only ? name === only : true));
 
 const records = [];
 const perPackage = [];
 
-for (const name of packageDirs) {
-  const pkgDir = join(ROOT, 'packages', name);
+for (const { name, dir: pkgDir } of selected) {
   const entries = await entryPoints(pkgDir);
   if (entries.length === 0) { perPackage.push({ pkg: name, entries: 0, total: 0, undocumented: 0, note: 'no resolvable src entry points' }); continue; }
 
@@ -172,7 +168,7 @@ for (const name of packageDirs) {
           entry: relative(ROOT, entry),
           file: relative(ROOT, file),
           line,
-          definedIn: relative(ROOT, file).split('/')[1] ?? '?',
+          definedIn: workspaceNameOf(relative(ROOT, file)) ?? '?',
           documented: doc.length > 0,
           internal: /@internal\b/.test(doc),
         };

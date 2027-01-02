@@ -20,6 +20,7 @@ import { fileURLToPath } from 'node:url';
 import { importSpecifiers } from './lib/imports.mjs';
 import { cli } from './lib/help.mjs';
 import { REACT_FREE_ENTRIES } from './react-free-entries.mjs';
+import { packageDir } from './lib/package-dirs.mjs';
 
 cli(import.meta.url, {
   summary:
@@ -41,7 +42,7 @@ function resolveWorkspace(spec) {
   const m = /^@weasel-js\/([^/]+)(?:\/(.+))?$/.exec(spec);
   if (m === null) return null;
   const [, pkg, sub] = m;
-  const dir = resolve(repoRoot, 'packages', pkg);
+  const dir = packageDir(pkg, repoRoot);
   const manifest = resolve(dir, 'package.json');
   if (!existsSync(manifest)) return null;
   const { exports: map } = JSON.parse(readFileSync(manifest, 'utf8'));

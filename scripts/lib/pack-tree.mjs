@@ -7,13 +7,14 @@ import { execFileSync } from 'node:child_process';
 import { mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { npmPack } from './npm-pack.mjs';
+import { packageDir } from './package-dirs.mjs';
 
-/** Packs `dirs` (names under `packages/`) into `tarballDir`; returns each one's manifest and tarball path. */
+/** Packs `dirs` (packages, by directory name) into `tarballDir`; returns each one's manifest and tarball path. */
 export async function packTarballs(repoRoot, dirs, tarballDir) {
   await mkdir(tarballDir, { recursive: true });
   const packed = [];
   for (const dir of dirs) {
-    const pkgDir = join(repoRoot, 'packages', dir);
+    const pkgDir = packageDir(dir, repoRoot);
     const out = npmPack(['--silent', '--pack-destination', tarballDir], pkgDir);
     const manifest = JSON.parse(await readFile(join(pkgDir, 'package.json'), 'utf8'));
     packed.push({ dir, manifest, tarball: join(tarballDir, out.trim().split('\n').pop()) });
@@ -21,7 +22,7 @@ export async function packTarballs(repoRoot, dirs, tarballDir) {
   return packed;
 }
 
-/** Packs `dirs` (names under `packages/`) into `nodeModules`; returns each one's manifest. */
+/** Packs `dirs` (packages, by directory name) into `nodeModules`; returns each one's manifest. */
 export async function packInto(repoRoot, dirs, nodeModules, tarballDir) {
   const packed = await packTarballs(repoRoot, dirs, tarballDir);
   for (const { manifest, tarball } of packed) {

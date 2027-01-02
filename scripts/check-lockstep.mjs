@@ -7,10 +7,11 @@
  * version quietly — `changeset version` has no reason to complain, and the
  * drift only shows up when a consumer installs two siblings that disagree.
  */
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cli } from './lib/help.mjs';
+import { packageDirs } from './lib/package-dirs.mjs';
 
 cli(import.meta.url, {
   summary: "Fails on a publishable workspace missing from the changesets `fixed` group, a group entry that is no published workspace, or a group whose versions have drifted apart.",
@@ -26,14 +27,11 @@ if (!existsSync(CONFIG)) {
 
 /** Every workspace under `packages/` that is actually published. */
 function publishable() {
-  const dir = join(ROOT, 'packages');
   const out = [];
-  for (const entry of readdirSync(dir)) {
-    const manifest = join(dir, entry, 'package.json');
-    if (!existsSync(manifest)) continue;
-    const pkg = JSON.parse(readFileSync(manifest, 'utf8'));
+  for (const { dir, path } of packageDirs(ROOT)) {
+    const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
     if (pkg.private === true || !pkg.name) continue;
-    out.push({ name: pkg.name, version: pkg.version, dir: `packages/${entry}` });
+    out.push({ name: pkg.name, version: pkg.version, dir: path });
   }
   return out.sort((a, b) => a.name.localeCompare(b.name));
 }

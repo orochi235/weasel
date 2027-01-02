@@ -5,6 +5,7 @@
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { packageDirs, workspaceNameOf } from '../lib/package-dirs.mjs';
 
 const RELEASE_ICONS = 'apps/site/releaseIcons.ts';
 /** The site's own table: a bare name in `releaseIcons.ts` is in its namespace. */
@@ -23,15 +24,13 @@ export const packageIconsIn = (source, own) => {
 /** Every `icons.table.json` the icon generator writes in `root`, by its namespace. */
 const tablesIn = (root) => {
   const tables = new Map();
-  for (const top of ['packages', 'apps']) {
-    const dir = join(root, top);
-    if (!existsSync(dir)) continue;
-    for (const name of readdirSync(dir)) {
-      for (const at of [join(dir, name, 'src', 'icons.table.json'), join(dir, name, 'icons.table.json')]) {
-        if (!existsSync(at)) continue;
-        const table = JSON.parse(readFileSync(at, 'utf8'));
-        tables.set(table.namespace, { ...tables.get(table.namespace), ...table.icons });
-      }
+  const apps = join(root, 'apps');
+  const dirs = [...packageDirs(root).map((p) => p.dir), ...(existsSync(apps) ? readdirSync(apps).map((name) => join(apps, name)) : [])];
+  for (const dir of dirs) {
+    for (const at of [join(dir, 'src', 'icons.table.json'), join(dir, 'icons.table.json')]) {
+      if (!existsSync(at)) continue;
+      const table = JSON.parse(readFileSync(at, 'utf8'));
+      tables.set(table.namespace, { ...tables.get(table.namespace), ...table.icons });
     }
   }
   return tables;
@@ -46,7 +45,7 @@ export const icons = ({ root }) => {
   const packages = existsSync(sourceAt) ? packageIconsIn(readFileSync(sourceAt, 'utf8'), own) : {};
   return {
     areas: {},
-    packageOf: (file) => /^packages\/([^/]+)\//.exec(file)?.[1] ?? null,
+    packageOf: (file) => (file.startsWith('packages/') ? (workspaceNameOf(file) ?? null) : null),
     packages,
     glyph: (ref) => {
       const at = ref.indexOf(':');

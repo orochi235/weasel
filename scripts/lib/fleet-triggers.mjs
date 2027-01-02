@@ -39,10 +39,11 @@ export const TRIGGERS = [...INPUTS, ...LOADED];
  * dependents' instead of everything. No config here loads them; the root and `packages/` ones stay global.
  */
 export const SCOPED = [
-  'packages/*/package.json',
+  'packages/{*,*/*}/package.json',
   'apps/*/package.json',
-  'packages/*/tsconfig*.json',
+  'packages/{*,*/*}/tsconfig*.json',
   '{packages,apps}/*/{vitest,vite}.config.*',
+  'packages/*/*/{vitest,vite}.config.*',
   'apps/*/tsconfig*.json',
 ];
 
@@ -81,6 +82,7 @@ export const TREE_READERS = [
   'scripts/control-sweep/judge.test.ts',
   'scripts/lib/crash-core.test.ts',
   'scripts/lib/fleet-triggers.test.ts',
+  'scripts/lib/package-dirs.test.ts',
   'scripts/release/fixes.test.ts',
   'scripts/theme-store.atomic.test.ts',
   'scripts/vite-aliases.test.ts',
