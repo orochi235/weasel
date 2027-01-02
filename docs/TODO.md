@@ -1161,3 +1161,9 @@ Defects a triage pass found too big for one fix run, each with the scour defects
 - **(P1) [agent]** Load failure: `apps/site/demos/__tests__/ResampleLabDemo.test.tsx > ResampleLabDemo > runs Resample from its button, then reruns it in place from the last-operation panel` failed in 3 runs and passed alone each time (e16431592, c970a1381, 7664f3529). Owner: site. Close when it passes in five full runs in a row on a loaded node.
 
 - **(P1) [agent]** Load failure: `packages/icons-plugin/src/plugin.build.test.ts` failed in 3 runs and passed alone each time (6c3fa4e38, e52fe7b8f, 1dbc4211c). Owner: icons-plugin. Close when it passes in five full runs in a row on a loaded node.
+
+- **(P1) [agent]** Load failure: `packages/forge/src/shell/barArgs.test.tsx > the params of a Bar story > lose the reset an edit brought once stepped, emptied, or set back to blank` failed in 3 runs and passed alone each time (5a7bd97de, c6f51efa4, 33f49cc3d). Owner: forge. Close when it passes in five full runs in a row on a loaded node.
+
+- **(P1) [agent]** Load failure: `packages/prefs/src/handEdited.faults.test.ts > a fault in a file a person edits > {"$version":"2","gates.max":7} at open is read as it is until it is put right` failed in 3 runs and passed alone each time (1dbc4211c, a8faadb81, 8a431f1bb). Owner: prefs. Close when it passes in five full runs in a row on a loaded node.
+
+- **(P1) [agent]** Load failure: `packages/prefs/src/handEdited.test.ts > a hand edit to a file a store writes > one to a record on its way to being migrated is not lost, watched: true` failed in 3 runs and passed alone each time (1dbc4211c, a8faadb81, 8a431f1bb). Owner: prefs. Close when it passes in five full runs in a row on a loaded node.
