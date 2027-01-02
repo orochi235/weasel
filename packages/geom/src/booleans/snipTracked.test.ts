@@ -1,7 +1,7 @@
 /** Where the points of a cut path came from: the operation says, so geometry two stretches of the source
  *  share never decides it. */
 import { describe, expect, it } from 'vitest';
-import { snipPathByPolylineTracked, snipPathsAtCrossings, snipPathsAtCrossingsTracked } from './index';
+import { snipPathByPolyline, snipPathByPolylineTracked, snipPathsAtCrossings, snipPathsAtCrossingsTracked } from './index';
 import { PATH_L, PATH_M, PATH_Z } from '../commands';
 import type { PolygonPath } from '../path';
 import type { PointOrigin } from '../paths/anchorOrigins';
@@ -67,4 +67,20 @@ describe('a snipped piece', () => {
     const whole = line(0, 0, 10, 0);
     expect(snipPathByPolylineTracked(whole, [{ x: 5, y: -5 }, { x: 5, y: 5 }])!.map((piece) => places(whole, piece))).toEqual([[0, 0.5], [0.5, 1]]);
   });
+});
+
+it.each([
+  [raw([PATH_M, PATH_L], [5, 5, 5, 5]), [2, 3]],
+  [raw([PATH_M, PATH_Z], [5, 5]), [2]],
+  [raw([PATH_M, PATH_L, PATH_L, PATH_L, PATH_Z], [20, 20, 30, 20, 30, 30, 20, 30]), [2, 3, 4, 5]],
+] as const)('preserves missed subpath commands and origins', (missed, anchors) => {
+  const whole = raw([PATH_M, PATH_L, ...missed.commands], [0, 0, 10, 0, ...missed.coords]);
+  const cutter = [{ x: 5, y: -1 }, { x: 5, y: 1 }];
+  expect(snipPathByPolyline(whole, cutter)?.at(-1)).toEqual(missed);
+  const tracked = snipPathByPolylineTracked(whole, cutter)!.at(-1)!;
+  expect(tracked.path).toEqual(missed);
+  expect(places(whole, tracked)).toEqual(anchors);
+  const crossed = snipPathsAtCrossingsTracked([whole, line(5, -1, 5, 1)])[0]!.at(-1)!;
+  expect(crossed.path).toEqual(missed);
+  expect(places(whole, crossed)).toEqual(anchors);
 });

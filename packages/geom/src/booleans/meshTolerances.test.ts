@@ -21,6 +21,22 @@ describe('trianglesToPath at large coordinates', () => {
     expect(Math.abs(pathSignedArea(out))).toBeCloseTo(5000, 3);
   });
 
+  it('keeps a gap near the short-coordinate end of a long slanted edge', () => {
+    const mesh = new Float32Array([0, 0, 2 ** 20, 2 ** 20, 2 ** 20, 0, 1, 1.07, 2, 2.07, 1, 2]);
+    const out = trianglesToPath(mesh, [0, 1, 2, 3, 4, 5]);
+    expect(out.commands.filter((command) => command === PATH_M)).toHaveLength(2);
+  });
+
+  it('welds a rounded junction regardless of unused vertices', () => {
+    const vertices = [0, 0, 3, 1, 0, -1, 1, Math.fround(1 / 3), 0, 1];
+    const indices = [0, 1, 2, 0, 3, 4];
+    const joined = trianglesToPath(vertices, indices);
+    expect(joined.commands.filter((command) => command === PATH_M)).toHaveLength(1);
+    const extended = [...vertices, 0.1, 2];
+    expect(trianglesToPath(extended, indices)).toEqual(joined);
+    expect(trianglesToPath(extended, [...indices, 5, 5, 5])).toEqual(joined);
+  });
+
   it('keeps a thin float32 triangle far from the origin', () => {
     for (const h of [0.5, 0.0625]) {
       const out = trianglesToPath(new Float32Array([1e6, 0, 1e6 + 10, 0, 1e6 + 5, h]), [0, 1, 2]);

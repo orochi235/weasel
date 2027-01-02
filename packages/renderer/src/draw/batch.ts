@@ -162,7 +162,7 @@ export function stageGlyphs(
  */
 function stageRamps(
   ctx: DrawContext, ramp: ColorRamp, vertices: number,
-): { slot: number; tint: Tint; rowV: number } {
+): { slot: number; tint: Tint; row: number } {
   if (ctx.gradRamps.wouldReshape(ramp)) flushBatch(ctx);
   const under = texturedUnder(ctx, true);
   const open = ctx.batchState;
@@ -177,7 +177,7 @@ function stageRamps(
   return {
     slot: takeHulls(ctx, staged, withMatrix(slot, takeMatrix(staged, under.colorMatrix, under.alpha))),
     tint: under.tint,
-    rowV: ctx.gradRamps.rowV(ctx.gradRamps.upload(ramp)),
+    row: ctx.gradRamps.upload(ramp),
   };
 }
 
@@ -226,24 +226,24 @@ export function pushRampRect(
   rect: Rect,
   paint: Extract<BatchPaint, { kind: 'ramp' }>,
 ): void {
-  const { slot, tint, rowV } = stageRamps(ctx, paint.ramp, 4);
-  const { uv, post } = rampVertices(paint, rowV);
+  const { slot, tint, row } = stageRamps(ctx, paint.ramp, 4);
+  const { uv, post, mode } = rampVertices(paint, row);
   // White vertices but for the tint, so the ramp texel passes through as its
   // own color, and the alpha channel carries what `u_opacity` used to.
   if (!ctx.drawBatch.pushGradientRect(
     rect.x, rect.y, rect.width, rect.height, ctx.state.transform,
-    uv, post, slot, paint.mode, tint[0], tint[1], tint[2], (paint.opacity ?? 1) * tint[3],
+    uv, post, slot, mode, tint[0], tint[1], tint[2], (paint.opacity ?? 1) * tint[3],
   )) retryUncut(ctx, rect, paint, pushRampRect);
 }
 
 function pushRampMesh(
   ctx: DrawContext, mesh: Mesh, paint: Extract<BatchPaint, { kind: 'ramp' }>,
 ): void {
-  const { slot, tint, rowV } = stageRamps(ctx, paint.ramp, mesh.vertices.length >> 1);
-  const { uv, post } = rampVertices(paint, rowV);
+  const { slot, tint, row } = stageRamps(ctx, paint.ramp, mesh.vertices.length >> 1);
+  const { uv, post, mode } = rampVertices(paint, row);
   if (!ctx.drawBatch.pushGradientMesh(
     mesh, ctx.state.transform,
-    uv, post, slot, paint.mode, tint[0], tint[1], tint[2], (paint.opacity ?? 1) * tint[3],
+    uv, post, slot, mode, tint[0], tint[1], tint[2], (paint.opacity ?? 1) * tint[3],
   )) retryUncut(ctx, mesh, paint, pushRampMesh);
 }
 

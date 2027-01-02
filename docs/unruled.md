@@ -9,6 +9,18 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Gradient ramps that keep every stop (2027-01-01)
+
+- 2027-01-01 (my call): a hard stop draws with no softening at all, as it does in a browser's canvas, so a slanted one shows pixel steps. The
+  alternative was a pixel of blur at each jump, which costs every gradient a derivative and would thin a band narrower than a pixel.
+- 2027-01-01 (my call): a ramp with more than 128 spans, counting each step of a stepped easing, keeps only the jumps at its stops, and with
+  more than 128 of those is sampled at 512 even places. A longer atlas row would hold more, at 2 KB of texture a ramp for each 512 texels.
+- 2027-01-01 (my call): a ramp with no jump is baked at even places, as it was, wherever some count up to 511 draws it to half a color level, and
+  only the rest store their stops. A stop between two of those places is cut by up to that half level, which no 8-bit color shows. Storing every
+  ramp's stops would have been one rule, and drew gradients 25–116% slower.
+- 2027-01-01 (my call): a registered paint kind has to read its ramp through `rampColor`, and `buildGradientRamp` is gone. Keeping the old
+  strip beside the new row was the alternative, and would have left those paints with the smearing this removes.
+
 ## Gradients that hold an ellipse (2027-01-01)
 
 - 2027-01-01 (my call): a radial or conic gradient in `'bounds'` units now stretches with a box that is not square, as SVG's
@@ -13169,3 +13181,10 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-01 (the ruling's direction, scour fix 2691, core.canvas.previews D9): The pencil preview
   and gesture bounds use the fitted path the insert will store. Fit the stroke in its drawing plane
   before carrying it to the destination plane.
+
+## Input after canvas adoption
+
+- 2027-01-01 (scour fix 2659): When a canvas moves to another document, its page input follows as soon as the
+  existing root observer sees the move. If the canvas was detached before adoption and no observed root sees
+  the move, its next canvas event reattaches page input. Adoption cancels held input from the previous document
+  (routing.interactions.dispatcher.attach-input D37).

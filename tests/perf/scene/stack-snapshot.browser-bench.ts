@@ -2,7 +2,7 @@
  * What a worker canvas stack's snapshot costs in a real browser: `snapshotStack` over one worker canvas and two page
  * canvases, 1920×1080, page canvases on 2D and on WebGL2 contexts. Timed whole (until the image is in, read back) and up
  * to the call's return (the part that runs before the worker answers), each per snapshot over runs of ten. Copied to a `*.browser.test.ts` outside
- * `packages/core/src` and run by `stack-snapshot-run.mjs`, which `tests/perf/ab.mjs` runs on both sides; this prints
+ * `packages/core/src` and run by `browser-bench-run.mjs stack-snapshot core`, which `tests/perf/ab.mjs` runs on both sides; this prints
  * its records on a `PERF_RECORDS ` line, which the runner writes to `$WEASEL_PERF_OUT`.
  */
 import { it } from 'vitest';

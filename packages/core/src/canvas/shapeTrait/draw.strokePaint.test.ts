@@ -121,11 +121,10 @@ describe('renderer — non-solid stroke paint', () => {
   });
 });
 
-/** A one-row, 256-texel RGBA write — `GradientRampAtlas` bakes the stops into
- *  one and puts it in a row of the frame's atlas. */
+/** The one-row RGBA writes of 512 texels: the strip `GradientRampAtlas` bakes a plain two-stop ramp into. */
 function uploadedRamps(rec: Recorder): readonly unknown[][] {
   return rec.calls
-    .filter((c) => c.name === 'texSubImage2D' && c.args[4] === 256 && c.args[5] === 1)
+    .filter((c) => c.name === 'texSubImage2D' && c.args[4] === 512 && c.args[5] === 1)
     .map((c) => c.args as unknown[]);
 }
 

@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { PathBuilder } from '../paths/builder';
 import { pathFromD } from '../paths/pathFromD';
-import { contoursIntersect, orientBoundaries, parseContours } from './contours';
+import { contoursIntersect } from './contourCrossings';
+import { orientBoundaries, parseContours } from './contours';
 
 const squares = (...boxes: [number, number, number][]) => {
   const b = new PathBuilder();
@@ -19,6 +20,17 @@ describe('contoursIntersect', () => {
     const shell = 'M0 0 H10 V10 H0 Z';
     expect(contoursIntersect(parseContours(pathFromD(`${shell} M5 0 L7 2 L3 2 Z`)))).toBe(false);
     expect(contoursIntersect(parseContours(pathFromD(`${shell} M5 0 L7 2 L3 -2 Z`)))).toBe(true);
+  });
+
+  it('finds a curve crossing the line that closes it', () => {
+    for (const s of [0.1, 1, 10]) {
+      expect(contoursIntersect(parseContours(pathFromD(`M0 0 C0 ${s} ${s} ${-2 * s} ${s} 0 Z`)))).toBe(true);
+    }
+  });
+
+  it('finds no crossing in a curve that only closes on itself', () => {
+    expect(contoursIntersect(parseContours(pathFromD('M0 0 C10 10 -10 10 0 0 Z')))).toBe(false);
+    expect(contoursIntersect(parseContours(pathFromD('M0 0 C10 10 -10 10 0 0 L-5 -5 H5 Z')))).toBe(false);
   });
 
   it('finds two squares that overlap', () => {

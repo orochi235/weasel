@@ -37,17 +37,17 @@ export function cutPosition(cut: Point[], k: number, pt: Point): number | null {
 export function findCrossings(boundaries: Contour[], cut: Point[]): Crossing[] {
   const out: Crossing[] = [];
   boundaries.forEach((contour, ci) => {
-    for (const c of cutStations(contour, true, cut)) {
+    for (const c of cutStations(contour, true, cut, 'knife')) {
       // Fill is on the boundary's left: crossing from the cut's left to its right is an entry.
       out.push({ contour: ci, seg: c.seg, t: c.t, pt: c.pt, s: c.s, enters: c.before > 0 && c.after < 0 });
     }
   });
-  return alternating(out.sort((x, y) => x.s - y.s));
+  return alternating(out.sort((x, y) => x.s - y.s), !isOpen(cut));
 }
 
 /** `crossings` with those at one place on the cut, as at the two sides of a slit, put so that each entry is followed by
  *  an exit. */
-function alternating(crossings: Crossing[]): Crossing[] {
+function alternating(crossings: Crossing[], closed: boolean): Crossing[] {
   const groups: Crossing[][] = [];
   for (const c of crossings) {
     const last = groups[groups.length - 1];
@@ -56,7 +56,8 @@ function alternating(crossings: Crossing[]): Crossing[] {
   }
   const net = (g: Crossing[]) => g.reduce((n, c) => n + (c.enters ? 1 : -1), 0);
   // One that enters as often as it exits leaves the cut where it was, in or out.
-  let inside = groups.reduce((first, g) => first || net(g), 0) < 0;
+  const firstNet = groups.reduce((first, g) => first || net(g), 0);
+  let inside = firstNet < 0 || (closed && firstNet === 0);
   const out: Crossing[] = [];
   for (const g of groups) {
     const byWay = [g.filter((c) => c.enters), g.filter((c) => !c.enters)];
@@ -80,11 +81,13 @@ interface JointCandidate extends Station {
  * unordered. A touch is not a crossing, and where the contour runs along the
  * cut the crossing is taken at the end of the run.
  */
-export function cutStations(contour: Contour, closed: boolean, cut: Point[]): CutStation[] {
+export function cutStations(
+  contour: Contour, closed: boolean, cut: Point[], mode: 'scissors' | 'knife' = 'scissors',
+): CutStation[] {
   const out: CutStation[] = [];
   const atJoints: JointCandidate[] = [];
   const n = contour.length;
-  const path = { contour, closed };
+  const path = { contour, closed, extendSharedRun: mode === 'knife' };
   for (let k = 0; k + 1 < cut.length; k++) {
     const a = cut[k];
     const d = { x: cut[k + 1].x - a.x, y: cut[k + 1].y - a.y };
@@ -157,6 +160,7 @@ function cutJoint(cut: Point[], k: number, pt: Point): number | null {
 interface CutContour {
   contour: Contour;
   closed: boolean;
+  extendSharedRun: boolean;
 }
 
 function recordCrossing(out: CutStation[], path: CutContour, cut: Point[], station: Station & { s: number }): void {
@@ -170,12 +174,13 @@ function recordCrossing(out: CutStation[], path: CutContour, cut: Point[], stati
 }
 
 function sideAlongContour(
-  { contour, closed }: CutContour, cut: Point[], station: Station & { s: number }, dir: 1 | -1, follow: boolean,
+  { contour, closed, extendSharedRun }: CutContour, cut: Point[], station: Station & { s: number }, dir: 1 | -1, follow: boolean,
 ): number {
   const n = contour.length;
   let { seg, t, pt, s } = station;
   const end = dir > 0 ? 1 : 0;
   const last = cut.length - 1;
+  const openCut = isOpen(cut);
   let walked = 0;
   while (walked <= n) {
     if (t === end) {
@@ -198,20 +203,23 @@ function sideAlongContour(
     }
     const target = alongSign < 0 ? shared : shared + 1;
     const endpoint = alongSign < 0 ? 0 : 1;
-    if (Math.abs(position - endpoint) > 1e-9) {
+    if (Math.abs(position - endpoint) <= 1e-9) {
+      if (!extendSharedRun && openCut && (target === 0 || target === last)) return 0;
+    } else {
       const roots = bernsteinRoots(projections(curve, cut[target], direction)).filter((root) => (root - t) * dir > 1e-9);
       const next = dir > 0 ? roots[0] : roots[roots.length - 1];
       if (next !== undefined) {
+        if (!extendSharedRun && openCut && (target === 0 || target === last)) return 0;
         t = next;
         pt = cut[target];
-        s = target === last && !isOpen(cut) ? 0 : target;
+        s = target === last && !openCut ? 0 : target;
         continue;
       }
     }
     t = end;
     pt = curve[dir > 0 ? curve.length - 1 : 0];
     s = shared + Math.max(0, Math.min(1, along(cut, shared, pt)));
-    if (s === last && !isOpen(cut)) s = 0;
+    if (s === last && !openCut) s = 0;
   }
   return 0;
 }

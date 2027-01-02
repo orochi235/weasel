@@ -18,13 +18,13 @@ type Mod = typeof BatchFill;
 /** The batch fragment stage with its fetch replaced by the pre-tree chain over `slots`. */
 function chainSource(mod: Mod, slots: number): string {
   const arms: string[] = [];
-  for (let i = 1; i < slots; i++) arms.push(`  if (slot == ${i}) return texture(u_samplers[${i}], uv);`);
-  const fetch = `vec4 sampleSlot(int slot, vec2 uv) {\n${arms.join('\n')}\n  return texture(u_samplers[0], uv);\n}`;
-  const tapArms = arms.map((a) => a.replace('texture(', 'textureLod(').replace(', uv)', ', uv, 0.0)'));
+  for (let i = 1; i < slots; i++) arms.push(`  if (slot == ${i}) return textureGrad(u_samplers[${i}], uv, uvDx, uvDy);`);
+  const fetch = `vec4 sampleSlot(int slot, vec2 uv, vec2 uvDx, vec2 uvDy) {\n${arms.join('\n')}\n  return textureGrad(u_samplers[0], uv, uvDx, uvDy);\n}`;
+  const tapArms = arms.map((a) => a.replace('textureGrad(', 'textureLod(').replace(', uv, uvDx, uvDy)', ', uv, 0.0)'));
   const tap = `vec4 glyphTap(vec2 uv) {\n  int slot = v_texSlot;\n${tapArms.join('\n')}\n  return vec4(0.0);\n}`;
   const n = mod.BATCH_TEXTURE_SLOTS;
   const src = mod.BATCH_FRAG_SRC
-    .replace(/vec4 sampleSlot\(int slot, vec2 uv\) \{[\s\S]*?\n\}\n/, `${fetch}\n`)
+    .replace(/vec4 sampleSlot\(int slot, vec2 uv, vec2 uvDx, vec2 uvDy\) \{[\s\S]*?\n\}\n/, `${fetch}\n`)
     .replace(/vec4 glyphTap\(vec2 uv\) \{[\s\S]*?\n\}\n/, `${tap}\n`)
     .replace(`uniform sampler2D u_samplers[${n}];`, `uniform sampler2D u_samplers[${slots}];`)
     .replace(`uniform vec2 u_fieldScale[${n}];`, `uniform vec2 u_fieldScale[${slots}];`)
@@ -49,12 +49,12 @@ export function knockedOut(src: string, parts: readonly string[]): string {
   for (const part of parts) {
     const before = out;
     if (part === 'gradient') {
-      out = out.replace(/ {2}vec4 texel;\n {2}if \(isGrad > 0\.5\) \{[\s\S]*?\} else \{\n {4}texel = sampleSlot\(v_texSlot, v_uv\);\n {2}\}\n/,
-        '  vec4 texel = sampleSlot(v_texSlot, v_uv);\n');
+      out = out.replace(/ {2}vec4 texel;\n {2}if \(isGrad > 0\.5\) \{[\s\S]*?\} else \{\n {4}texel = sampleSlot\(v_texSlot, v_uv, uvDx, uvDy\);\n {2}\}\n/,
+        '  vec4 texel = sampleSlot(v_texSlot, v_uv, uvDx, uvDy);\n');
     } else if (part === 'tree') {
-      out = out.replace(/sampleSlot\(v_texSlot, v_uv\)/, 'texture(u_samplers[1], v_uv)');
+      out = out.replace(/sampleSlot\(v_texSlot, v_uv, uvDx, uvDy\)/, 'textureGrad(u_samplers[1], v_uv, uvDx, uvDy)');
     } else if (part === 'straight') {
-      out = out.replace(/ {2}texel\.rgb = mix\(texel\.rgb, straightRgb\(texel\), step\([^;]*\);\n/, '');
+      out = out.replace(/ {2}texel\.rgb = mix\(texel\.rgb, straightRgb\(texel\), [^;]*\);\n/, '');
     } else if (part === 'glyph') {
       out = out.replace(/float coverage = glyphCoverage\([^;]*\);/, 'float coverage = 1.0;');
     } else if (part === 'matrix') {

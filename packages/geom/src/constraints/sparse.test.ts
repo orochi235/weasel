@@ -57,3 +57,42 @@ describe('NormalSystem', () => {
     expect(step[1]).toBeCloseTo(-8 * (5 / 41), 12);
   });
 });
+
+it.each([1, 2])('matches the dense step for a star with %s shared coordinates, including a stilled hub', (hubs) => {
+  const count = 48;
+  const cols = Array.from({ length: count }, (_, i) => hubs === 1 ? [0, hubs + i] : [0, 1, hubs + i]);
+  const vals = cols.map((row, i) => row.map((_, k) => k === 0 ? 1 : k === 1 && hubs === 2 ? Math.cos(i) : -1));
+  const mobility = new Float64Array(count + hubs).fill(1);
+  const b = Float64Array.from(cols, (_, i) => Math.sin(i));
+  const sys = new NormalSystem(cols.map((row) => Int32Array.from(row)), mobility);
+  vals.forEach((row, i) => row.forEach((d, k) => sys.add(i, cols[i][k], d)));
+  const lambda = 1e-3;
+  for (const held of [false, true]) {
+    mobility[0] = held ? 0 : 1;
+    const expected = dense(cols, cols, vals, [...mobility], lambda, [...b]);
+    const y = sys.solve(b, lambda)!;
+    for (let i = 0; i < count; i++) expect(y[i]).toBeCloseTo(expected[i], 9);
+    const step = sys.step(y);
+    const reference = new Float64Array(mobility.length);
+    vals.forEach((row, i) => row.forEach((d, k) => {
+      const v = cols[i][k];
+      reference[v] -= mobility[v] * d * expected[i];
+    }));
+    step.forEach((value, i) => expect(value).toBeCloseTo(reference[i], 9));
+  }
+});
+
+it('keeps the hub step accurate with pinned leaves and tiny damping', () => {
+  const count = 64;
+  const mobility = new Float64Array(count + 1);
+  mobility[0] = 1;
+  const cols = Array.from({ length: count }, (_, i) => Int32Array.of(0, i + 1));
+  const sys = new NormalSystem(cols, mobility);
+  cols.forEach((_, i) => sys.add(i, 0, 1));
+  const b = Float64Array.from(cols, (_, i) => i % 2 === 0 ? 4 : -2);
+  const lambda = 1e-12;
+  const y = sys.solve(b, lambda)!;
+  const expected = count / (count + lambda);
+  expect(sys.step(y)[0]).toBeCloseTo(-expected, 10);
+  y.forEach((v, i) => expect(lambda * v + expected).toBeCloseTo(b[i], 10));
+});

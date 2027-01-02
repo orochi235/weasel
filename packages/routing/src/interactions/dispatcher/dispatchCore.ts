@@ -167,7 +167,7 @@ export function holdSurface(
   surfaceChanges.emit(document);
   return () => {
     for (const release of releases) release();
-    surfaceChanges.emit(document);
+    surfaceChanges.emit(el.ownerDocument);
   };
 }
 

@@ -3,6 +3,7 @@ import polygonClipping from 'polygon-clipping';
 import { pathCropPieces, pathDividePieces, pathFacePieces, pathMerge, pathTrim, type MultiPolygon } from './index';
 import { curveMerge, curveTrim, type CurvePiece } from './curvePieces';
 import { PATH_L, PATH_M } from '../commands';
+import { pathFromD } from '../paths/pathFromD';
 import type { Path, PolygonPath } from '../path';
 import { area, circle, fine, hasCurves, mpArea, nearOutline, pointInPath, rect, rng, shape } from './curveShapes.fixtures';
 
@@ -196,4 +197,22 @@ it('requests merge keys only for visible sources', () => {
   });
   expect(result?.map((piece) => piece.sources)).toEqual([[1]]);
   expect(requested).toEqual([1]);
+});
+
+it('reads each visible input key once when curve merging falls back', () => {
+  const inputs = [
+    pathFromD('M-10 0H10V10H-10Z'),
+    pathFromD('M-10 -0.0001220703125 Q0 0.0001220703125 10 -0.0001220703125 L10 -10 L-10 -10 Z'),
+  ];
+  const calls: number[] = [];
+  const pieces = pathMerge(inputs, (index) => {
+    calls.push(index);
+    return 'paint';
+  });
+  expect(calls).toEqual([0, 1]);
+  expect(pieces.map((piece) => piece.sources)).toEqual([[0, 1]]);
+});
+
+it('merges selections larger than the JavaScript argument limit', () => {
+  expect(pathMerge(Array<Path>(200_000).fill(pathFromD('')), () => 'paint')).toEqual([]);
 });
