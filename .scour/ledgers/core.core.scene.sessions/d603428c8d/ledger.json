@@ -1,0 +1,1712 @@
+{
+ "area": "core.core.scene.sessions",
+ "commit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+ "files": [
+  "packages/core/src/core/scene/sessions/editMode.ts",
+  "packages/core/src/core/scene/sessions/editPass.ts",
+  "packages/core/src/core/scene/sessions/editingSession.ts",
+  "packages/core/src/core/scene/sessions/lockGuard.ts",
+  "packages/core/src/core/scene/sessions/readOnlyGate.ts",
+  "packages/core/src/core/scene/sessions/sceneSelection.ts",
+  "packages/core/src/core/scene/sessions/sessionHost.ts",
+  "packages/core/src/core/scene/sessions/useEditingSession.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.6315638,
+   "minutes": 3.5500166666666666,
+   "at": "2027-01-02T00:52:15.762Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.5795711,
+   "minutes": 2.6747833333333335,
+   "at": "2027-01-02T00:55:03.599Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.5517572,
+   "minutes": 2.933116666666667,
+   "at": "2027-01-02T00:58:05.348Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5601989,
+   "minutes": 2.932733333333333,
+   "at": "2027-01-02T01:01:10.613Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5841272000000001,
+   "minutes": 3.27345,
+   "at": "2027-01-02T01:04:39.383Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A journal opened through an editing session's history records and restores the document's selection instead of the session's",
+   "where": "packages/core/src/core/scene/editingSession.ts:103 (createEditingSession / wrapped)",
+   "severity": "medium",
+   "scenario": "`wrapped(doc.history, run)` runs only the facade's own methods under `host.actingAs(state, …)`. `session.history.beginJournal(opts)` returns the scene's wrapped `Journal` (sceneJournals.ts `wrapJournal`), and its later `applyOps`, `undo`, `redo`, `cancel` and `commit` calls run outside `actingAs`, so `host.acting()` is the scene's own session. A mode machine given the session's `history` dep (the documented \"handle a mode machine opens journals against\") then records the document's selection on each journal entry and an undo inside the journal restores selection into the document's session, not the one the user is editing in. Expected: as the interface doc says, \"An edit made through a session records that session's selection on its history entry, and an undo or redo made through one restores the selection into it.\"",
+   "fix": [
+    "packages/core/src/core/scene/editingSession.ts",
+    "packages/core/src/core/scene/sceneJournals.ts"
+   ],
+   "size": "design",
+   "cause": "handles returned by wrapped methods escape the acting wrapper",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.scene.nodes",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D83",
+    "sightings": [],
+    "from": {
+     "area": "core.core.scene.history",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D4",
+     "sightings": [
+      3,
+      10,
+      11
+     ]
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Editing session subscribers receive selection changes from the default session.",
+   "where": "packages/core/src/core/scene/editingSession.ts:80 (sessionMembers)",
+   "severity": "low",
+   "scenario": "Subscribe to an editing session and then select a node using the document's setSelection. The editing session's own selection and getVersion stay the same, but the callback runs because it subscribes directly to the document's combined content-and-selection emitter. A session subscription is supposed to hear document changes and its own selection.",
+   "size": "function",
+   "cause": "forwarding the default session's combined notification stream",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.scene.nodes",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D84",
+    "sightings": [],
+    "from": {
+     "area": "core.core.scene.history",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D16",
+     "sightings": [
+      11
+     ]
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A suspended journal cannot be resumed through another session over the same document",
+   "where": "packages/core/src/core/scene/editingSession.ts:112 (actingHistory)",
+   "severity": "medium",
+   "scenario": "Open and suspend a journal through session A. Session B over the same document can resume the journal returned by its own openJournals(), but passing the handle returned to A throws even though both handles address the same suspended journal in the shared history.",
+   "size": "design",
+   "cause": "wrapper identity is unwrapped only by the originating session",
+   "confidence": "sure",
+   "fix": [
+    "packages/core/src/core/scene/sceneJournals.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.scene.nodes",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D85",
+    "sightings": [],
+    "from": {
+     "area": "core.core.scene.history",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D19",
+     "sightings": [
+      12,
+      13,
+      14,
+      15,
+      16
+     ]
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A retained journal can apply new edits after its session turns read-only",
+   "where": "packages/core/src/core/scene/editingSession.ts:96 (actingHistory)",
+   "severity": "medium",
+   "scenario": "Open a journal in a writable session, turn the session read-only, and commit an in-progress gesture through the retained journal's applyOps → new edits reach the document. The session promises to refuse the gesture's commit. Finishing the journal's existing edits can still be allowed.",
+   "fix": [
+    "packages/core/src/core/scene/readOnlyGate.ts"
+   ],
+   "size": "function",
+   "cause": "journal handles have no live write gate",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.scene.nodes",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D86",
+    "sightings": [],
+    "from": {
+     "area": "core.core.scene.history",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D30",
+     "sightings": [
+      14
+     ]
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Accessor-provided journals handed out by an editing session bypass scene-side op capture",
+   "where": "packages/core/src/core/scene/editingSession.ts:127 (actingHistory)",
+   "severity": "medium",
+   "scenario": "Use an active journal from a separate createHistory as the scene's accessor, as scene.journal.test.ts does. Take session.history.activeJournal() and apply an op that calls session.setPose, following the pose-op pattern in recordEntryInBatch.test.ts. The handle wraps the accessor's raw journal with session attribution only. setPose records its own entry into that journal while the outer applyOps also records the original op. One undo can step the outer op while leaving the inner record, and replay of the outer op can record again. The handle should apply and replay through the same scene brackets as a journal returned by session.history.beginJournal.",
+   "fix": [
+    "packages/core/src/core/scene/sceneJournals.ts",
+    "packages/core/src/core/scene/historyFacade.ts"
+   ],
+   "size": "function",
+   "cause": "raw accessor journal exposed as a scene journal",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.scene.nodes",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D87",
+    "sightings": [],
+    "from": {
+     "area": "core.core.scene.history",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D47",
+     "sightings": [
+      20
+     ]
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A document-value edit made through an editing session records the default selection instead of the session's",
+   "where": "packages/core/src/core/scene/editingSession.ts:244 (createEditingSession)",
+   "severity": "medium",
+   "scenario": "Select A on the document and B in a second editing session, then call session.doc.set('app:theme', 'dark') directly. The inherited doc object calls set outside the session's acting context, so undo through the second session restores A instead of B. Direct edits through that session should capture B, just as session.setPose does.",
+   "fix": [
+    "packages/core/src/core/scene/readOnlyGate.ts"
+   ],
+   "size": "function",
+   "cause": "nested document methods bypass the session wrapper",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.scene.nodes",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D88",
+    "sightings": [],
+    "from": {
+     "area": "core.core.scene.history",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D50",
+     "sightings": [
+      22
+     ]
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A retained history session can discard shared edits after its editing session becomes read-only",
+   "where": "packages/core/src/core/scene/editingSession.ts:122 (actingHistory)",
+   "severity": "high",
+   "scenario": "Open a history session through an editable session, make a recorded pose edit through another session on the same document, then turn the first editing session read-only. Calling discard on its retained handle still rewinds the shared edit and changes the stacks. The read-only check at beginSession should also protect the handle's later discard, which can undo edits from other editors.",
+   "fix": [
+    "packages/core/src/core/scene/readOnlyGate.ts",
+    "packages/core/src/core/scene/sessions/editingSession.ts",
+    "packages/core/src/core/scene/sessions/readOnlyGate.ts"
+   ],
+   "size": "function",
+   "cause": "the session handle's discard calls through without consulting the live gate",
+   "confidence": "sure",
+   "recurs": "D30",
+   "sightings": [
+    1,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "core.core.scene.nodes",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D89",
+    "sightings": [],
+    "from": {
+     "area": "core.core.scene.history",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D62",
+     "sightings": [
+      25
+     ]
+    }
+   },
+   "firstOccasion": 1,
+   "reach": "occasional"
+  },
+  {
+   "id": "D8",
+   "claim": "keepLegal after loadState shrinks an EditingSession's selection without notifying its subscribers",
+   "where": "packages/core/src/core/scene/sessionHost.ts:122 (keepLegal)",
+   "severity": "medium",
+   "scenario": "An `EditingSession` has `['a']` selected. `scene.loadState(json)` loads a document with no node `a` (scene.ts:234). `keepLegal` calls `selection.replace(legal(...))`, so the session's selection becomes `[]` without emitting and without bumping `changes()`. Only the scene's own notifier fires (scene.ts:235). A component subscribed to the session's selection, or keyed on `changes()`, keeps showing `a` as selected. Every other path that changes the selection outside an edit goes through `set`, which announces. When `keepLegal` changes a selection it should announce, at least for the opened sessions.",
+   "fix": [
+    "packages/core/src/core/scene/sessionHost.ts",
+    "packages/core/src/core/scene/sceneSelection.ts"
+   ],
+   "size": "function",
+   "cause": "`replace` is used where the change needs announcing",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.scene.nodes",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D97",
+    "sightings": [],
+    "from": {
+     "area": "core.core.scene.part4_1",
+     "commit": "dc8ca365858d9f48538e3eea0fae5ee324648fa8",
+     "id": "D11",
+     "sightings": [],
+     "from": {
+      "area": "core.core.scene.serialization",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D11",
+      "sightings": [
+       9
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A node removed and re-added under the same id in one edit keeps the old node's previews and scroll offset",
+   "where": "packages/core/src/core/scene/sessionHost.ts:76 (createSessionHost, forgetGone)",
+   "severity": "medium",
+   "scenario": "one batch removes node `a` (which has a pose preview or a scroll offset in some session) and inserts a new node with id `a` — e.g. replacing a shape by delete + insert to change its kind. `kit:remove` calls `forgetViewState('a')` → `host.forget('a')`, which defers to settle; at settle `env.getNode('a')` is the new node, so the check `env.getNode(id) === undefined` is false and the old preview/scroll stays attached to the new node. That is the exact hazard `KitOpsEnv.forgetViewState` documents (\"ids are reusable, and one left behind would attach itself to whatever is added under that id next\"). The deferral exists to keep view state when the removing edit is refused/rolled back; it should distinguish \"removal rolled back\" from \"id reused\" (e.g. compare node identity captured at forget time, or record which removals actually landed)",
+   "fix": [
+    "packages/core/src/core/scene/sessionHost.ts",
+    "packages/core/src/core/scene/kitOps.ts",
+    "packages/core/src/core/scene/scene.ts",
+    "packages/core/src/core/scene/sceneRecording.ts",
+    "packages/core/src/core/scene/notifier.ts"
+   ],
+   "size": "design",
+   "cause": "settle check keyed on id, not node identity",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.scene.nodes",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D98",
+    "sightings": [],
+    "from": {
+     "area": "core.core.scene.part4_1",
+     "commit": "dc8ca365858d9f48538e3eea0fae5ee324648fa8",
+     "id": "D12",
+     "sightings": [],
+     "from": {
+      "area": "core.core.scene.serialization",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D12",
+      "sightings": [
+       11,
+       15,
+       16,
+       17,
+       18,
+       23
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Rolling back a failed removal restores the node but leaves it deselected in another editing session.",
+   "where": "packages/core/src/core/scene/sessionHost.ts:116",
+   "severity": "medium",
+   "scenario": "Select a node in a second session, then remove it from the default session in a batch that throws. The node is restored, but the second session loses its selection.",
+   "cause": "Removal updates selection across all sessions, but rollback restores only the acting session’s selection.",
+   "fix": [
+    "packages/core/src/core/scene/sceneRecording.ts",
+    "packages/core/src/core/scene/appliedLog.ts"
+   ],
+   "size": "design",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.scene.nodes",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D99",
+    "sightings": [],
+    "from": {
+     "area": "core.core.scene.part4_1",
+     "commit": "dc8ca365858d9f48538e3eea0fae5ee324648fa8",
+     "id": "D13",
+     "sightings": [],
+     "from": {
+      "area": "core.core.scene.serialization",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D13",
+      "sightings": [
+       14,
+       15
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Released editing sessions leave an unbounded weak-reference list",
+   "where": "packages/core/src/core/scene/sessionHost.ts:107 (createSessionHost.open)",
+   "severity": "low",
+   "scenario": "Keep one document open and repeatedly create and discard sessions for a read-only document inspector. With no node removals, state loads or changesSince polling, no each call prunes the Set. The session objects can be collected, but the document retains one WeakRef wrapper per session indefinitely.",
+   "size": "function",
+   "cause": "dead session entries are pruned only during traversal",
+   "confidence": "sure",
+   "fix": [
+    "packages/core/src/core/scene/sessionHost.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.scene.nodes",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D100",
+    "sightings": [],
+    "from": {
+     "area": "core.core.scene.part4_1",
+     "commit": "dc8ca365858d9f48538e3eea0fae5ee324648fa8",
+     "id": "D16",
+     "sightings": [],
+     "from": {
+      "area": "core.core.scene.serialization",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D16",
+      "sightings": [
+       15,
+       16,
+       17,
+       18
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "An edit made by a document subscriber can record another session's selection",
+   "where": "packages/core/src/core/scene/sessionHost.ts:98 (actingAs)",
+   "severity": "medium",
+   "scenario": "Select A on the base scene and B in an editing session. Have a base-scene subscriber make a guarded, one-time edit to C through the base scene when the session commits a batch. The subscriber runs before the session wrapper restores the acting session, so its independent edit records B. Undo the subscriber's edit from the base scene and it restores B instead of A.",
+   "fix": [
+    "packages/core/src/core/scene/scene.ts",
+    "packages/core/src/core/scene/sceneRecording.ts",
+    "packages/core/src/core/scene/editingSession.ts"
+   ],
+   "size": "design",
+   "cause": "synchronous subscribers inherit the acting session of the edit they observe",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.scene.nodes",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D116",
+    "sightings": [],
+    "from": {
+     "area": "core.core.scene.part4_1",
+     "commit": "dc8ca365858d9f48538e3eea0fae5ee324648fa8",
+     "id": "D41",
+     "sightings": [],
+     "from": {
+      "area": "core.core.scene.serialization",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D41",
+      "sightings": [
+       23
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "An edit started by a removal subscriber can inherit the removed node's view state",
+   "where": "packages/core/src/core/scene/sessionHost.ts:101 (createSessionHost, forgetGone)",
+   "severity": "medium",
+   "scenario": "Scroll a container and subscribe to the scene. In the subscriber, after a standalone removal makes that id absent, add a fresh container under the id. The notifier delivers the removal notice before its settled callbacks, so the new edit can add the replacement before forgetGone runs. The replacement starts with the departed container's scroll and previews. This is two edits with an observable absence between them. Preserving view state across a replacement within one edit still applies.",
+   "fix": [
+    "packages/core/src/core/scene/notifier.ts",
+    "packages/core/src/core/scene/sceneRecording.ts",
+    "packages/core/src/core/scene/scene.ts"
+   ],
+   "size": "design",
+   "cause": "cleanup tests membership after subscriber edits",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.scene.nodes",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D118",
+    "sightings": [],
+    "from": {
+     "area": "core.core.scene.part4_1",
+     "commit": "dc8ca365858d9f48538e3eea0fae5ee324648fa8",
+     "id": "D43",
+     "sightings": [],
+     "from": {
+      "area": "core.core.scene.serialization",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D43",
+      "sightings": [
+       24,
+       25,
+       26,
+       27,
+       28
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "One batch sends repeated scroll and preview notices for the same final state",
+   "where": "packages/core/src/core/scene/sessionHost.ts:64 (createSessionState)",
+   "severity": "low",
+   "scenario": "In a scene batch, set a container's scroll offset twice to different values. Both writes pass the same scroll emitter to the settled scheduler, which deduplicates by callback identity. The session creates a fresh wrapper on each call, so the listener is called twice after the batch and sees the second offset both times. The same wrapper defeats deduplication for previews and for repeated selection writes through an editing session inside a batch.",
+   "size": "function",
+   "cause": "fresh callback wrapper defeats settled deduplication",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.scene.nodes",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D129",
+    "sightings": [],
+    "from": {
+     "area": "core.core.scene.part4_1",
+     "commit": "dc8ca365858d9f48538e3eea0fae5ee324648fa8",
+     "id": "D57",
+     "sightings": [],
+     "from": {
+      "area": "core.core.scene.serialization",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D57",
+      "sightings": [
+       28
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Descendant layout effects can write during the read-only transition",
+   "where": "packages/core/src/core/scene/useEditingSession.ts:22 (useEditingSession)",
+   "severity": "medium",
+   "scenario": "A host changes its existing session's readOnly prop from false to true and passes the session to a child whose layout effect runs on that update and writes to the session. React runs the child's layout effect before the host's layout effect, so the scene accepts that edit during the commit for readOnly=true.",
+   "size": "design",
+   "cause": "the new gate value takes effect after descendant layout effects",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.scene.nodes",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D136",
+    "sightings": [],
+    "from": {
+     "area": "core.core.scene.part4_2",
+     "commit": "dc8ca365858d9f48538e3eea0fae5ee324648fa8",
+     "id": "D10",
+     "sightings": [],
+     "from": {
+      "area": "core.core.scene.tree",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D10",
+      "sightings": [
+       9,
+       10,
+       11
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Hook-created sessions stop following their source's read-only switch until the host renders",
+   "where": "packages/core/src/core/scene/useEditingSession.ts:18 (useEditingSession)",
+   "severity": "medium",
+   "scenario": "Pass an editing session to the hook without an explicit readOnly option, then call setReadOnly(true) on the source from a viewer control. The source notifies its subscribers, but the hook never subscribes to it. The child session remains writable until an unrelated host render, even though the hook computes its implicit mode from the source.",
+   "size": "function",
+   "cause": "a reactive source flag is sampled only during render",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.scene.nodes",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D137",
+    "sightings": [],
+    "from": {
+     "area": "core.core.scene.part4_2",
+     "commit": "dc8ca365858d9f48538e3eea0fae5ee324648fa8",
+     "id": "D13",
+     "sightings": [],
+     "from": {
+      "area": "core.core.scene.tree",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D13",
+      "sightings": [
+       11
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Switching followed sessions can retain the old local read-only override",
+   "where": "packages/core/src/core/scene/useEditingSession.ts:32 (useEditingSession)",
+   "severity": "medium",
+   "scenario": "Follow an editable session, set the returned session read-only, then rerender with a different editable source over the same document. The returned session stays read-only. The insertion effect depends on the unchanged boolean and session identity, and the new subscription initializes its comparison to the new source's current value, so neither synchronizes the switch to the replacement source.",
+   "fix": [
+    "packages/core/src/core/scene/useEditingSession.test.tsx"
+   ],
+   "size": "function",
+   "cause": "switch synchronization omits source identity",
+   "confidence": "sure",
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   },
+   "carried": {
+    "area": "core.core.scene.nodes",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D141",
+    "sightings": [],
+    "from": {
+     "area": "core.core.scene.part4_2",
+     "commit": "dc8ca365858d9f48538e3eea0fae5ee324648fa8",
+     "id": "D20",
+     "sightings": [],
+     "from": {
+      "area": "core.core.scene.tree",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D20",
+      "sightings": [
+       12,
+       16
+      ]
+     }
+    }
+   },
+   "firstOccasion": 4,
+   "reach": "occasional"
+  },
+  {
+   "id": "D18",
+   "claim": "A following session can accept a write in the commit that makes its source read-only",
+   "where": "packages/core/src/core/scene/useEditingSession.ts:33 (useEditingSession)",
+   "severity": "medium",
+   "scenario": "A host uses an explicit readOnly prop for its session, passes the session to a child host that calls useEditingSession(source), and a grandchild writes through the follower in a layout effect. On the commit that changes the prop to true, the source switches in its insertion effect, but the follower only hears about it in the source host's layout effect. The grandchild's layout effect runs first and can still write through the follower.",
+   "fix": [
+    "packages/core/src/core/scene/editingSession.ts",
+    "packages/core/src/core/scene/useEditingSession.test.tsx",
+    "packages/core/src/core/scene/sessions/editingSession.ts",
+    "packages/core/src/core/scene/sessions/useEditingSession.ts"
+   ],
+   "size": "design",
+   "cause": "inherited gating waits for layout-effect notification",
+   "confidence": "sure",
+   "recurs": "D10",
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "core.core.scene.nodes",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D144",
+    "sightings": [],
+    "from": {
+     "area": "core.core.scene.part4_2",
+     "commit": "dc8ca365858d9f48538e3eea0fae5ee324648fa8",
+     "id": "D24",
+     "sightings": [],
+     "from": {
+      "area": "core.core.scene.tree",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D24",
+      "sightings": [
+       12,
+       14
+      ]
+     }
+    }
+   },
+   "firstOccasion": 2,
+   "reach": "occasional"
+  },
+  {
+   "id": "D19",
+   "claim": "A history session opened before read-only can still discard document edits",
+   "where": "packages/core/src/core/scene/readOnlyGate.ts:131 (readOnlyGate)",
+   "severity": "medium",
+   "scenario": "Open a HistorySession through a writable editing session, make an edit, then call setReadOnly(true) and discard through the retained HistorySession. The returned handle still invokes the underlying discard and rolls back document edits. Checking read-only on each call should refuse this history step while allowing the handle to close via end.",
+   "size": "function",
+   "cause": "only the history session factory is gated",
+   "confidence": "sure",
+   "fix": [
+    "packages/core/src/core/scene/editingSession.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.scene.nodes",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D211",
+    "sightings": [],
+    "from": {
+     "area": "core.core.scene.recording",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D109",
+     "sightings": [],
+     "from": {
+      "area": "core.core.scene.poses",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D37",
+      "sightings": [
+       5,
+       7,
+       8,
+       9
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "An edit pass reports a node as added, posed or data-changed after the same edit removed it",
+   "where": "packages/core/src/core/scene/editPass.ts:153 (noteInto / snapshot)",
+   "severity": "low",
+   "scenario": "one batch adds node N, sets its pose, then removes it (or a pass before it removes it). The summary handed to each pass has N in `added`, `posed` and `removed` at once; a pass that writes ops for `added`/`posed` ids (e.g. `ops.setPose(N, …)`) targets a node that no longer exists and its op throws, reverting the whole edit. The arrival window filters its lists against what landed (`heldMoves`, arrivalWindow.ts:142-148); the edit-pass summary does not.",
+   "fix": [
+    "packages/core/src/core/scene/editPass.ts"
+   ],
+   "size": "function",
+   "cause": "summary not reconciled against removals",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.scene.nodes",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D222",
+    "sightings": [],
+    "from": {
+     "area": "core.core.scene_1",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D6",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Edit-pass operations can leave reversible external effects in place after undo.",
+   "where": "packages/core/src/core/scene/editPass.ts:131",
+   "severity": "medium",
+   "scenario": "An edit pass returns an op that updates an app-owned counter and supplies an inverse. Undo restores the triggering scene change but leaves the counter updated.",
+   "cause": "The pass applies returned ops directly without recording their inverses.",
+   "fix": [
+    "packages/core/src/core/scene/recorder.ts",
+    "packages/core/src/core/scene/sceneRecording.ts"
+   ],
+   "size": "design",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.scene.nodes",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D223",
+    "sightings": [],
+    "from": {
+     "area": "core.core.scene_1",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D14",
+     "sightings": [
+      8,
+      9,
+      10,
+      11,
+      12
+     ]
+    }
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Edit passes can report pose changes from a rolled-back inner batch.",
+   "where": "packages/core/src/core/scene/editPass.ts:157",
+   "severity": "medium",
+   "scenario": "An inner applyBatch moves a node and fails. The outer scene.batch catches the failure, and an edit pass can commit a follow-up write based on the rolled-back move.",
+   "cause": "Inner rollback leaves the failed writes' IDs in the outer edit-pass summary.",
+   "fix": [
+    "packages/core/src/core/scene/recorder.ts"
+   ],
+   "size": "design",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.scene.nodes",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D224",
+    "sightings": [],
+    "from": {
+     "area": "core.core.scene_1",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D15",
+     "sightings": [
+      8,
+      9,
+      10,
+      11,
+      12
+     ]
+    }
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Reversible external effects from edit-pass operations survive a refused batch",
+   "where": "packages/core/src/core/scene/editPass.ts:131 (run)",
+   "severity": "medium",
+   "scenario": "A scene edit pass returns an invertible op that updates an external store without a kit scene write. The pass invokes apply directly. Undo of a scene.batch restores the scene but never runs the external op's inverse. If a later pass throws, the kit log rolls back scene changes while the external write still survives.",
+   "fix": [
+    "packages/core/src/core/scene/recorder.ts",
+    "packages/core/src/core/scene/sceneRecording.ts"
+   ],
+   "size": "design",
+   "cause": "pass ops bypass recording and rollback",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.scene.nodes",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D225",
+    "sightings": [],
+    "from": {
+     "area": "core.core.scene_1",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D24",
+     "sightings": [
+      10
+     ]
+    }
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A failed nested edit leaves later edit passes reading a discarded summary",
+   "where": "packages/core/src/core/scene/editPass.ts:188 (run)",
+   "severity": "medium",
+   "scenario": "In a scene batch, an edit pass invokes applyBatch with a pose write and a throwing op, catches the failure, and returns a successful write. The next pass can see the reverted pose write and miss the successful write. Rollback replaces collecting, but run continues taking summaries from the object it captured before the first pass.",
+   "size": "function",
+   "cause": "summary pointer survives savepoint restore",
+   "confidence": "sure",
+   "fix": [
+    "packages/core/src/core/scene/editPass.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.scene.nodes",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D226",
+    "sightings": [],
+    "from": {
+     "area": "core.core.scene_1",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D29",
+     "sightings": [
+      13,
+      14,
+      15,
+      16
+     ]
+    }
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A failed nested batch can erase or replace a resize anchor seen by edit passes",
+   "where": "packages/core/src/core/scene/editPass.ts:152 (refill)",
+   "severity": "medium",
+   "scenario": "In an outer scene.batch, resize a node with setPose and a right-edge anchor. In a nested batch resize it again with a left-edge anchor, throw, and catch the exception in the outer batch. The nested pose rolls back and the outer edit pass still sees the node as posed, but it receives the left-edge anchor. A quantizing pass can move the wrong edge of the surviving resize.",
+   "size": "function",
+   "cause": "savepoint restoration refills the sets but omits poseAnchors",
+   "confidence": "sure",
+   "recurs": "D29",
+   "fix": [
+    "packages/core/src/core/scene/editPass.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.scene.nodes",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D227",
+    "sightings": [],
+    "from": {
+     "area": "core.core.scene_1",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D36",
+     "sightings": [
+      17,
+      18,
+      19,
+      20,
+      21
+     ]
+    }
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Edit passes miss shape changes from spec reconciliation",
+   "where": "packages/core/src/core/scene/editPass.ts:164 (noteInto)",
+   "severity": "medium",
+   "scenario": "Reconcile a spec for an existing node with a new clipFromPose or pickable flag and the same data and pose. reconcileShape records kit:reconcileShape, but the edit pass sees an empty fieldsChanged set, so a pass keyed on this set misses the edit.",
+   "fix": [
+    "packages/core/src/core/scene/specShape.ts"
+   ],
+   "size": "line",
+   "cause": "the field operation lookup omits kit:reconcileShape",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.scene.nodes",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D229",
+    "sightings": [],
+    "from": {
+     "area": "core.core.scene_1",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D58",
+     "sightings": [
+      23
+     ]
+    }
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A read-only session can run a document-writing edit pass through an empty batch",
+   "where": "packages/core/src/core/scene/sessions/readOnlyGate.ts:120 (readOnlyGate)",
+   "severity": "medium",
+   "scenario": "Register a document edit pass that reconciles a pending document value by reading the current scene and returning a write. Call `viewer.batch('Inspect', () => viewer.get(id))` on a read-only session. The gate forwards the batch, the recorder opens and runs the passes even though the callback only reads, and the returned op uses the raw scene adapter. The read-only call can change the document and create an undo entry.",
+   "fix": [
+    "packages/core/src/core/scene/sessions/readOnlyGate.ts",
+    "packages/core/src/core/scene/undoRecording/recorder.ts",
+    "packages/core/src/core/scene/sessions/readOnlyGate.test.ts"
+   ],
+   "size": "design",
+   "cause": "ungated batch opens a writable edit",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A throwing read-only listener prevents later listeners from seeing the turn",
+   "where": "packages/core/src/core/scene/sessions/editingSession.ts:197 (gated)",
+   "severity": "high",
+   "scenario": "Subscribe a listener that throws, then mount a session that follows this source via `useEditingSession(source)`. Turn the source read-only. The switch changes and the error escapes from `setReadOnly`, but the follower's subscription never runs, so it can keep accepting edits. Document and selection notices delivered through the same subscription API isolate listener failures and still call later listeners.",
+   "fix": [
+    "packages/core/src/core/scene/sessions/editingSession.ts"
+   ],
+   "size": "function",
+   "cause": "read-only notices bypass the emitter",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Deferred removal cleanup clears view state written for a replacement node",
+   "where": "packages/core/src/core/scene/sessions/sessionHost.ts:108 (forgetGone)",
+   "severity": "medium",
+   "scenario": "In one batch, remove a frame, add a different frame with the same explicit id, and set the replacement's scroll offset or pose preview. When the batch lands, the lineage check recognizes the replacement, then clears the whole id in every session. The old frame's view state should be discarded and the state written for the new frame should survive.",
+   "fix": [
+    "packages/core/src/core/scene/sessions/sessionHost.ts",
+    "packages/core/src/core/scene/poseOverrides/poseOverrides.ts",
+    "packages/core/src/core/scene/layout/scrollOffsets.ts"
+   ],
+   "size": "design",
+   "cause": "deferred cleanup keys view state only by id",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "An edit pass can change the resize anchor heard by later passes",
+   "where": "packages/core/src/core/scene/sessions/editPass.ts:131 (summaryOf)",
+   "severity": "medium",
+   "scenario": "Write a pose with anchor `{ x: 'max', y: 'free' }`. An early pass reads that anchor and assigns `x = 'min'`, which the value's type permits even through a readonly map. A later pass, including terminal quantization, receives the modified anchor and can pin the wrong side. The summary copies the map but shares its mutable values with the collector. The collector also shares those values with the caller's original pose options.",
+   "fix": [
+    "packages/core/src/core/scene/sessions/editPass.ts"
+   ],
+   "size": "function",
+   "cause": "shallow copies of mutable anchor values",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Async edit callbacks silently lose their scene edit scope at the first await",
+   "where": "packages/core/src/core/scene/sessions/editMode.ts:44 (createEditMode)",
+   "severity": "high",
+   "scenario": "Call `scene.batch('Import', async () => { scene.add(first); await readMore(); scene.add(second); })`. The callback's Promise satisfies the declared generic signature. The edit mode closes and the first addition lands before the continuation, so success creates separate undo entries and a later rejection leaves the first addition committed despite the batch rollback contract. The same callback shape passed to `untracked` records the post-await writes.",
+   "fix": [
+    "packages/core/src/core/scene/types.ts",
+    "packages/core/src/core/scene/undoRecording/recorder.ts"
+   ],
+   "size": "design",
+   "cause": "synchronous edit scopes accept Promise-returning callbacks",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Setting an explicit read-only option can leave the hook's session writable",
+   "where": "packages/core/src/core/scene/sessions/useEditingSession.ts:32 (useEditingSession)",
+   "severity": "medium",
+   "scenario": "Mount with no explicit option over a read-only source, then temporarily make the held session writable with its own `setReadOnly(false)`. Rerender with explicit `readOnly: true`. The option has changed and should now control the held session, but the resolved boolean was already true in the previous render. The insertion effect does not rerun, and the hook unsubscribes from the source, leaving the session writable.",
+   "fix": [
+    "packages/core/src/core/scene/sessions/useEditingSession.ts"
+   ],
+   "size": "function",
+   "cause": "effect keys on the resolved value alone",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Read-only notifications can attribute a listener's edit to the caller's session",
+   "where": "packages/core/src/core/scene/sessions/editingSession.ts:197 (gated)",
+   "severity": "medium",
+   "scenario": "A writable session calls `session.unlocked(() => viewer.setReadOnly(true))`. A viewer subscriber makes a bare edit through the document scene. The read-only notification runs inline with the writable session still acting, so the bare edit records that session's selection instead of the document scene's default selection. Document and selection notifications use the host's outside scope to prevent this attribution.",
+   "fix": [
+    "packages/core/src/core/scene/sessions/editingSession.ts"
+   ],
+   "size": "function",
+   "cause": "switch listeners run inside the caller's session scope",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A read-only session can replace the handler used to undo existing document edits",
+   "where": "packages/core/src/core/scene/sessions/readOnlyGate.ts:31 (SCENE_INSTALLS)",
+   "severity": "high",
+   "scenario": "The document records a custom registered operation. A viewer calls `registerOp` with the same kind and `{ replace: true }`, as a consumer can do during initialization or hot reload. The call changes the shared registration. Undo resolves the replacement handler and can throw or apply an incompatible inverse to the existing entry. A viewer already suppresses installation of other callbacks that change how the document edits or replays.",
+   "size": "line",
+   "cause": "operation registration bypasses the read-only install gate",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Retained scroll and preview stores can miss document cleanup after their session is collected",
+   "where": "packages/core/src/core/scene/sessions/sessionHost.ts:136 (open)",
+   "severity": "medium",
+   "scenario": "Keep `createEditingSession(scene).scroll` in a view controller and give a group a scroll offset. Once the temporary session state is collected, remove that group and add a different group with the same id. The controller's live scroll store still holds the old offset because removal cleanup only walks live session-state objects. Keeping `overrides` independently has the same problem, including on `loadState`. A retained store should keep participating in document cleanup while it remains usable.",
+   "size": "design",
+   "cause": "weak lifetime follows a wrapper instead of its accessible stores",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/scene/sessions/sessionHost.ts"
+   ]
+  },
+  {
+   "id": "D36",
+   "claim": "The lock-lifting scope accepts async callbacks whose writes after the first await escape the scope",
+   "where": "packages/core/src/core/scene/sessions/lockGuard.ts:79 (lifted)",
+   "severity": "medium",
+   "scenario": "Call `await scene.untracked(async () => { await ready; scene.setPose(id, pose); })`. The call typechecks but the pose write creates an undo entry after the driver has already closed. An async `batch` likewise commits its prefix and cannot roll it back on rejection, and an async `unlocked` throws at a locked write after the await. These synchronous scopes should refuse promise-returning callbacks in their types.",
+   "fix": [
+    "packages/core/src/core/scene/types.ts"
+   ],
+   "size": "design",
+   "cause": "synchronous bracket accepts promise-returning callbacks",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A read-only turn drops cleanup of the active-journal accessor",
+   "where": "packages/core/src/core/scene/sessions/readOnlyGate.ts:33 (readOnlyGate)",
+   "severity": "medium",
+   "scenario": "Mount useModeMachine with a writable editing session, turn that session read-only, then unmount the machine. The effect cleanup calls setActiveJournalAccessor(null), but the gate discards it. The shared document retains the old machine through the accessor and other editors still consult it. Cleanup should release an accessor the session installed while writable.",
+   "fix": [
+    "packages/modes/src/useModeMachine.ts"
+   ],
+   "size": "design",
+   "cause": "installation and teardown share the same gated setter",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A disposed edit pass still runs if another pass removes it during the edit",
+   "where": "packages/core/src/core/scene/sessions/editPass.ts:217 (createEditPasses.run)",
+   "severity": "medium",
+   "scenario": "An early pass disposes a later pass in response to a node removal, then releases the state the later pass uses. The loop still calls the disposed pass from its snapshot, so it can use released state or emit an unwanted op into the edit. A pass whose remover has already run should be skipped.",
+   "size": "function",
+   "cause": "pass snapshot has no check for entries removed since it was taken",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/scene/sessions/editPass.ts"
+   ]
+  },
+  {
+   "id": "D39",
+   "claim": "Read-only journal enumeration returns a shared mutable array, so one caller's mutation shows up in later answers",
+   "where": "packages/core/src/core/scene/sessions/readOnlyGate.ts:44 (HISTORY_ANSWERS)",
+   "severity": "medium",
+   "scenario": "JavaScript code gets openJournals() from a read-only session and uses that array as a work list, adding a journal it already holds. Subsequent calls on this or another read-only session report that journal, including after it closes. The viewer should always report an empty list.",
+   "fix": [
+    "packages/core/src/core/scene/sessions/readOnlyGate.ts"
+   ],
+   "size": "line",
+   "cause": "shared unfrozen empty answer",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A render can overwrite a manual read-only switch made after the source already turned",
+   "where": "packages/core/src/core/scene/sessions/useEditingSession.ts:32 (useEditingSession)",
+   "severity": "medium",
+   "scenario": "Mount against a writable source, turn the source read-only without rendering the hook host, then call setReadOnly(false) on the held session. An unrelated host render reads true from the source for the first time and reapplies it, overriding the manual change even though neither the option nor the source switched since it was made.",
+   "fix": [
+    "packages/core/src/core/scene/sessions/useEditingSession.ts"
+   ],
+   "size": "function",
+   "cause": "render-time value tracking is independent of live source tracking",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "carried": {
+  "area": "core.core.scene_1",
+  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+  "reviewAt": "c85e86f755447e40bb3f70327efe8b392b62e18b",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.2181278,
+    "minutes": 0.23148333333333335,
+    "at": "2026-12-04T04:52:13.624Z",
+    "matcher": "claude-opus-5-5",
+    "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+    "findings": 1
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.3799575999999998,
+    "minutes": 2.1143833333333335,
+    "at": "2026-12-04T13:22:56.547Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.0191542,
+    "minutes": 2.5308333333333333,
+    "at": "2026-12-04T13:25:28.839Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 0.9098976000000003,
+    "minutes": 2.147066666666667,
+    "at": "2026-12-04T13:27:38.181Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 1.1896306,
+    "minutes": 2.7103333333333333,
+    "at": "2026-12-04T13:30:21.161Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 0.7259141999999998,
+    "minutes": 1.8037166666666666,
+    "at": "2026-12-04T13:32:09.897Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.223686,
+    "minutes": 0.2148,
+    "at": "2026-12-04T22:13:00.653Z",
+    "matcher": "claude-opus-5-5",
+    "reviewed": "effc2d7db0de8bd74b3e54c13aa3274d998afb6f",
+    "findings": 1
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.0259976,
+    "minutes": 0.41935,
+    "at": "2026-12-05T17:58:03.184Z",
+    "matcher": "gpt-6.2-sol",
+    "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "findings": 6
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.42896120000000004,
+    "minutes": 3.0978666666666665,
+    "at": "2026-12-05T18:01:11.387Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 16
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/10-codex.md",
+    "costUsd": 0.296088,
+    "minutes": 2.1615166666666665,
+    "at": "2026-12-05T18:03:21.524Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 14
+   },
+   {
+    "n": 11,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/11-codex.md",
+    "costUsd": 0.2817244,
+    "minutes": 2.112766666666667,
+    "at": "2026-12-05T18:05:28.682Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 14
+   },
+   {
+    "n": 12,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/12-codex.md",
+    "costUsd": 0.34339159999999996,
+    "minutes": 2.8374166666666665,
+    "at": "2026-12-05T18:08:19.256Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 16
+   },
+   {
+    "n": 13,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/13-codex.md",
+    "costUsd": 0.3367788,
+    "minutes": 1.33645,
+    "at": "2026-12-24T04:49:50.319Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 14,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/14-codex.md",
+    "costUsd": 0.41746570000000005,
+    "minutes": 1.7046999999999999,
+    "at": "2026-12-24T04:51:46.390Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 3
+   },
+   {
+    "n": 15,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/15-codex.md",
+    "costUsd": 0.4245489,
+    "minutes": 1.7038666666666669,
+    "at": "2026-12-24T04:53:38.890Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 16,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/16-codex.md",
+    "costUsd": 0.5014418,
+    "minutes": 2.2915833333333335,
+    "at": "2026-12-24T04:56:16.121Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 17,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/17-codex.md",
+    "costUsd": 0.6456501,
+    "minutes": 3.4675166666666666,
+    "at": "2026-12-29T04:03:08.876Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 18,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/18-codex.md",
+    "costUsd": 0.6135969,
+    "minutes": 3.837016666666667,
+    "at": "2026-12-29T04:08:54.355Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 19,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/19-codex.md",
+    "costUsd": 0.7062020999999999,
+    "minutes": 5.157266666666667,
+    "at": "2026-12-29T04:15:09.249Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 9
+   },
+   {
+    "n": 20,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/20-codex.md",
+    "costUsd": 0.6360233000000001,
+    "minutes": 3.326666666666666,
+    "at": "2026-12-29T04:19:07.041Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 9
+   },
+   {
+    "n": 21,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/21-codex.md",
+    "costUsd": 0.6604761,
+    "minutes": 3.7579333333333333,
+    "at": "2026-12-29T04:23:25.599Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 22,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/22-codex.md",
+    "costUsd": 0.8593793999999999,
+    "minutes": 4.71405,
+    "at": "2026-12-31T04:52:12.822Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   },
+   {
+    "n": 23,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/23-codex.md",
+    "costUsd": 0.7163573999999999,
+    "minutes": 3.9002499999999998,
+    "at": "2026-12-31T04:56:24.632Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 24,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/24-codex.md",
+    "costUsd": 0.8425082,
+    "minutes": 4.752000000000001,
+    "at": "2026-12-31T05:01:39.991Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   },
+   {
+    "n": 25,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/25-codex.md",
+    "costUsd": 0.8548044,
+    "minutes": 4.406116666666667,
+    "at": "2026-12-31T05:07:00.073Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   },
+   {
+    "n": 26,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/26-codex.md",
+    "costUsd": 0.6966473,
+    "minutes": 3.5274,
+    "at": "2026-12-31T05:10:45.135Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 27,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/27-codex.md",
+    "costUsd": 0.7390772000000001,
+    "minutes": 3.7074000000000003,
+    "at": "2026-12-31T05:14:36.672Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   }
+  ],
+  "after": 21,
+  "lines": 2209,
+  "kept": 0
+ },
+ "reviewAt": "c424a760c404cd9279c1ac0b669c263486e95b8b",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "to": "c424a760c404cd9279c1ac0b669c263486e95b8b",
+   "kept": 1
+  }
+ ],
+ "lines": 1135
+}

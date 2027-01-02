@@ -1,0 +1,918 @@
+{
+ "area": "react.dom-sync",
+ "commit": "616592659507112a773f0d9ace03a741ef58a47b",
+ "files": [
+  "packages/react/src/adoptCss.ts",
+  "packages/react/src/assignRef.ts",
+  "packages/react/src/claimAttribute.ts",
+  "packages/react/src/colorScheme.ts",
+  "packages/react/src/containingBlock.ts",
+  "packages/react/src/copyText.ts",
+  "packages/react/src/cssPx.ts",
+  "packages/react/src/elementRoots.ts",
+  "packages/react/src/index.ts",
+  "packages/react/src/inertOutside.ts",
+  "packages/react/src/kitSettings.ts",
+  "packages/react/src/media.ts",
+  "packages/react/src/pageStorage.ts",
+  "packages/react/src/pbt.fixture.ts",
+  "packages/react/src/reducedMotion.ts",
+  "packages/react/src/scheduledFrame.ts",
+  "packages/react/src/slowRecheck.ts",
+  "packages/react/src/test-seams.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.36766920000000003,
+   "minutes": 2.10275,
+   "at": "2026-12-30T05:59:54.159Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.40252489999999996,
+   "minutes": 2.6688,
+   "at": "2026-12-30T06:02:41.323Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4074208,
+   "minutes": 2.613183333333333,
+   "at": "2026-12-30T06:05:24.687Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.39954900000000004,
+   "minutes": 2.2346,
+   "at": "2026-12-30T06:07:42.820Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3769652,
+   "minutes": 2.461116666666667,
+   "at": "2026-12-30T06:10:22.035Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A canceled update invoked from a drained paint snapshot cancels its replacement handle and runs in the stale slot",
+   "where": "packages/react/src/scheduledFrame.ts:29",
+   "severity": "medium",
+   "scenario": "A paint frame and two update loops share one clock; while the paint drains its update snapshot, the first update cancels the second and requests it again. The snapshot still calls the canceled entry, which cancels the replacement and runs it in the stale slot instead of leaving it queued on its own frame",
+   "fix": [
+    "packages/react/src/scheduledFrame.ts"
+   ],
+   "size": "line",
+   "cause": "no identity check in early callback",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "react.testing",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D1",
+    "sightings": [],
+    "from": {
+     "area": "react",
+     "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+     "id": "D1",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Writing an adopted sheet after its shadow host moves documents updates an invisible sheet",
+   "where": "packages/react/src/adoptCss.ts:80 (placeCss)",
+   "severity": "medium",
+   "scenario": "Adopt fixed CSS into an open shadow root, move its host from a same-origin iframe into the parent document, then call write with new CSS without imports. The move clears adopted sheets. Both documents support constructed sheets, so write edits the old detached sheet and the new rules never apply.",
+   "size": "function",
+   "cause": "representation check ignores whether the sheet is still installed",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/react/src/adoptCss.ts"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "Reasserting the active attribute claim leaves an intervening external value in place",
+   "where": "packages/react/src/claimAttribute.ts:64 (claimAttribute)",
+   "severity": "low",
+   "scenario": "Claim inert with the empty string, let another owner remove the attribute, then call set('') or raise() on the active claim. Both calls skip show, leaving the background interactive even though the documented reassertion should apply the claim and remember the intervening value for release.",
+   "size": "function",
+   "cause": "claim identity and value shortcuts ignore the live DOM value",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Reassigning a modal through manual slots leaves its new branch inert",
+   "where": "packages/react/src/inertOutside.ts:125 (inertOutside)",
+   "severity": "medium",
+   "scenario": "Keep a light-DOM dialog assigned to a slot in an open shadow root with manual slot assignment. Move it to another slot under a sibling wrapper with HTMLSlotElement.assign. The swap emits slotchange without changing either child lists or attributes, so the new wrapper retains inert and the dialog becomes unusable.",
+   "size": "function",
+   "cause": "only mutation records can invalidate the inert plan",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A detached modal returning through a different open shadow root leaves the page interactive",
+   "where": "packages/react/src/inertOutside.ts:74 (planUnder)",
+   "severity": "medium",
+   "scenario": "Remove an active kept dialog from one open shadow root. After the page is released, append it to a different already-attached open shadow root under the same body. The observers on the body, document and old shadow root never receive the insertion, so the dialog returns without making the page inert again.",
+   "size": "design",
+   "cause": "detachment tracking has no signal from other shadow trees",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Default inert root throws for a kept element in a standalone SVG document",
+   "where": "packages/react/src/inertOutside.ts:121 (inertOutside)",
+   "severity": "low",
+   "scenario": "Call inertOutside([group]) for a connected SVG group in an SVG document. Its document's body is null, so planUnder treats the group as outside the root and dereferences null when checking root.shadowRoot. The call should handle a bodyless document and leave the kept group live.",
+   "size": "function",
+   "cause": "assumes every owner document has a body",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "packages/react/src/inertOutside.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "Adding an override equal to the inherited setting sends a change notice",
+   "where": "packages/react/src/kitSettings.ts:110 (createStagedKitSettingsStore)",
+   "severity": "low",
+   "scenario": "A parent supplies tree.typeaheadMs = 500 and its child store initially inherits it. Subscribe to the child, then set its own tree.typeaheadMs to 500, or remove that same override again. Every get result stays identical, but both writes notify despite the set contract promising notification only when a leaf value changes.",
+   "size": "function",
+   "cause": "compares own override maps instead of values read through the parent",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "React 19 ref cleanup is lost when following assignRef's forwarding instructions",
+   "where": "packages/react/src/assignRef.ts:11 (assignRef)",
+   "severity": "medium",
+   "scenario": "A component forwards its callback ref by calling assignRef as documented. The caller supplies a valid React 19 ref callback that subscribes to an event when given the element and returns an unsubscribe function. assignRef discards that function. React passes null on detach and the original subscription remains registered.",
+   "size": "function",
+   "cause": "documented forwarding pattern discards callback ref teardown",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A modal scoped to one shadow wrapper inerts light-DOM content displayed outside that wrapper",
+   "where": "packages/react/src/inertOutside.ts:66 (planUnder)",
+   "severity": "medium",
+   "scenario": "A shadow host has two light-DOM children assigned to separate named slots in separate wrappers. Call inertOutside with the first child kept and its shadow wrapper as the explicit root. The kept child's layout chain reaches that wrapper, but the plan then enumerates its DOM parent, the host, and marks the second slotted child inert although it is displayed outside the explicit root.",
+   "size": "design",
+   "cause": "walks layout ancestry but applies claims to unfiltered DOM siblings",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   },
+   "fix": [
+    "packages/react/src/inertOutside.ts"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "Late shadow-root creation leaves the element tracker unaware of its new layout root",
+   "where": "packages/react/src/elementRoots.ts:94 (trackElement)",
+   "severity": "low",
+   "scenario": "Track a mounted light-DOM element before its custom element host has upgraded. The upgrade attaches an open shadow root and inserts a slot for the already-mounted element. Attaching the root changes no watched child list, and slotchange stays inside the new unwatched root. Without a later mutation or owner commit the tracker never reports the new root, so consumers cannot listen there.",
+   "size": "design",
+   "cause": "root discovery depends on events from roots already known",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A synchronous frame clock lets a paint run in the middle of an update",
+   "where": "packages/react/src/scheduledFrame.ts:212 (useScheduledFrame)",
+   "severity": "medium",
+   "scenario": "Use a supported inline-callback injected clock for an update and its painter. The update writes one field, requests a paint, then writes another field. The clock invokes the paint callback before returning its handle, before the scheduler can enqueue it in duePaints. The painter observes partially updated state even though update-phase work is meant to finish first.",
+   "size": "function",
+   "cause": "same-frame paint deferral is installed after requesting the clock callback",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   },
+   "fix": [
+    "packages/react/src/scheduledFrame.ts"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "One throwing slow recheck prevents every later check from running that tick",
+   "where": "packages/react/src/slowRecheck.ts:10 (rechecksOf)",
+   "severity": "medium",
+   "scenario": "Two watchElementMove consumers share a document. A slow comparison detects a move for the first one, whose onMove callback throws. The exception exits the shared timer callback before the second consumer gets its comparison, deferring its move detection even though its own check succeeded on earlier ticks.",
+   "size": "function",
+   "cause": "independent callbacks share an unguarded dispatch loop",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   },
+   "fix": [
+    "packages/react/src/slowRecheck.ts"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "An inline ancestor is reported as the containing block for an in-flow box",
+   "where": "packages/react/src/containingBlock.ts:53 (isContainingBlock)",
+   "severity": "medium",
+   "scenario": "Put an ordinary static inline element inside a display:inline span inside a block. Asking whether the span is its containing block returns true. The in-flow containing block is the nearest block container or formatting-context ancestor, so the answer for the ordinary span should be false.",
+   "size": "function",
+   "cause": "in-flow positions bypass display classification",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/react/src/containingBlock.ts"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "A second kept branch can make slotted content inside the first kept branch inert",
+   "where": "packages/react/src/inertOutside.ts:41 (settle)",
+   "severity": "medium",
+   "scenario": "A custom element's open shadow root has a kept dialog containing a named slot and a sibling named slot. The host has a button assigned inside the dialog and a second kept element assigned to the sibling slot. Call inertOutside with the dialog and the second element. Planning for the second element settles the host's physical child list and marks the button inert even though it is laid out inside the kept dialog and should stay live.",
+   "size": "function",
+   "cause": "physical sibling settlement ignores kept flat-tree descendants",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Renaming an earlier slot can leave the modal's new branch inert",
+   "where": "packages/react/src/inertOutside.ts:89 (watchesFor)",
+   "severity": "medium",
+   "scenario": "In a host's open shadow root, put a slot named other inside an earlier wrapper and a slot named dialog inside a later wrapper. Keep a light-DOM dialog assigned to dialog. Rename the earlier slot to dialog. The browser assigns the kept element to the first matching slot, inside the wrapper the function already made inert. The observer watches immediate children of settled parents, omitting the slot inside the earlier wrapper, and the reassignment changes no child list. The wrapper should be released and the old branch made inert.",
+   "size": "function",
+   "cause": "slot assignment changes observed only through selected DOM mutations",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/react/src/inertOutside.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "An empty settings area key loses its separator during flattening",
+   "where": "packages/react/src/kitSettings.ts:46 (flatten)",
+   "severity": "low",
+   "scenario": "Create a typed settings store for a schema with an empty-string area containing enabled and an ordinary top-level enabled leaf. Both '.enabled' and 'enabled' typecheck as paths. Flatten writes the two values to 'enabled', so installation order decides that value and '.enabled' reads undefined.",
+   "size": "function",
+   "cause": "empty segment doubles as the initial-prefix sentinel",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A settings schema can accept overrides that have no readable path",
+   "where": "packages/react/src/kitSettings.ts:9 (KitSettingsOverrides)",
+   "severity": "low",
+   "scenario": "A consumer declares a schema with numeric keys for per-button settings, such as { buttons: { 1: { enabled: boolean } } }. Setting buttons[1].enabled typechecks and flattens to 'buttons.1.enabled', but the store's get rejects that path because KitSettingPath excludes numeric keys. Symbol-keyed overrides are likewise accepted even though flatten cannot see them. The setter should accept only keys readers can address, or the path types should support numeric keys.",
+   "size": "design",
+   "cause": "override keys and path keys have different constraints",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Tearing down inertOutside during an inert attribute reaction leaves inert claims and restarts observation",
+   "where": "packages/react/src/inertOutside.ts:124 (inertOutside)",
+   "severity": "medium",
+   "scenario": "While a dialog is active, append a custom element beside it whose observed inert attribute triggers closing the dialog synchronously. Its attribute callback calls the returned undo during claimAttribute, before the new claim enters made. Undo misses that claim, and the interrupted update then records it and starts observing again. The late element and subsequent arrivals can stay inert after closing.",
+   "size": "function",
+   "cause": "an in-progress observer update can outlive teardown",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A paint can pull an update requested by an unrelated frame into the current frame",
+   "where": "packages/react/src/scheduledFrame.ts:218 (useScheduledFrame)",
+   "severity": "medium",
+   "scenario": "Queue a third-party animation callback before a visible paint loop's callback. During the third-party callback, request a visible update loop on the same native clock. Its own RAF callback is queued for the next frame, but runningAt is unset because the third-party callback is outside the scheduler. The paint loop drains that update in the current frame and cancels its next-frame callback, advancing the update a frame early.",
+   "size": "design",
+   "cause": "frame eligibility inferred only from callbacks wrapped by this scheduler",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Changing a sheet to use an import can reverse which rule wins",
+   "where": "packages/react/src/adoptCss.ts:85 (placeCss)",
+   "severity": "medium",
+   "scenario": "Adopt a red rule and then a blue rule of equal specificity for the same element. Write the same blue rule with an unrelated import prepended to the second handle. The blue rule moves into a style element, which precedes the remaining adopted red sheet in cascade order, and the element turns red even though the caller only added an import.",
+   "fix": [
+    "packages/react/src/adoptCss.ts"
+   ],
+   "size": "design",
+   "cause": "replacement changes stylesheet order",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Relay refs return a cleanup that React 18 warns about on mount",
+   "where": "packages/react/src/assignRef.ts:44 (relayRef)",
+   "severity": "low",
+   "scenario": "Mount MenuButton in a React 18 development build, which satisfies the package peer dependency. Its internal callback ref returns relayRef's cleanup on the non-null call, so React 18 logs its unexpected-return-value warning even for an ordinary object ref.",
+   "fix": [
+    "packages/react/src/assignRef.ts"
+   ],
+   "size": "function",
+   "cause": "React 19 cleanup returned unconditionally",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Moving a nested kept element can leave its new location inert",
+   "where": "packages/react/src/inertOutside.ts:49 (planUnder)",
+   "severity": "medium",
+   "scenario": "Keep both an outer dialog and a button initially inside it. A sibling page panel has a deeply nested toolbar. Move the button into that toolbar. The observer watches the outer dialog's parent for direct child changes, the button's former parent and the toolbar are unwatched, and the panel stays inert around an element still in keep.",
+   "fix": [
+    "packages/react/src/inertOutside.ts"
+   ],
+   "size": "function",
+   "cause": "nested kept branches removed from mutation tracking",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Detaching an explicit modal root leaves inert attributes behind",
+   "where": "packages/react/src/inertOutside.ts:63 (planUnder)",
+   "severity": "medium",
+   "scenario": "Open a contained modal with an explicit root and remove that root from the page while the inertOutside handle remains live. The containing parent is unwatched, so the prior inert claims stand. Even an observed child-list mutation inside the detached root reclaims inert because the inside-root branch runs before checking connectivity. The removed kept element should ask for nothing until it returns.",
+   "fix": [
+    "packages/react/src/inertOutside.ts"
+   ],
+   "size": "function",
+   "cause": "inside-root branch ignores document placement",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Slotted targets omit closed shadow roots from their scroll subscriptions",
+   "where": "packages/react/src/elementRoots.ts:18 (laidOutIn)",
+   "severity": "medium",
+   "scenario": "Use useNearViewport with a light-DOM element slotted into a custom element's closed shadow root. While the element is fully clipped, scrolling it inside that root can move it into the requested margin without crossing an intersection threshold. assignedSlot is null for the closed root, so layoutRootsOf only supplies the document, which cannot hear that scroll. The hook misses its immediate recheck and waits for polling.",
+   "fix": [
+    "packages/react/src/elementRoots.ts",
+    "packages/react/src/useNearViewport.ts"
+   ],
+   "size": "design",
+   "cause": "closed-root slot assignment is inaccessible",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Media queries never notify on browsers with only legacy MediaQueryList listeners",
+   "where": "packages/react/src/media.ts:14 (watchMedia)",
+   "severity": "low",
+   "scenario": "On Safari 13, mount useSystemColorScheme with its default follow behavior and change the system appearance. matchMedia supplies the initial answer, but its MediaQueryList exposes addListener and removeListener rather than the event methods used here. The hook stays on the old scheme until another render.",
+   "fix": [
+    "packages/react/src/media.ts"
+   ],
+   "size": "function",
+   "cause": "subscription lacks legacy listener fallback",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "An alarm dialog can stay inert when a new slot starts projecting it",
+   "where": "packages/react/src/inertOutside.ts:65 (planUnder)",
+   "severity": "medium",
+   "scenario": "An open shadow host has a dialog light child assigned to slot \"alarm\". While the dialog is open, rename the old slot and rename a slot inside an already inert sibling panel to \"alarm\". The rename of the old slot alone is observed, but if the new slot is renamed in a later task, the new slot's attributes are outside the settled child lists and its slotchange is ignored. The dialog is now projected under the inert panel and cannot receive focus. The panel should be released when the dialog moves into it.",
+   "size": "function",
+   "cause": "observes only the current slot path and misses slotchange",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A pending update can paint in the wrong order after moving to another clock",
+   "where": "packages/react/src/scheduledFrame.ts:173 (useScheduledFrame)",
+   "severity": "medium",
+   "scenario": "An update runs at time 16 on the first injected clock, then an owner commit changes the update to a second injected clock whose first tick is also 16, as with two of the test frame clocks. Queue a paint on the second clock before the update callback there. The paint's early drain skips the update because its last timestamp equals 16, then paints the old state. The update's own callback later in that tick runs it. The update should run before the paint on the second clock.",
+   "size": "function",
+   "cause": "last-run timestamp is shared across clock identities",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A computed display of none can be reported as a containing block",
+   "where": "packages/react/src/containingBlock.ts:52 (isContainingBlock)",
+   "severity": "low",
+   "scenario": "A collapsible panel has display:none and position:relative while closed. Asking isContainingBlock(panel, 'absolute') returns true because of the position. The hidden panel generates no box and cannot contain an absolutely positioned box.",
+   "size": "line",
+   "cause": "box existence check handles display:contents only",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Importing the settings store requires React even when only the store is used",
+   "where": "packages/react/src/index.ts:41 (package entry point)",
+   "severity": "medium",
+   "scenario": "In a new Node project, install @weasel-js/react as shown in the package README and import createKitSettingsStore from the package. React is an optional peer, so that install can leave it absent. The sole runtime entry point also links the React hooks, so Node fails resolving react before the store can be used. The documented install and store import need a usable dependency contract.",
+   "fix": [
+    "packages/react/package.json",
+    "packages/react/README.md",
+    "docs/guide/content/reference/12-settings/03-kit-settings.md"
+   ],
+   "size": "design",
+   "cause": "pure store shares a static entry point with an optional runtime dependency",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "react",
+ "carried": {
+  "area": "react.testing",
+  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+  "reviewAt": "56f6680994c02d0b97ac2d9071e1c7612db8c25a",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1419332,
+    "minutes": 0.11263333333333334,
+    "at": "2026-12-23T23:17:17.606Z",
+    "matcher": "claude-opus-5-6",
+    "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+    "findings": 1
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.3764418,
+    "minutes": 2.36855,
+    "at": "2026-12-23T23:19:48.043Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 18
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.32101080000000004,
+    "minutes": 1.4529833333333333,
+    "at": "2026-12-23T23:21:20.970Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 15
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.31854190000000004,
+    "minutes": 1.6441,
+    "at": "2026-12-23T23:23:02.410Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 15
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.3559407,
+    "minutes": 2.0156,
+    "at": "2026-12-23T23:25:13.446Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 17
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.3157214,
+    "minutes": 1.6136833333333334,
+    "at": "2026-12-23T23:26:53.215Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 15
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.34382979999999996,
+    "minutes": 3.1237166666666667,
+    "at": "2026-12-27T05:41:41.872Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 11
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.4217575,
+    "minutes": 3.153966666666667,
+    "at": "2026-12-27T05:45:33.859Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 21
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.47995449999999995,
+    "minutes": 3.4574833333333332,
+    "at": "2026-12-27T05:49:52.993Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 17
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/10-codex.md",
+    "costUsd": 0.3922965,
+    "minutes": 2.95825,
+    "at": "2026-12-27T05:53:52.986Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 17
+   },
+   {
+    "n": 11,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/11-codex.md",
+    "costUsd": 0.3553742,
+    "minutes": 2.3871333333333333,
+    "at": "2026-12-27T05:56:49.669Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 15
+   }
+  ],
+  "after": 11,
+  "lines": 1009,
+  "earlier": [
+   {
+    "area": "react",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "occasions": [
+     {
+      "n": 1,
+      "source": "codex",
+      "kind": "ingest",
+      "file": "reviews/01-codex.md",
+      "costUsd": 0.1715334,
+      "minutes": 0.16215,
+      "at": "2026-11-26T05:20:19.023Z",
+      "findings": 2
+     }
+    ],
+    "after": 1,
+    "lines": 1900,
+    "kept": 0.724
+   }
+  ]
+ },
+ "reviewAt": "facd66d0558d5b2b3df8f735eb1cd4f040cc486d",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "616592659507112a773f0d9ace03a741ef58a47b",
+   "to": "facd66d0558d5b2b3df8f735eb1cd4f040cc486d",
+   "kept": 1
+  }
+ ],
+ "lines": 1173,
+ "firstArea": "react_1"
+}

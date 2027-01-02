@@ -1,0 +1,495 @@
+{
+ "run": 2683,
+ "areas": [
+  {
+   "area": "core.core.viewport",
+   "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "667b79ccb690a4e0d0ed70f44792e4375f0dcc32",
+     "defects": [
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/viewport/useDecayLoop.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/viewport/useDecayLoop.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/viewport/useDecayLoop.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/viewport/useDecayLoop.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/viewport/useNodeOverlayFrame.ts",
+        "packages/ui-canvas/src/components/SceneGradientHandles/SceneGradientHandles.tsx"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/viewport/useNodeOverlayFrame.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/viewport/useNodeOverlayFrame.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/viewport/useNodeOverlayFrame.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/viewport/useViewAnimation.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/viewport/useViewAnimation.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/viewport/useViewAnimation.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/viewport/fitSize.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/viewport/fitViewToBounds.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/viewport/wheelHandler.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/viewport/wheelHandler.ts",
+        "packages/core/src/interactions/actions/defaults/viewportZoom.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/behaviors/momentum.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/viewport/createVelocityTracker.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/viewport/parallax.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Bounded coast options (scour) | fixed 7be803880f",
+       "sha": "7be803880f"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] Coast stops at the old wall after an outside pan (scour) | fixed 629facce47",
+       "sha": "629facce47"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Clamping one axis drops travel on the other (scour) | fixed 629facce47",
+       "sha": "629facce47"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Slow release outside a bound skips the return (scour) | fixed ebab362d09",
+       "sha": "ebab362d09"
+      },
+      {
+       "id": "D59",
+       "verdict": "not a defect",
+       "line": "[D59] Live view thunk leaves overlays behind (scour) | not a defect (no longer applies) | The hook samples the thunk on visible frames and refreshes when the camera moves.",
+       "sha": null
+      },
+      {
+       "id": "D56",
+       "verdict": "not a defect",
+       "line": "[D56] Overlay projection drifts on parallax layers (scour) | not a defect (no longer applies) | Node-relative projections already use the node’s layer camera. World-unit paints and their handles use the outer camera.",
+       "sha": null
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Retained projection falls back to an older camera (scour) | fixed b168c9de2a | Resource cost is renewed projection callbacks on each overlay render.",
+       "sha": "b168c9de2a"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] Abandoned render publishes an overlay fallback (scour) | fixed b168c9de2a | Shares the callback allocation cost in D51.",
+       "sha": "b168c9de2a"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Additive animations outlive the viewport (scour) | fixed c20a512261",
+       "sha": "c20a512261"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] Outside pan shifts the resting camera under a clamped nudge (scour) | fixed 14eeb66b45, 9697fe28ad",
+       "sha": "14eeb66b45"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] Replacement animation becomes untracked during cancellation (scour) | fixed 47d0bc3f2d",
+       "sha": "47d0bc3f2d"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Size fitting exceeds a subpixel viewport (scour) | fixed e22383fcec",
+       "sha": "e22383fcec"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Excess padding pushes a start-anchored fit offscreen (scour) | fixed e22383fcec",
+       "sha": "e22383fcec"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Wheel reducer documentation gives the wrong delta units (scour) | fixed 83dae59f0e",
+       "sha": "83dae59f0e"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Wheel zoom moves against the requested direction (scour) | fixed 1e19892107",
+       "sha": "1e19892107"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] A backward clock step discards drag velocity (scour) | fixed 50ada07774",
+       "sha": "50ada07774"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] Tied timestamps can fling after a full window at rest (scour) | fixed 5e5f831b15",
+       "sha": "5e5f831b15"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] Parallax rect mapping retains invalid coordinate literal types (scour) | fixed 390cd7d9ff",
+       "sha": "390cd7d9ff"
+      }
+     ],
+     "commits": 42,
+     "branch": "scour2683-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 63,
+      "testFiles": {
+       "failed": 0,
+       "passed": 6786,
+       "total": 6786
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 3.48927784137931,
+     "minutes": 30.409355172413786,
+     "byHand": true
+    }
+   ]
+  },
+  {
+   "area": "core.core.scene.derived",
+   "ledgerCommit": "af477767f687cfb826b8edd4558ec4706fd60cae",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "667b79ccb690a4e0d0ed70f44792e4375f0dcc32",
+     "defects": [
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/booleanOfChildren.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/booleanOfChildren.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/booleanOfChildren.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/NodeShape.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/dependents.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/poseOverrides.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/depFrame.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/nodeStore.ts",
+        "packages/core/src/core/scene/kitOps.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Hidden child layer contributes to a Boolean operand (scour) | fixed 6a333deb9e | Resource cost grows with the layer list scanned for each visibility read or memo check.",
+       "sha": "6a333deb9e"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Clipping erases an unfilled open outline (scour) | fixed ab68225071 | Resource cost grows with the curve intersections and runs checked during clipping.",
+       "sha": "ab68225071"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Boolean copies use world matrices in the derivation frame (scour) | fixed fd55d32676 | Resource cost for copied operands grows with ancestor depth when resolving world poses and frames.",
+       "sha": "fd55d32676"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Custom painter silhouette changes leave stale Boolean geometry (scour) | fixed 55d4da4f79 | Resource cost for memo validation grows with the number of registered outside sources.",
+       "sha": "55d4da4f79"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Dependent lookup misses a missing source (scour) | fixed 7a0f271207 | Resource cost for a missing source grows with the scene’s dependency declarations and temporary reverse links.",
+       "sha": "7a0f271207"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] In-place path override keeps stale transformed geometry (scour) | fixed 09606ae0be | Resource cost grows with active override paths and their parts at commit. Invalidated geometry rebuilds when read.",
+       "sha": "09606ae0be"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Nonuniform transforms redraw rounded corners (scour) | fixed deb626d4de | Resource cost for uncached nonconformal carries grows with the number of rounded vertices.",
+       "sha": "deb626d4de"
+      },
+      {
+       "id": "D23",
+       "verdict": "not a defect",
+       "line": "[D23] Raw dependency child list remains stale (scour) | not a defect (no longer applies) | Tree-link edits already invalidate explicit readers and their transitive dependents when child membership or order changes.",
+       "sha": null
+      }
+     ],
+     "commits": 42,
+     "branch": "scour2683-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 63,
+      "testFiles": {
+       "failed": 0,
+       "passed": 6786,
+       "total": 6786
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.550790151724138,
+     "minutes": 13.51526896551724,
+     "byHand": true
+    }
+   ]
+  },
+  {
+   "area": "core.core.scene.sessions",
+   "ledgerCommit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "667b79ccb690a4e0d0ed70f44792e4375f0dcc32",
+     "defects": [
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/useEditingSession.test.tsx"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/editingSession.ts",
+        "packages/core/src/core/scene/useEditingSession.test.tsx"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/readOnlyGate.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Switching source sessions retains the previous override (scour) | fixed 27d505eda0",
+       "sha": "27d505eda0"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] A follower can write during the source’s read-only commit (scour) | fixed 27d505eda0",
+       "sha": "27d505eda0"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Retained history handle can discard shared edits while read-only (scour) | fixed ea1598f814",
+       "sha": "ea1598f814"
+      }
+     ],
+     "commits": 42,
+     "branch": "scour2683-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 63,
+      "testFiles": {
+       "failed": 0,
+       "passed": 6786,
+       "total": 6786
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.5815463068965517,
+     "minutes": 5.068225862068965,
+     "byHand": true
+    }
+   ]
+  }
+ ],
+ "commit": "667b79ccb690a4e0d0ed70f44792e4375f0dcc32",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-01T20:45:30.422Z",
+ "landing": "main merged 9f6b605b26 by hand",
+ "landRefused": {
+  "at": "2027-01-01T22:31:56.793Z",
+  "failures": [
+   "scripts/ci-checks.gate.ts"
+  ]
+ },
+ "finished": "2027-01-01T22:31:57.391Z",
+ "landedAt": "2027-01-02T02:30:51.000Z"
+}
