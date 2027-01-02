@@ -12,8 +12,9 @@ export type { NodeLod, RungId };
  *  `none` draws nothing, and both draw in place of the node's children, which are not visited. */
 export const BUILT_IN_RUNGS = ['full', 'box', 'none'] as const;
 
-/** One representation in a {@link Ladder}. */
-export interface Rung<TData = unknown, TPose = unknown> {
+/** What every {@link Rung} declares, whichever way it treats the node's children. */
+export interface RungFields<TData, TPose> {
+  /** The representation name. Its first declaration defines the paint and child policy at every threshold using it. */
   id: RungId;
   /** Shown while the node measures at least this many device pixels, up to the next rung's. */
   fromPx: number;
@@ -26,16 +27,20 @@ export interface Rung<TData = unknown, TPose = unknown> {
   bounds?(node: Node<TData, string, TPose>, pose: TPose, ctx?: NodeInkCtx): Bounds | null;
   /** A bounds box at one scale encloses the paint at every larger scale on the same view axes. */
   boundsShrinkWithZoom?: boolean;
-  /** `'skip'` draws this rung in place of the node's children, which the walk does not visit.
-   *  Default `'walk'`. The reserved `box` and `none` always skip, whoever declares them and
-   *  whatever this says: what they draw stands in for the children. */
-  children?: 'walk' | 'skip';
-  /** Under `'skip'`: which of the node's children this rung draws all the same, over its `paint`, as a container
-   *  drawn as its header keeps its title. Each draws at its own rung and is part of the node: it cannot be picked or
-   *  snapped to, and where it is drawn the node answers. Asked every frame, so one with many children names them
-   *  without reading them all, or holds its answer while `reads.childrenVersion` stands. Default none. */
-  keeps?(node: Node<TData, string, TPose>, children: readonly string[], reads: KeepReads<TData, TPose>): readonly string[];
 }
+
+/** One representation in a {@link Ladder}. A rung that walks children cannot keep a subset of them. */
+export type Rung<TData = unknown, TPose = unknown> = RungFields<TData, TPose> & (
+  | { children?: 'walk'; keeps?: never }
+  | { children: 'skip'; keeps?: RungKeeps<TData, TPose> }
+  | { id: 'box'; children?: 'skip' | 'walk'; keeps?: RungKeeps<TData, TPose>; paint?: never; bounds?: never }
+);
+
+/** Under `'skip'`: which of the node's children this rung draws all the same, over its `paint`, as a container
+ *  drawn as its header keeps its title. Each draws at its own rung and is part of the node: it cannot be picked or
+ *  snapped to, and where it is drawn the node answers. Asked every frame, so one with many children names them
+ *  without reading them all, or holds its answer while `reads.childrenVersion` stands. Default none. */
+export type RungKeeps<TData = unknown, TPose = unknown> = (node: Node<TData, string, TPose>, children: readonly string[], reads: KeepReads<TData, TPose>) => readonly string[];
 
 /** What a rung deciding which children to keep can ask. */
 export interface KeepReads<TData = unknown, TPose = unknown> {
@@ -52,7 +57,7 @@ export interface KeepReads<TData = unknown, TPose = unknown> {
 export interface LodHysteresis {
   /** Moving up to a rung waits for `fromPx × up`. */
   up: number;
-  /** Moving down off a rung waits for `fromPx × down`. */
+  /** Moving down off a rung waits for `fromPx × down`. A margin above `up` is read as `up`. */
   down: number;
 }
 
@@ -63,7 +68,7 @@ export const DEFAULT_HYSTERESIS: LodHysteresis = { up: 1.5, down: 0.67 };
 export interface Ladder<TData = unknown, TPose = unknown> {
   /** Ascending `fromPx`; the first is shown from 0 whatever it says. */
   rungs: readonly Rung<TData, TPose>[];
-  /** The world length measured against `fromPx`. Default: the longest side of the pose box.
+  /** The world length measured against `fromPx`. Default in 2D: the longest projected edge of the pose box.
    *  `Infinity` keeps the finest rung, as for text sized in screen pixels. */
   sizeOf?(node: Node<TData, string, TPose>, pose: TPose): number;
   /** Default {@link DEFAULT_HYSTERESIS}. */
@@ -80,7 +85,8 @@ export interface Ladder<TData = unknown, TPose = unknown> {
  *
  * From rung *i* it climbs to *j* once the size reaches `from[j] × up`, and drops once the size falls
  * below `from[i] × down`, leaving a dead band around each threshold so a zoom parked on one does not
- * flicker. With no previous rung it takes the highest rung the size reaches.
+ * flicker. With no valid previous index it takes the highest rung the size reaches.
+ * An empty list returns -1.
  */
 export function rungIndexAt(
   from: readonly number[],
@@ -89,13 +95,30 @@ export function rungIndexAt(
   h: LodHysteresis = DEFAULT_HYSTERESIS,
 ): number {
   const n = from.length;
-  if (prev < 0 || prev >= n) {
+  if (n === 0) return -1;
+  if (!Number.isInteger(prev) || prev < 0 || prev >= n) {
     let i = 0;
     while (i + 1 < n && sizePx >= from[i + 1]!) i++;
     return i;
   }
   let i = prev;
   while (i + 1 < n && sizePx >= from[i + 1]! * h.up) i++;
-  if (i === prev) while (i > 0 && sizePx < from[i]! * h.down) i--;
+  if (i === prev && i > 0) {
+    const down = Math.min(h.down, h.up);
+    while (i > 0 && sizePx < from[i]! * down) i--;
+  }
   return i;
+}
+
+
+/** Validate combinations that an open rung name cannot distinguish in TypeScript. */
+export function validateLadder(painter: string, ladder: Ladder): void {
+  for (const rung of ladder.rungs) {
+    const reserved = rung.id === 'full' || rung.id === 'box' || rung.id === 'none';
+    const field = reserved && rung.paint !== undefined ? 'paint'
+      : reserved && rung.bounds !== undefined ? 'bounds'
+      : rung.keeps !== undefined && (rung.id === 'none' || (rung.id !== 'box' && rung.children !== 'skip')) ? 'keeps'
+      : undefined;
+    if (field) throw new Error(`Node shape "${painter}" rung "${rung.id}" cannot use "${field}".`);
+  }
 }

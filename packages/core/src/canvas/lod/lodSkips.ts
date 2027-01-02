@@ -22,8 +22,6 @@ type Drawn = { rung: RungId; skip: boolean };
 export function createLodSkipsDiff(): { next(state: LodState, whole?: boolean): LodSkipsDelta | undefined } {
   let sent = new Map<string, Drawn>();
   let generation: number | undefined;
-  /** Whether a delta ever named a node: until one has, the page holds nothing to replace. */
-  let named = false;
   return {
     /** `whole` sends every node, marked as replacing what the page holds, for a page that may have lost a delta. */
     next(state, whole = false) {
@@ -40,8 +38,6 @@ export function createLodSkipsDiff(): { next(state: LodState, whole?: boolean): 
       const leave: string[] = [];
       if (!whole) for (const id of sent.keys()) if (!held.has(id)) leave.push(id);
       sent = held;
-      if (enter.length > 0) named = true;
-      if (whole && enter.length === 0 && !named) return undefined;
       if (whole) return { replace: true, ...(enter.length > 0 ? { enter } : {}) };
       if (enter.length === 0 && leave.length === 0) return undefined;
       return { ...(enter.length > 0 ? { enter } : {}), ...(leave.length > 0 ? { leave } : {}) };
@@ -73,9 +69,30 @@ export function joinLodSkips(parts: readonly (LodSkips | null)[]): LodSkips | nu
   if (parts.length === 1) return parts[0]!;
   const all = parts as readonly LodSkips[];
   const owner = (id: string) => all.find((p) => p.rungOf(id) !== undefined);
+  let generations: number[] = [];
+  let generation = nextLodGeneration();
   return {
     rungOf: (id) => owner(id)?.rungOf(id),
     skips: (id) => owner(id)?.skips(id) === true,
-    generation: () => Math.max(...all.map((p) => p.generation())),
+    generation() {
+      if (generations.length !== all.length || all.some((part, i) => part.generation() !== generations[i])) {
+        generations = all.map((part) => part.generation());
+        generation = nextLodGeneration();
+      }
+      return generation;
+    },
+  };
+}
+
+/** Keep the joined record while the same workers paint the same ordered parts. */
+export function createLodSkipsJoiner(): typeof joinLodSkips {
+  let previous: readonly (LodSkips | null)[] = [];
+  let joined: LodSkips | null = null;
+  return (parts) => {
+    if (parts.length !== previous.length || parts.some((part, i) => part !== previous[i])) {
+      previous = parts;
+      joined = joinLodSkips(parts);
+    }
+    return joined;
   };
 }

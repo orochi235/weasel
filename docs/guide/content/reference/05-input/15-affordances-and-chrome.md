@@ -361,6 +361,10 @@ ring can be grabbed (`targetCanRotate`); `rotationBadgeOf` is null when `rotatio
 pose, then the resize preview's, then `getStoredPose`. A container resolves to the union box of its leaves (each
 under the same precedence), and a container with no leaves to null.
 
+An outline-only selection overlay leaves the rotate ring active and removes resize handles and the rotate badge.
+Selection suppression applies to the target the overlay would draw handles for. For a multi-selection, suppress
+the synthetic union ID to remove those affordances. Suppressing a single member still leaves the union handles active.
+
 ## Chrome visibility
 
 `ChromeId` is an open string union. The kit's ids:

@@ -4,6 +4,7 @@
  */
 import type { FollowedClock } from '../renderWorker/page/startSceneRenderWorker';
 import type { CustomLayerEntry } from '../layers/layerSlots';
+import type { SceneSlotConfig } from '../sceneSlot/buildSceneLayer';
 import type { LodOptions } from '../lod/lodWalk';
 import type { WorkerTileOptions } from 'core/layers/tiles';
 
@@ -31,7 +32,16 @@ export interface WorkerSceneSlot {
   alphaFor?: undefined;
   postProcess?: undefined;
   paintBounds?: undefined;
+  cache?: undefined;
+  clipOf?: undefined;
+  flagsOf?: undefined;
+  shapes?: undefined;
 }
+
+type AssertNoMissingFields<Missing extends never> = Missing;
+export type WorkerSceneSlotCoverage = AssertNoMissingFields<
+  Exclude<keyof SceneSlotConfig<{ id: string }, unknown>, keyof WorkerSceneSlot>
+>;
 
 /** A render worker paints the scene layers; the page paints the rest of the stack. */
 export interface WorkerPaintedScene {

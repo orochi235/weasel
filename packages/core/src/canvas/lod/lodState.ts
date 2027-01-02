@@ -19,9 +19,17 @@ export interface LodPick {
 export interface LodFade {
   readonly from: LodPick;
   readonly since: number;
+  /** Duration used to measure progress from `since`. */
+  readonly duration?: number;
   readonly oldOnTop?: boolean;
   /** How far along the walk that recorded it drew it, from 0 to 1: what a walk drawing that frame again draws. */
   readonly t?: number;
+}
+
+/** What the last walk drew a node as, `pick` with the change it was in the middle of, as far along as it was then. */
+export function paintedLodPick(pick: LodPick, fade: LodFade | undefined): LodPick {
+  if (fade?.t === undefined) return pick;
+  return { ...pick, fade: { from: fade.from, t: fade.t, ...(fade.oldOnTop ? { oldOnTop: true } : {}) } };
 }
 
 /** What a view last drew each node as: what its picking and its snapping read, so what is drawn is what is hit. */
@@ -32,8 +40,8 @@ export type LodPicksByView = (viewId: string | null, id: string) => LodPick | un
 
 /** A view's level-of-detail record: one map per walk key, replaced whole by each walk. */
 export interface LodState {
-  /** The rung this view drew `id` at in its last frame, or undefined for a node it did not visit
-   *  or that has one rung. */
+  /** The rung this view drew `id` at in its last frame, or undefined when it has no recorded pick.
+   *  Nodes that always paint at plain full need no entry. */
   rungOf(id: string): RungId | undefined;
   /** Whether `id` was drawn in its last frame at a rung that skips its children. */
   skips(id: string): boolean;
@@ -93,6 +101,11 @@ export interface LodWalkRecord {
   readonly replay?: boolean;
 }
 
+/** The record of a view within for a reading to stand in for: one not drawn yet is set aside, out of what the state
+ *  answers, until `within` asks for it, so both name the same record. */
+const HELD_VIEW = Symbol('weasel: view record for a reading');
+type ViewRecords = { [HELD_VIEW]?: ((id: string) => LodState) | undefined };
+
 /** The record a reading stands in for, kept on the reading. */
 const READS = Symbol('weasel: the record a reading of it stands in for');
 
@@ -106,9 +119,25 @@ export function viewKeyOf(state: LodState): LodState {
  *  as the last walk drew them, and leaves no mark: no rung, fade or generation moves, and nothing is told a fade is owed.
  *  Its {@link viewKeyOf} is `state`'s. */
 export function readingLodState(state: LodState): LodState {
-  const reading: LodState = {
-    ...state,
-    ...(state.within ? { within: (viewId: string) => readingLodState(state.within!(viewId)) } : {}),
+  const heldView = (state as ViewRecords)[HELD_VIEW];
+  const reading: LodState & ViewRecords = {
+    rungOf: state.rungOf,
+    skips: state.skips,
+    collapsedAbove: state.collapsedAbove,
+    size: state.size,
+    skipping: state.skipping,
+    rungs: state.rungs,
+    ...(state.paintedOver ? { paintedOver: state.paintedOver } : {}),
+    ...(state.overPaints ? { overPaints: state.overPaints } : {}),
+    ...(state.generation ? { generation: state.generation } : {}),
+    ...(state.fading ? { fading: state.fading } : {}),
+    ...(state.snapshotPicks ? { snapshotPicks: state.snapshotPicks } : {}),
+    ...(state.within ? {
+      within: (viewId: string) => readingLodState(heldView?.(viewId) ?? createLodState()),
+      keepWithin() {},
+    } : {}),
+    [HELD_VIEW]: heldView,
+    keep() {},
     begin: (key) => {
       const held = state.begin(key);
       return { prev: held.prev, ...(held.fadeOf ? { fadeOf: held.fadeOf } : {}), replay: true, record() {}, end() {} };
@@ -131,13 +160,15 @@ export function createLodState(): LodState {
 }
 
 /** A record whose fades are told to `owed`, which the views within it share. */
-function lodStateWith(owed: Emitter): LodState {
+function lodStateWith(owed: Emitter): LodState & ViewRecords {
   const walks = new Map<string, Map<string, LodPick>>();
   const fades = new Map<string, Map<string, LodFade>>();
   const overs = new Map<string, Map<string, readonly DrawCommand[]>>();
   /** Those of `overs` no index boxes. */
   const loose = new Map<string, Map<string, readonly DrawCommand[]>>();
   const inner = new Map<string, LodState>();
+  /** Views only a reading has asked for. */
+  const reserved = new Map<string, LodState>();
   // A record with no walk yet answers as every such record does, so all of them may say 0.
   let generation = 0;
   const find = (id: string): LodPick | undefined => {
@@ -147,6 +178,16 @@ function lodStateWith(owed: Emitter): LodState {
     }
     return undefined;
   };
+  function* ownedPicks(): Iterable<readonly [string, LodPick]> {
+    const seen = walks.size > 1 ? new Set<string>() : undefined;
+    for (const map of walks.values()) {
+      for (const entry of map) {
+        if (seen?.has(entry[0])) continue;
+        seen?.add(entry[0]);
+        yield entry;
+      }
+    }
+  }
   return {
     rungOf: (id) => find(id)?.rung,
     skips: (id) => find(id)?.skip === true,
@@ -178,30 +219,42 @@ function lodStateWith(owed: Emitter): LodState {
     fading: () => fades.size > 0,
     subscribe: owed.subscribe,
     *skipping() {
-      for (const m of walks.values()) for (const [id, pick] of m) if (pick.skip) yield [id, pick.rung];
+      for (const [id, pick] of ownedPicks()) if (pick.skip) yield [id, pick.rung];
     },
     *rungs() {
-      for (const m of walks.values()) for (const [id, pick] of m) if (pick.skip || pick.rung !== 'full') yield [id, pick.rung, pick.skip];
+      for (const [id, pick] of ownedPicks()) if (pick.skip || pick.rung !== 'full') yield [id, pick.rung, pick.skip];
     },
     keep(keys) {
       const kept = new Set(keys);
       for (const held of [walks, overs, loose, fades]) for (const key of [...held.keys()]) if (!kept.has(key) && held.delete(key)) generation = nextLodGeneration();
       for (const s of inner.values()) s.keep(kept);
     },
+    [HELD_VIEW](viewId) {
+      let s = inner.get(viewId) ?? reserved.get(viewId);
+      if (s === undefined) reserved.set(viewId, s = lodStateWith(owed));
+      return s;
+    },
     within(viewId) {
       let s = inner.get(viewId);
-      if (s === undefined) inner.set(viewId, s = lodStateWith(owed));
+      if (s === undefined) {
+        inner.set(viewId, s = reserved.get(viewId) ?? lodStateWith(owed));
+        reserved.delete(viewId);
+      }
       return s;
     },
     keepWithin(viewIds) {
       const kept = new Set(viewIds);
-      for (const id of [...inner.keys()]) if (!kept.has(id)) inner.delete(id);
+      for (const held of [inner, reserved]) for (const id of [...held.keys()]) if (!kept.has(id)) held.delete(id);
     },
     snapshotPicks(ids) {
       const own = new Map<string, LodPick>();
       for (const id of ids) {
-        const pick = find(id);
-        if (pick !== undefined) own.set(id, pick);
+        for (const [key, walk] of walks) {
+          const pick = walk.get(id);
+          if (pick === undefined) continue;
+          own.set(id, paintedLodPick(pick, fades.get(key)?.get(id)));
+          break;
+        }
       }
       const views = new Map<string, LodPicksByView>();
       for (const [id, state] of inner) {
@@ -229,15 +282,17 @@ function lodStateWith(owed: Emitter): LodState {
         },
         recordOver: (id, commands, indexed) => {
           (over ??= new Map()).set(id, commands);
-          if (indexed !== true) (unboxed ??= new Map()).set(id, commands);
+          if (indexed === true) unboxed?.delete(id);
+          else (unboxed ??= new Map()).set(id, commands);
         },
         end: () => {
-          if (moved || next.size !== (before?.size ?? 0)) generation = nextLodGeneration();
+          const replaced = walks.get(key);
+          if (moved || replaced !== before || next.size !== (replaced?.size ?? 0)) generation = nextLodGeneration();
           if (fading === null) fades.delete(key);
           else fades.set(key, fading);
           if (over === null) overs.delete(key);
           else overs.set(key, over);
-          if (unboxed === null) loose.delete(key);
+          if (!unboxed?.size) loose.delete(key);
           else loose.set(key, unboxed);
           if (next.size === 0) walks.delete(key);
           else walks.set(key, next);

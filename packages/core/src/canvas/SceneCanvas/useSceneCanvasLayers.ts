@@ -98,6 +98,7 @@ export function useSceneCanvasLayers<TData, TLayer extends string, TPose>(
   /** The `scene` slot as resolved: the caller's over the presets', over the default. */
   sceneSlot: LayersMap<Node<TData, TLayer, TPose>, TPose>['scene'];
   /** Where the selection overlay paints its rotate badge, or null. */
+  policy: ReturnType<typeof useSelectionOverlayLayer>['policy'];
   rotationBadge: ReturnType<SelectionChrome['rotationBadgeOf']>;
   /** Which resize handles exist and their hit radius, for every hit-test of this canvas. */
   resizeHandles: ResizeHandleLayout;
@@ -164,7 +165,7 @@ export function useSceneCanvasLayers<TData, TLayer extends string, TPose>(
   }, overlayConfig);
 
   const drawnScene = useMemo(() => drawnBoundsScene(scene), [scene]);
-  const { layer: selectionOverlayLayer, rotationBadge } = useSelectionOverlayLayer<TPose>(
+  const { layer: selectionOverlayLayer, rotationBadge, policy } = useSelectionOverlayLayer<TPose>(
     merged.selectionOverlay,
     pathEditState.getEditingIds,
     poseDescriptor,
@@ -198,7 +199,7 @@ export function useSceneCanvasLayers<TData, TLayer extends string, TPose>(
   }, [merged, selectionOverlayLayer, enteredFrameLayer, departureLayer, previewLayer, effectSourcesLayer, dispatcherOverlay, gestureSlot, pathEditingOverlayLayer, overlaySlot, snapReadoutLayer, args.snapReadout, slops, slopsLayer,
   ]);
 
-  return { layers, sceneLayers, sceneSlot: merged.scene, rotationBadge, resizeHandles, chromeAffordancesRef, snapStore, departures, selectionChrome: args.selectionChrome };
+  return { layers, sceneLayers, sceneSlot: merged.scene, rotationBadge, policy, resizeHandles, chromeAffordancesRef, snapStore, departures, selectionChrome: args.selectionChrome };
 }
 
 function useReadoutLayers(style: SceneCanvasLayersArgs<unknown, string, unknown>['snapReadoutStyle']) {

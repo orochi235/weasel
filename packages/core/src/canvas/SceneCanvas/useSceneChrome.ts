@@ -44,10 +44,10 @@ export function useSceneHover(args: {
   const { canvasApiRef, viewRef, nodeAtPointRef, onChange, scene, subscribeView, picker, layerVisibility, layerOrder } = args;
   const surfaceViewRegistry = useOptionalViewRegistry();
   const subscribeChanges = useCallback((changed: () => void) => {
+    if (surfaceViewRegistry) return surfaceViewRegistry.subscribeFrame(changed);
     const offScene = scene.subscribe(changed);
     const offView = subscribeView(changed);
-    const offViews = surfaceViewRegistry?.subscribe(changed);
-    return () => { offScene(); offView(); offViews?.(); };
+    return () => { offScene(); offView(); };
   }, [scene, subscribeView, surfaceViewRegistry]);
   const nodeAtClientPoint = useCallback((clientX: number, clientY: number) => {
     const api = canvasApiRef.current;
@@ -67,7 +67,7 @@ export function useSceneHover(args: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canvasApiRef, nodeAtPointRef, surfaceViewRegistry, viewRef, picker, layerVisibility, layerOrder]);
   return useHoverTracking({
-    subscribeChanges,
+    ...(onChange ? { subscribeChanges } : {}),
     nodeAtClientPoint,
     ...(onChange ? { onChange } : {}),
   });

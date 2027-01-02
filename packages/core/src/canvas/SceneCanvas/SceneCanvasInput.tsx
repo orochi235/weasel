@@ -94,6 +94,7 @@ export interface SceneCanvasInputProps {
   /** The selection overlay's rotate badge, and where the dispatcher reports the affordances
    *  it hit-tests, for the slops overlay. */
   overlay: {
+    policy?: import('../hitTargets/selectionChrome').SelectionAffordancePolicy | undefined;
     rotationBadge: { distancePx: number; sizePx: number } | null | undefined;
     /** The resize-handle layout the overlay paints, so the hit-test grabs exactly those. */
     resizeHandles: ResizeHandleLayout;
@@ -195,7 +196,7 @@ export function SceneCanvasInput(p: SceneCanvasInputProps) {
     getIsVisibleForCanvas: chrome.getIsVisible, getRuleCtx: chrome.getRuleCtx,
     targetScale, handleHitRadius: overlay.resizeHandles.hitRadiusPx,
     edgeHandles: overlay.resizeHandles.edges,
-    rotationBadge: overlay.rotationBadge, chromeAffordancesRef: overlay.chromeAffordancesRef,
+    rotationBadge: overlay.rotationBadge, policy: overlay.policy, chromeAffordancesRef: overlay.chromeAffordancesRef,
     ...(overlay.selectionChrome ? { selectionChrome: overlay.selectionChrome } : {}),
     onDoubleClick, onClick, longPress: props.longPress,
   });

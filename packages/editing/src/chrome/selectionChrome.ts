@@ -8,12 +8,15 @@ import { createSelectionOverlayLayer, rotationBadgeOf } from './overlay';
 export const SELECTION_CHROME: SelectionChrome = {
   overlay: (options) => createSelectionOverlayLayer(options),
   rotationBadgeOf,
-  affordances: ({ handleHitRadius, rotateBandPx, rotationBadge, edgeHandles }) => [
+  affordances: ({ handleHitRadius, rotateBandPx, rotationBadge, edgeHandles, policy }) => [
     createRotationAffordance({
       bandPx: rotateBandPx,
+      getSuppressedIds: policy?.getSuppressedIds,
       paint: null,
       ...(rotationBadge ? { handle: { distancePx: rotationBadge.distancePx, hitRadiusPx: rotationBadge.sizePx } } : {}),
     }),
-    createCornerResizeAffordance({ handleHitRadius, edges: edgeHandles }),
+    ...(policy?.handles === false ? [] : [createCornerResizeAffordance({
+      handleHitRadius, edges: edgeHandles, getSuppressedIds: policy?.getSuppressedIds,
+    })]),
   ],
 };

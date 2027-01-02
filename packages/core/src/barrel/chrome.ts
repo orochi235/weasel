@@ -144,6 +144,7 @@ export type { ChromeRulesDep, VisibilityRule } from '../canvas/deps/chromeRules'
 
 // ─── Selection chrome: the overlay slot's option types; the layers that draw it are in @weasel-js/editing ─
 export type {
+  SelectionAffordancePolicy,
   SelectionChrome,
   SelectionChromeSizes,
   SelectionOutlineLayerOptions,

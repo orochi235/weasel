@@ -44,6 +44,7 @@ export interface ChromeAffordanceOptions {
   /** The rotate badge the selection overlay paints (`rotationBadgeOf`), so
    *  it can be grabbed where it is drawn. Omitted or null, only the rotate
    *  ring is hit-tested. */
+  policy?: import('./selectionChrome').SelectionAffordancePolicy | undefined;
   rotationBadge?: { distancePx: number; sizePx: number } | null;
   /** Resize handles at the edge midpoints as well as the corners. Default true. */
   edgeHandles?: boolean;
@@ -85,12 +86,12 @@ export function chromeAffordances(opts: ChromeAffordanceOptions = {}): Affordanc
     segmentHitRadius,
     rotateBandPx = sizes.rotationDistance,
     getAnchorState,
-    rotationBadge,
+    rotationBadge, policy,
     edgeHandles = true,
     selectionChrome,
   } = opts;
   return [
-    ...(selectionChrome?.affordances({ handleHitRadius, rotateBandPx, rotationBadge: rotationBadge ?? null, edgeHandles }) ?? []),
+    ...(selectionChrome?.affordances({ handleHitRadius, rotateBandPx, rotationBadge: rotationBadge ?? null, edgeHandles, policy }) ?? []),
     ...(getAnchorState
       ? createPathAnchorAffordances(getAnchorState, { hitRadius: anchorHitRadius, segmentHitRadius })
       : []),

@@ -45,7 +45,7 @@ export function useViewPicking({
 
   // Sized as the surface's chrome is, by the device scale on the `targets` kit settings.
   const affordances = useChromeAffordances({
-    targetScale, rotationBadge, getAnchorState,
+    targetScale, rotationBadge, policy: inputs?.policy, getAnchorState,
     handleHitRadius: inputs?.resizeHandles?.hitRadiusPx, edgeHandles: inputs?.resizeHandles?.edges, selectionChrome: inputs?.selectionChrome,
   });
 

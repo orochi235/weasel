@@ -111,6 +111,13 @@ export interface SelectionOverlayLayerOptions<TPose>
 }
 
 
+/** The resolved overlay policy. Outline-only chrome keeps the rotate ring. Suppression follows the handle target,
+ *  which is the synthetic union ID in multi-selection. */
+export interface SelectionAffordancePolicy {
+  handles: boolean;
+  getSuppressedIds?: () => ReadonlySet<string>;
+}
+
 /** The grab sizes a canvas resolves for its chrome, in screen pixels. */
 export interface SelectionChromeSizes {
   /** A resize handle's hit radius. */
@@ -121,6 +128,7 @@ export interface SelectionChromeSizes {
   rotationBadge: { distancePx: number; sizePx: number } | null;
   /** Resize handles at the edge midpoints as well as the corners. */
   edgeHandles: boolean;
+  policy?: SelectionAffordancePolicy | undefined;
 }
 
 /**

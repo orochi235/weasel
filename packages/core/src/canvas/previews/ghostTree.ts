@@ -131,15 +131,17 @@ export function slotDrawnPoseOf<TData, TLayer extends string, TPose>(
 function lastRungs(state: LodState, layers: readonly { id: string }[], departed?: (id: string) => LodPick | undefined): LodState {
   let walks: LodWalkRecord[] | undefined;
   const prev = (id: string): LodPick | undefined => {
+    const snapshot = departed?.(id);
+    if (snapshot !== undefined) return snapshot;
     // A record that is begun and never ended leaves the state as it was.
     walks ??= ['scene', ...layers.map((l) => sceneLayerKey(l.id))].map((key) => state.begin(key));
     for (const walk of walks) {
       const pick = walk.prev(id);
       if (pick !== undefined) return pick;
     }
-    return departed?.(id);
+    return undefined;
   };
-  return { ...state, begin: () => ({ prev, record: () => {}, end: () => {} }) };
+  return { ...state, begin: () => ({ ...(departed ? { replay: true } : {}), prev, record: () => {}, end: () => {} }) };
 }
 
 /** Each ghost under `roots` by id, with the one above it, or null for a root. */

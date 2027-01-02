@@ -5,7 +5,7 @@
 import { useMemo } from 'react';
 import type { ResizeHandleLayout } from 'interactions/gestures/resizeHandles';
 import type { RenderLayer } from 'core/layers/render';
-import type { SelectionChrome } from '../hitTargets/selectionChrome';
+import type { SelectionAffordancePolicy, SelectionChrome } from '../hitTargets/selectionChrome';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import type { DrawnBoundsScene } from '../bounds/drawnBounds';
 import { isCustomEntry, type CustomLayerEntry, type SelectionOverlaySlotConfig } from '../layers/layerSlots';
@@ -29,6 +29,7 @@ export function useSelectionOverlayLayer<TPose>(
   chrome?: SelectionChrome,
 ): {
   layer: RenderLayer<unknown> | null;
+  policy: SelectionAffordancePolicy | undefined;
   rotationBadge: ReturnType<SelectionChrome['rotationBadgeOf']>;
 } {
   const badge = chrome && slot && !isCustomEntry(slot) ? chrome.rotationBadgeOf(slot) : null;
@@ -39,12 +40,11 @@ export function useSelectionOverlayLayer<TPose>(
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [badge?.distancePx, badge?.sizePx],
   );
-  const layer = useMemo(() => {
-    if (slot === null) return null;
-    if (isCustomEntry(slot)) return slot.layer;
-    if (!chrome) return null;
-    const cfg = slot ?? {};
-    const callerSuppress = cfg.getSuppressedIds;
+  const custom = isCustomEntry(slot);
+  const callerSuppress = custom ? undefined : slot?.getSuppressedIds;
+  const policy = useMemo<SelectionAffordancePolicy | undefined>(() => {
+    if (custom) return undefined;
+    if (slot === null) return { handles: false };
     const getSuppressedIds = (): ReadonlySet<string> => {
       const own = getOwnSuppressedIds();
       const caller = callerSuppress?.();
@@ -54,12 +54,19 @@ export function useSelectionOverlayLayer<TPose>(
       for (const id of own) merged.add(id);
       return merged;
     };
+    return { handles: slot?.handles !== false, getSuppressedIds };
+  }, [custom, slot, callerSuppress, getOwnSuppressedIds]);
+  const layer = useMemo(() => {
+    if (slot === null) return null;
+    if (isCustomEntry(slot)) return slot.layer;
+    if (!chrome) return null;
+    const cfg = slot ?? {};
     const shapes = cfg.outline?.follow === 'shape' ? cfg.shapes ?? cfg.scene ?? scenes.shapes : undefined;
     return chrome.overlay<TPose>({
       ...cfg,
       ...(shapes ? { shapes } : {}),
       ...(resizeHandles ? { resizeHandles } : {}),
-      getSuppressedIds,
+      ...(policy?.getSuppressedIds ? { getSuppressedIds: policy.getSuppressedIds } : {}),
       // A caller's pose lookup still needs a geometry to project with; without
       // one the layer reads bounds off the chrome state and calls neither.
       ...(cfg.poseById
@@ -70,6 +77,6 @@ export function useSelectionOverlayLayer<TPose>(
           }
         : {}),
     });
-  }, [slot, getOwnSuppressedIds, poseDescriptor, scenes.measured, scenes.shapes, resizeHandles, chrome]);
-  return { layer, rotationBadge };
+  }, [slot, policy, poseDescriptor, scenes.measured, scenes.shapes, resizeHandles, chrome]);
+  return { layer, rotationBadge, policy };
 }

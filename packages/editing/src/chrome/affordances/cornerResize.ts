@@ -15,6 +15,8 @@ import { resizeCursorAlong } from './resizeCursor';
 /** Options for `createCornerResizeAffordance` — the size and appearance of
  *  the resize handles, and whether the edge midpoints get one. */
 export interface CornerResizeAffordanceOptions {
+  /** Read the currently suppressed handle targets. */
+  getSuppressedIds?: (() => ReadonlySet<string>) | undefined;
   /** Hit radius (screen-px) for the handles. Default 8. */
   handleHitRadius?: number;
   /** Visual handle size (screen-px). Default 8. */
@@ -76,7 +78,7 @@ export function createCornerResizeAffordance(
     id: 'selection.resize-handles',
     regions(state: ChromeState): readonly AffordanceRegion[] {
       const target = pickRenderTarget(state);
-      if (!target) return [];
+      if (!target || opts.getSuppressedIds?.().has(target.id)) return [];
       const b = target.bounds;
       const paint = paintIn(state);
       // The transform the framework applies to these regions. Needed here too,

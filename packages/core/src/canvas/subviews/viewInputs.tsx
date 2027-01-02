@@ -68,6 +68,7 @@ export interface SurfaceViewInputs
   selectionApi: SelectionApi;
   /** The rotate badge the surface's selection overlay paints, which every
    *  view drawing that overlay has to make grabbable where it is drawn. */
+  policy?: import('../hitTargets/selectionChrome').SelectionAffordancePolicy | undefined;
   rotationBadge?: { distancePx: number; sizePx: number } | null;
   /** The surface's resize-handle layout — which handles exist and their hit
    *  radius — so every view grabs exactly the handles the overlay paints. */

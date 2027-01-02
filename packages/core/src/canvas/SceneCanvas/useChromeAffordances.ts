@@ -7,9 +7,9 @@ import { chromeAffordances, type ChromeAffordanceOptions } from '../hitTargets/a
 
 /** {@link chromeAffordances} sized by the device scale on the `targets` kit settings; an explicit `handleHitRadius` wins. */
 export function useChromeAffordances(
-  opts: Pick<ChromeAffordanceOptions, 'targetScale' | 'handleHitRadius' | 'rotationBadge' | 'getAnchorState' | 'edgeHandles' | 'selectionChrome'>,
+  opts: Pick<ChromeAffordanceOptions, 'targetScale' | 'handleHitRadius' | 'rotationBadge' | 'policy' | 'getAnchorState' | 'edgeHandles' | 'selectionChrome'>,
 ): Affordance[] {
-  const { targetScale, handleHitRadius, rotationBadge, getAnchorState, edgeHandles, selectionChrome } = opts;
+  const { targetScale, handleHitRadius, rotationBadge, policy, getAnchorState, edgeHandles, selectionChrome } = opts;
   const sizes = targetSizesPx(targetScale, useTargetBasePx());
   const segmentHitRadius = useKitSetting('targets.segmentHitPx');
   return useMemo(() => chromeAffordances({
@@ -18,8 +18,9 @@ export function useChromeAffordances(
     segmentHitRadius,
     rotateBandPx: sizes.rotationDistance,
     rotationBadge,
+    policy,
     edgeHandles,
     ...(getAnchorState ? { getAnchorState } : {}),
     ...(selectionChrome ? { selectionChrome } : {}),
-  }), [sizes.handle, sizes.anchor, segmentHitRadius, sizes.rotationDistance, handleHitRadius, rotationBadge, getAnchorState, edgeHandles, selectionChrome]);
+  }), [sizes.handle, sizes.anchor, segmentHitRadius, sizes.rotationDistance, handleHitRadius, rotationBadge, policy, getAnchorState, edgeHandles, selectionChrome]);
 }
