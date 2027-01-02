@@ -66,28 +66,28 @@ export function contributionEntries(tools: Pick<ToolsApi, 'registry' | 'ambient'
 
 /** One role's installation: the hosts it binds to, and how to install it. */
 interface KeyedInstall {
+  readonly callback: object;
   readonly targets: readonly unknown[];
   readonly install: () => () => void;
 }
 
 /**
  * Keep one installation per key alive: install keys that appeared, tear down
- * keys that went, and reinstall a key whose targets changed. Keys are role
- * objects the consumer owns, so an entry the host re-wraps every render —
- * `useTools` restates eligibility on a copy — still installs once per host.
+ * keys that went, and reinstall a key whose targets changed. The entry id, role, and callback
+ * identify an installation even when the host re-wraps the entry.
  */
-function useKeyedInstall(items: ReadonlyMap<object, KeyedInstall>): void {
-  const live = useRef(new Map<object, { targets: readonly unknown[]; teardown: () => void }>());
+function useKeyedInstall(items: ReadonlyMap<string, KeyedInstall>): void {
+  const live = useRef(new Map<string, Omit<KeyedInstall, 'install'> & { teardown: () => void }>());
   useEffect(() => {
     for (const [key, installed] of live.current) {
       const next = items.get(key);
-      if (next && sameList(next.targets, installed.targets)) continue;
+      if (next && next.callback === installed.callback && sameList(next.targets, installed.targets)) continue;
       installed.teardown();
       live.current.delete(key);
     }
-    for (const [key, { targets, install }] of items) {
+    for (const [key, { callback, targets, install }] of items) {
       if (live.current.has(key)) continue;
-      live.current.set(key, { targets, teardown: install() });
+      live.current.set(key, { callback, targets, teardown: install() });
     }
   });
   useEffect(() => () => {
@@ -152,14 +152,14 @@ export function useContributionRoles(
   }
 
   const reader = depRegistry ?? NO_DEPS;
-  const installs = new Map<object, KeyedInstall>();
+  const installs = new Map<string, KeyedInstall>();
   for (const entry of entries) {
     const watch = entry.watch;
     if (watch && depRegistry) {
-      installs.set(watch, { targets: [depRegistry], install: () => watch(() => depRegistry.changed?.()) });
+      installs.set(`watch:${entry.id}`, { callback: watch, targets: [depRegistry], install: () => watch(() => depRegistry.changed?.()) });
     }
     const attach = entry.attach;
-    if (attach && api) installs.set(attach, { targets: [api, depRegistry], install: () => attach(api, reader) });
+    if (attach && api) installs.set(`attach:${entry.id}`, { callback: attach, targets: [api, depRegistry], install: () => attach(api, reader) });
   }
   useOrderedDeps(entries, depRegistry);
   useKeyedInstall(installs);

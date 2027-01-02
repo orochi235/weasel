@@ -68,8 +68,8 @@ export interface SurfaceContribution extends Contribution {
    * Runs once the surface mounts; returns its teardown. For what the roles
    * above cannot say — a subscription, a listener on the canvas element.
    *
-   * Keyed by the function's identity and the surface it attached to, so a
-   * contribution built once (in a `useMemo`, or at module scope) attaches once
+   * Keyed by the contribution id, role, callback, and host targets. Each role
+   * installs once with stable keys and targets
    * however often the host re-renders, and moves when the surface's API or dep
    * registry is replaced: torn down on the old one, attached to the new.
    */
