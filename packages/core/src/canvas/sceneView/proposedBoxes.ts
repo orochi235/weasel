@@ -36,7 +36,11 @@ export function proposedBoxes<TNode extends { id: string }, TPose>(
       unbounded = true;
       return [];
     }
-    return rungs.flatMap((rung) => rung === 'none' ? [] : walk.paint(obj, pose, v, { dpr: dims.dpr, rung }));
+    const commands = [...walk.paint(obj, pose, v, { dpr: dims.dpr })];
+    for (const rung of rungs) {
+      if (rung !== 'none') commands.push(...walk.paint(obj, pose, v, { dpr: dims.dpr, rung }));
+    }
+    return commands;
   };
   const [group] = buildSceneTree(
     proposed.over(walk.adapter) as unknown as Parameters<typeof buildSceneTree>[0],

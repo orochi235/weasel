@@ -40,6 +40,12 @@ describe('proposedBoxes', () => {
     expect(boxesOf({ lod }, undefined, { painter })).toEqual([[99, -1, 201, 11]]);
   });
 
+  it('covers a proposed group painted without a rung', () => {
+    const painter: SceneViewDrawOne<null, 'main', RectPose> = (node, pose, _view, ctx) =>
+      ctx?.rung === undefined ? drawOne(node, pose) : [];
+    expect(boxesOf({ kind: 'group' }, undefined, { painter })).toEqual([[99, -1, 141, 11]]);
+  });
+
   it('creates no tile boxes for a proposed path without paint', () => {
     const painter: SceneViewDrawOne<null, 'main', RectPose> = (_node, pose) =>
       [{ kind: 'path', path: { kind: 'rect', ...pose } }];
