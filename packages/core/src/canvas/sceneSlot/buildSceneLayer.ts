@@ -287,10 +287,11 @@ export function buildSceneLayers<TNode extends { id: string }, TPose>(
       // scene does go in, by value: another collapse size draws every tile differently.
       const bakeDeps = [cfg.lod?.collapseBelowPx, cfg.postProcess, cfg.drawnPoseKey ?? cfg.drawnPose, cfg.shapes];
       layer.deps = () => bakeDeps;
+      const sceneDamage = source?.damage;
       layer.tiles = {
         ...opts,
         ...(opts.bounds ?? source ? { bounds: opts.bounds ?? (() => source!.bounds()) } : {}),
-        ...(source ? { [SCENE_TILE_DAMAGE]: source.damage } : {}),
+        ...(sceneDamage ? opts.damage ? { [SCENE_TILE_DAMAGE]: sceneDamage } : { damage: sceneDamage } : {}),
         ...(opts.over ?? cfg.proposed ? { over: opts.over ?? ((view, dims) => proposedBoxes(cfg, walk, id, hideIds(), view, dims)) } : {}),
         // While a debug sink records each node as it is painted, which kept tiles would skip, the frame draws it live.
         live: (data) => opts.live?.(data) === true || debugRecordsNodes(data),
