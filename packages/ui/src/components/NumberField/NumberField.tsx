@@ -112,6 +112,8 @@ export const NumberField = forwardRef(function NumberField(
       {...field}
       value={mixed ? Number.NaN : controlled ? rest.value : own}
       defaultValue={baseline}
+      name={name}
+      form={name ? '' : rest.form}
       onChange={(v) => {
         if (!controlled) setOwn(v);
         onChange?.(v);

@@ -17,7 +17,7 @@ export interface HoldReasonParts {
 
 /**
  * The tooltip and description a disabled or read-only control shows for its reason, for a control whose focus
- * target the kit does not draw itself, such as a React Aria field. What is wrapped must draw the control as its last
+ * target the kit does not draw itself, such as a React Aria field. What is wrapped must draw the control as its last visible
  * element, since the tooltip follows the element just before the description: a popover, whose anchor is an element
  * too, goes outside the wrap.
  */
@@ -35,7 +35,8 @@ export function useHoldReason(held: string | undefined): HoldReasonParts {
   useEffect(() => watchTouch(document), []);
   // Every commit: the control can be replaced while the reason stays, and a commit can remove what had focus.
   useEffect(() => {
-    const el = (reason && note.current?.previousElementSibling) || null;
+    let el = (reason && note.current?.previousElementSibling) || null;
+    while (el?.matches('input[type="hidden"]')) el = el.previousElementSibling;
     if (tooltip.current?.el === el) {
       tooltip.current?.sync();
       return;
