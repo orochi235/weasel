@@ -52,7 +52,7 @@ export interface KeepReads<TData = unknown, TPose = unknown> {
 export interface LodHysteresis {
   /** Moving up to a rung waits for `fromPx × up`. */
   up: number;
-  /** Moving down off a rung waits for `fromPx × down`. */
+  /** Moving down off a rung waits for `fromPx × down`. A margin above `up` is read as `up`. */
   down: number;
 }
 
@@ -98,6 +98,9 @@ export function rungIndexAt(
   }
   let i = prev;
   while (i + 1 < n && sizePx >= from[i + 1]! * h.up) i++;
-  if (i === prev) while (i > 0 && sizePx < from[i]! * h.down) i--;
+  if (i === prev && i > 0) {
+    const down = Math.min(h.down, h.up);
+    while (i > 0 && sizePx < from[i]! * down) i--;
+  }
   return i;
 }
