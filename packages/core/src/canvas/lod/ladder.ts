@@ -33,7 +33,7 @@ interface RungFields<TData, TPose> {
 export type Rung<TData = unknown, TPose = unknown> = RungFields<TData, TPose> & (
   | { children?: 'walk'; keeps?: never }
   | { children: 'skip'; keeps?: Keeps<TData, TPose> }
-  | { id: 'box'; children?: 'skip'; keeps?: Keeps<TData, TPose>; paint?: never; bounds?: never }
+  | { id: 'box'; children?: 'skip' | 'walk'; keeps?: Keeps<TData, TPose>; paint?: never; bounds?: never }
 );
 
 /** Under `'skip'`: which of the node's children this rung draws all the same, over its `paint`, as a container
