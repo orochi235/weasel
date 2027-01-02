@@ -217,3 +217,9 @@ describe('NumberField, submitted mid-edit', () => {
     }
   });
 });
+
+it('announces a readable draft as the spinbutton value', () => {
+  render(<Form onSent={() => {}} />);
+  fireEvent.change(input(), { target: { value: '30' } });
+  expect(input()).toHaveAttribute('aria-valuenow', '30');
+});

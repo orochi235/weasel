@@ -108,10 +108,11 @@ export function useUnitTyping({ value, read, readOffset, bounds, disabled, mixed
   const result = resolve(draft === null || composition.rendered === null ? draft : composition.rendered.before, base);
   const pending = result.kind === 'commit' ? result.number
     : result.kind === 'clear' ? Number.NaN
-    : result.kind === 'offset' || draft === null || disabled ? value
+    : draft === null || disabled ? value
     : base;
   return {
     draft, spin, settle, pending,
+    spokenValue: draft === null ? value : result.kind === 'commit' && composition.rendered === null ? result.number : Number.NaN,
     /** Whether `key` has nowhere left to step to, as it has nowhere while the field refuses input: that ends a hold. */
     spent: (key: string, carry = false): boolean => next(key, carry) === null,
     atMax: step('ArrowUp', draft, value) === null,

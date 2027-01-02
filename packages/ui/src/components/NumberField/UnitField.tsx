@@ -216,6 +216,8 @@ function UnitFieldBody({
   // The form sees what blur would commit: the hidden input and the required check read the text as it would settle,
   // and a submit settles it first.
   useRequiredValue(input, needed && !!typing.draft && Number.isNaN(typing.pending));
+  const spoken = typing.draft === null ? shown?.spoken
+    : Number.isNaN(typing.spokenValue) ? undefined : qty(typing.spokenValue, display, locale).spoken;
   useImperativeHandle(settleRef, () => typing.settle);
   useSettleOnSubmit(input, typing.settle);
 
@@ -251,8 +253,8 @@ function UnitFieldBody({
           autoFocus={autoFocus}
           aria-required={needed || undefined}
           required={(needed && (typing.draft !== '' || Number.isNaN(typing.pending))) || undefined}
-          aria-valuenow={Number.isFinite(value) ? value : undefined}
-          aria-valuetext={shown?.spoken}
+          aria-valuenow={Number.isFinite(typing.spokenValue) ? typing.spokenValue : undefined}
+          aria-valuetext={spoken}
           aria-valuemin={minValue}
           aria-valuemax={maxValue}
           placeholder={mixed ? MIXED_HINT : placeholder}
