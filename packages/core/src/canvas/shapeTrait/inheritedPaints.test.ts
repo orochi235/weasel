@@ -8,6 +8,7 @@ import { defaultDrawOne } from '../nodeDraw/defaultDrawOne';
 import { pickWalk, scenePickSource } from '../picking/pickWalk';
 import { scenePointQuery } from '../SceneCanvas/scenePointQuery';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
+import { withInheritedPaints, withInheritedPaintBounds } from './inheritedPaints';
 import { drawnBoundsOf } from '../bounds/drawnBounds';
 
 const RED: Fill = { paint: { kind: 'solid', color: '#ff0000' } };
@@ -143,4 +144,20 @@ describe('paintAbove', () => {
     expect(above.fill).toBe(RED);
     expect(above.stroke).toBe(LINE);
   });
+});
+
+it('passes the same context to painters and bounds when inherited paint is supplied', () => {
+  const { scene } = setup({ fill: INHERIT });
+  const node = scene.get(asNodeId('c'))!;
+  const ctx = { inherited: { fill: BLUE, stroke: null } };
+  const paint = withInheritedPaints(scene, (_node, _pose, _view, shown) => {
+    expect(shown).toBe(ctx);
+    return [];
+  });
+  const bounds = withInheritedPaintBounds(scene, (_node, _pose, _view, shown) => {
+    expect(shown).toBe(ctx);
+    return null;
+  });
+  paint(node, BOX, VIEW, ctx);
+  bounds(node, BOX, VIEW, ctx);
 });
