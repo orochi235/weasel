@@ -72,8 +72,12 @@ export function startThresholdDrag(
     } catch (err) {
       // A drag that failed to start must not move or commit: it ends as a cancel, and the error still surfaces.
       canceled = true;
-      if (session.active) session.cancel();
-      else notifyCancel();
+      try {
+        if (session.active) session.cancel();
+        else notifyCancel();
+      } catch (cleanupError) {
+        console.error(cleanupError);
+      }
       throw err;
     }
   };

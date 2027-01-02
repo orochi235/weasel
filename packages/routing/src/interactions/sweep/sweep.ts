@@ -209,7 +209,11 @@ export function createSweepAction<K>(opts: SweepOptions<K>): Action {
         try {
           driver.move(ctx.world);
         } catch (error) {
-          driver.end('cancel');
+          try {
+            driver.end('cancel');
+          } catch (cleanupError) {
+            console.error(cleanupError);
+          }
           throw error;
         }
         // A release the page never saw says nothing of where the pointer was let go: the sweep ends at its last held
