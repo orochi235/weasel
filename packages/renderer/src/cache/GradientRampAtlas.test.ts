@@ -52,7 +52,7 @@ describe('GradientRampAtlas', () => {
     const written = writtenRows(calls);
     expect(written).toHaveLength(1);
     expect(written[0][0]).toBe(row);
-    expect(written[0][1]).toEqual(encodeRampRow({ stops: RED_BLUE }));
+    expect([...written[0][1]]).toEqual([...encodeRampRow({ stops: RED_BLUE })]);
   });
 
   it('upload() for identical stops reuses the row without rewriting it', () => {

@@ -69,10 +69,15 @@ export function encodeRampRow(ramp: ColorRamp): Uint8ClampedArray {
  * paint kind's `ramp` hands back. `t` is held to 0..1. It takes no derivative, so it may run inside a branch.
  */
 export const RAMP_COLOR_GLSL = /* glsl */ `
+// A texel's four bytes as one number; packUnorm4x8 is not in GLSL ES 3.00.
+highp uint rampBits(vec4 texel) {
+  highp uvec4 bytes = uvec4(texel * 255.0 + 0.5);
+  return bytes.x | (bytes.y << 8) | (bytes.z << 16) | (bytes.w << 24);
+}
 vec4 rampColor(sampler2D atlas, float row, float t) {
   int y = int(row + 0.5);
   t = clamp(t, 0.0, 1.0);
-  highp uint head = packUnorm4x8(texelFetch(atlas, ivec2(0, y), 0));
+  highp uint head = rampBits(texelFetch(atlas, ivec2(0, y), 0));
   int n = int(head & 1023u);
   int lo = 0;
   int hi = n;
@@ -80,10 +85,10 @@ vec4 rampColor(sampler2D atlas, float row, float t) {
   float to = 1.0;
   while (hi - lo > 1) {
     int mid = (lo + hi) / 2;
-    float at = uintBitsToFloat(packUnorm4x8(texelFetch(atlas, ivec2(n - 1 + mid, y), 0)));
+    float at = uintBitsToFloat(rampBits(texelFetch(atlas, ivec2(n - 1 + mid, y), 0)));
     if (at <= t) { lo = mid; from = at; } else { hi = mid; to = at; }
   }
-  highp uint span = lo == 0 ? head : packUnorm4x8(texelFetch(atlas, ivec2(lo, y), 0));
+  highp uint span = lo == 0 ? head : rampBits(texelFetch(atlas, ivec2(lo, y), 0));
   int first = int((span >> 10) & 1023u);
   int steps = int(span >> 20);
   float along = (t - from) / max(to - from, 1e-30) * float(steps);

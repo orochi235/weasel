@@ -221,8 +221,24 @@ moves: `grep -cE '^- \*\*' docs/TODO.md docs/PERF.md`, 178 and 10 at the start (
   the pixels of 'bounds' gradients on boxes that are not square. GitHub's visual baselines passed on that commit, on both backends. Run `check:property-awaits` before sending a branch with property tests: this one went red on it.
 - **Typecheck a branch with `node scripts/fleet-test.mjs <sha> --tests typecheck`, never `onto do -- npm run typecheck`:** by hand it read teitou's stale `~/src/blits` and reported exports missing that exist
   (`docs/fleet.md` says why).
-- **Next:** gradient ramps that lose a band narrower than a texel (`docs/TODO.md`, "Gradient ramps point-sample their stops"), not started. It changes the atlas row format and the shaders on both backends, so
-  take its benchmark before changing anything. Then another `[agent]` P2 (`grep -n '^- \*\*(P2) \[agent\]' docs/TODO.md`).
+- **In flight: gradient ramps that keep every stop** (2027-01-01, on `todo/2027-01-01`, not sent to a batch). An atlas row holds the ramp's spans
+  (`packages/renderer/src/cache/rampRow.ts`, `packages/paint/src/rampSpans.ts`) and both backends read it through `rampColor`. The calls made are at the top of
+  `docs/unruled.md`, the changesets are written, and the TODO entry is already retired: put it back if `gradientBands.browser.test.ts` cannot pass. The first
+  fleet run failed 434 tests. The errors read were all `packUnorm4x8`, which GLSL ES 3.00 lacks, and one unit test comparing array types; both are
+  fixed, and nothing has passed since. Three jobs rerun it, each logging to a file in `~/.local/state/weasel-gradient-ramps/`: `tests.log`, `types.log`
+  (root typecheck and lint), and `ab.log` (`tests/perf/ab.mjs` over `gradient-fill.browser-bench.ts`); `onto jobs --since 2h | grep weasel-gradient` finds them. Left:
+  - Fix whatever those runs report. WebGPU had not been seen to draw the new rows when this was written.
+  - Read the benchmark. A plain two-stop gradient now takes three texel reads a pixel for one. A slowdown past noise, in the gradients or in the solid and
+    pattern layers that share the program, is removed or argued in the same change. One way out: give a ramp that 256 even texels already draw exactly the old
+    filtered read. Commit the raw runs under `tests/perf/recorded/`, put the table in `tests/perf/README.md`'s "Gradient ramps", and state memory too: the atlas
+    is 2 MB, from 1 MB, made with the first gradient. Run `tests/perf/bench/gradientRamp.bench.ts` on both sides for the CPU cost of a row (base: c0cc2401f7).
+  - `tests/perf/lib/batchFragments.ts` rewrites the batch shader's source by pattern, and some of its patterns already missed the shader before this change
+    (`sampleSlot` gained derivatives); check `fill-rate.spec.ts` still runs.
+  - Then `check:unnameable -- --build packages/paint packages/renderer packages/core`, `check:engine-boundary`, `check:part-caches`, `check:size`, `check:changesets`,
+    and `inventory:core` (its file was edited by hand), and message the sha to the session that assembles batches.
+  - One runner, `tests/perf/scene/browser-bench-run.mjs`, replaced the two per-bench ones.
+- This machine was at a load of 360 that evening: even one test file timed out here, so run them on the fleet.
+- **After that:** another `[agent]` P2 (`grep -n '^- \*\*(P2) \[agent\]' docs/TODO.md`).
 - Also run `npm run check:unnameable -- --build <package dirs>` before calling an entry ready: batch 31e failed once on an unexported type.
 - `onto do` refuses a launch without `--task`, `--about`, and `--expect`, and a hook refuses a whole Bash command when any line of it lints or tests a directory here, so
   keep file edits in a command of their own.
