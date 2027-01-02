@@ -23,8 +23,8 @@ Asked whether to do all three steps below, for prefs and then `diagram`: "yes".
 - Nesting does not cut tests, which follow imports. Mike has been told.
 
 **Step 1, done:** `scripts/lib/package-dirs.mjs` lists packages, every script that listed them itself asks it, and its test fails on one that
-does not. Its fleet job (scripts, typedoc and site tests, then `checks:gate`) logs to `~/.local/state/weasel-families/step1.log`: read its
-`verdict tests=… gate=…` line first. It had not started when this was written.
+does not. Its fleet job passed every gate check (`checks:gate`, 36) and failed 8 tests in 4 files, since fixed; each of the 4 files then
+passed alone. Nothing is left to check on step 1 before the batch.
 
 **Step 2, next: move prefs.**
 - The trial is on `prefs-family` (not for merge). Its edits are in `~/.local/state/weasel-families/move.py`, run after the `git mv`s: explicit

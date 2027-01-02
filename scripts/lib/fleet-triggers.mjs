@@ -20,7 +20,7 @@ export const LOADED = [
   'scripts/vitest-{browser-cache,browser-commands,browser-deps,browser-overlay,browser-prebundle,css-cache-key,forge-a11y-index,load-reruns,own-frame,related-as-source,resolve-cache-key,timeout-retries}.ts',
   'scripts/vitest-{browser-spread,fleet-fail,first-sequencer,overlap}.mjs',
   'scripts/{chromium-gpu-args,headless-source}.ts',
-  'scripts/lib/{browser-shape,crash-core,fleet-first,fleet-tree,fleet-triggers,help,imports,load-reruns,merge-progress,module-cache,node-load,overlap-verdict,own-install,packageEntries,prune-cache,timeout-error,too-loaded,workspaces}.mjs',
+  'scripts/lib/{browser-shape,crash-core,fleet-first,fleet-tree,fleet-triggers,help,imports,load-reruns,merge-progress,module-cache,node-load,overlap-verdict,own-install,package-dirs,packageEntries,prune-cache,timeout-error,too-loaded,workspaces}.mjs',
   'scripts/lib/{cssBlocks,markdownBlocks}.ts',
   'scripts/release/{changelogs,entry-marker,fixes,summary,vite-plugin}.ts',
   'scripts/release/bumps.mjs',
@@ -39,9 +39,11 @@ export const TRIGGERS = [...INPUTS, ...LOADED];
  * dependents' instead of everything. No config here loads them; the root and `packages/` ones stay global.
  */
 export const SCOPED = [
-  'packages/{*,*/*}/package.json',
+  'packages/*/package.json',
+  'packages/*/*/package.json',
   'apps/*/package.json',
-  'packages/{*,*/*}/tsconfig*.json',
+  'packages/*/tsconfig*.json',
+  'packages/*/*/tsconfig*.json',
   '{packages,apps}/*/{vitest,vite}.config.*',
   'packages/*/*/{vitest,vite}.config.*',
   'apps/*/tsconfig*.json',
