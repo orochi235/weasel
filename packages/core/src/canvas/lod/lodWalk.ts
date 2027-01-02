@@ -15,7 +15,7 @@ import { paintedLodPick, type LodFade, type LodPick, type LodState } from './lod
 export interface LodWalk<TNode, TPose> {
   /** The rung `node` shows at `pose` under `view`, or null for a node that only ever draws in full. A walk made with
    *  a `pixelsPerUnitAt` of its own takes no view. */
-  pick(node: TNode, pose: TPose, view?: View): LodPick | null;
+  pick(node: TNode, pose: TPose, view: View): LodPick | null;
   /** `id` painted `commands` over its children, for the view's record. `indexed` says they are the kit's own label where
    *  the scene places it, which a pick index boxes by itself. */
   paintedOver?(id: string, commands: readonly DrawCommand[], indexed?: boolean): void;
@@ -217,14 +217,7 @@ function anyLadderIn(shapes: NodeShapes = defaultNodeShapes): boolean {
   return ladderIn(evaluationOrder(effectiveShapes(shapes)));
 }
 
-/**
- * The rung choice for one walk of a view drawn at `dpr` device pixels per CSS pixel, through
- * `shapes`. With `state` it reads the rung each node showed in the view's last walk under `key` for
- * hysteresis and records this walk's; without it, each node takes the rung its size reaches, which
- * is what a render with no previous frame (an export, a tile bake) wants. Undefined when no node can
- * have more than one rung and none declares its own.
- */
-export function createLodWalk<TNode extends LadderNode, TPose>(args: {
+interface LodWalkArgs<TNode, TPose> {
   shapes?: NodeShapes;
   dpr: number;
   state?: LodState;
@@ -238,7 +231,27 @@ export function createLodWalk<TNode extends LadderNode, TPose>(args: {
   pixelsPerUnitAt?: (node: TNode, pose: TPose) => number;
   /** With `state`: lets a change of rung take `fadeMs`. Absent, each is made within the walk. */
   clock?: LodClock;
-}): LodWalk<TNode, TPose> {
+}
+
+type ScalePick<TNode, TPose> = (node: TNode, pose: TPose) => number;
+type ViewlessWalk<TNode, TPose> = Omit<LodWalk<TNode, TPose>, 'pick'> & {
+  pick(node: TNode, pose: TPose): LodPick | null;
+};
+
+/**
+ * The rung choice for one walk of a view drawn at `dpr` device pixels per CSS pixel, through
+ * `shapes`. With `state` it reads the rung each node showed in the view's last walk under `key` for
+ * hysteresis and records this walk's; without it, each node takes the rung its size reaches, which
+ * is what a render with no previous frame (an export, a tile bake) wants. Undefined when no node can
+ * have more than one rung and none declares its own.
+ */
+export function createLodWalk<TNode extends LadderNode, TPose>(
+  args: LodWalkArgs<TNode, TPose> & { pixelsPerUnitAt: ScalePick<TNode, TPose> },
+): ViewlessWalk<TNode, TPose>;
+export function createLodWalk<TNode extends LadderNode, TPose>(args: LodWalkArgs<TNode, TPose>): LodWalk<TNode, TPose>;
+export function createLodWalk<TNode extends LadderNode, TPose>(
+  args: LodWalkArgs<TNode, TPose>,
+): LodWalk<TNode, TPose> & ViewlessWalk<TNode, TPose> {
   const { shapes, dpr, state, options } = args;
   const collapse = options?.collapseBelowPx;
   const collapsed = collapse === undefined ? null : collapseRungs(collapse);
@@ -251,7 +264,7 @@ export function createLodWalk<TNode extends LadderNode, TPose>(args: {
   let pxPerUnit = 0;
   return {
     ...(args.selected ? { selected: args.selected } : {}),
-    pick(node, pose, view) {
+    pick(node: TNode, pose: TPose, view?: View) {
       const before = rec?.prev(node.id);
       if (rec?.replay && before !== undefined) return paintedLodPick(before, rec.fadeOf?.(node.id));
       const own = node.lod;
