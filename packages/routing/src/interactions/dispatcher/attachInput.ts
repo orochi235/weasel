@@ -6,24 +6,25 @@
 import type { PointerPresence, PointerReach } from './surface/pointerPresence';
 import { heldPointers } from '@weasel-js/gestures';
 import type { CursorSink, PaintedCursorState } from '@weasel-js/cursor';
-import { createDispatchCore, holdSurface, landedNestedIn, surfaceChanges, type DispatchCore, type DispatchCoreSources } from './dispatchCore';
+import { createDispatchCore, holdSurface, surfaceChanges, type DispatchCore, type DispatchCoreSources } from './dispatchCore';
 import type { Dispatcher } from './contract/dispatcherApi';
 import type { HeldPointerFeed } from './contract/gestureDispatcherOptions';
 import { acceptsSurfaceInput, registerSurfaceReset } from './surface/surfaceReplay';
 import { trackDispatchers } from './surface/trackDispatchers';
 import { carryInput } from './channels/carry';
-import { contextMenuInput } from './channels/contextMenu';
+import {
+  bindAuxiliaryPointerChannels, listenHover, listenIngest, listenKeys, listenPagePointer, listenPointer,
+} from './channels/channelListeners';
 import { hoverCursorInput, type HoverCursorInput } from './channels/hoverCursor';
 import { ingestInput } from './channels/ingest';
-import { lastInputPoint, type RecordInputPoint } from './channels/lastInputPoint';
+import { lastInputPoint } from './channels/lastInputPoint';
 import { pasteInput, pasteRelay } from './channels/paste';
 import { keyboardInput } from './channels/keyboard';
 import { joinSurface } from './channels/keyPeers';
 import { heldByCanvas, listKeymapHolder } from './channels/keymapHolders';
 import { listenerSet, type ListenerSet } from './channels/listeners';
 import { pointerInput, type PointerInput, type PointerInputOptions } from './channels/pointer';
-import { copiesWebkitPinch, webkitPinchInput, type WebkitPinchInput } from './channels/webkitPinch';
-import { wheelInput } from './channels/wheel';
+import { webkitPinchInput } from './channels/webkitPinch';
 
 /** What a listener set reads. Each thunk answers for the hook's latest render. */
 export interface InputSources
@@ -283,111 +284,6 @@ function bindInputReset(
     held?.clear();
     presence()?.clear();
   });
-}
-
-/** The key channel's listeners: keydown where `keyboard` says, keyup on the window. */
-function listenKeys(
-  listeners: ListenerSet,
-  win: Window,
-  keyboard: true | 'first' | 'page',
-  keys: { onKeyDown: (e: KeyboardEvent) => void; onKeyUp: (e: KeyboardEvent) => void },
-): void {
-  // The document's bubble phase: after window capture and the focused element's own handlers, before window bubble.
-  listeners.on(keyboard === 'page' ? win.document : win, 'keydown', keys.onKeyDown, keyboard === 'first');
-  listeners.on(win, 'keyup', keys.onKeyUp, true);
-}
-
-/** Hear every key go down and up for the modifiers it changes, ahead of every element, so a widget that stops the key
- *  from bubbling still leaves the pointer's modifiers current. */
-function listenModifiers(listeners: ListenerSet, win: Window, onKey: (e: KeyboardEvent) => void): void {
-  listeners.on(win, 'keydown', onKey, true);
-  listeners.on(win, 'keyup', onKey, true);
-}
-
-/** The pointer channel's listeners, and the hover cursor's beside them. */
-function listenPointer(
-  listeners: ListenerSet, canvas: HTMLElement | null, pointer: PointerInput, hover: HoverCursorInput, hoverEnabled: boolean,
-): void {
-  if (hoverEnabled) listeners.on(canvas, 'pointermove', pointer.onHoverMove);
-  listeners.on(canvas, 'pointerleave', (e: PointerEvent) => { hover.onLeave(e); });
-  listeners.on(canvas, 'pointerdown', pointer.onPointerDown);
-  listeners.on(canvas, 'dblclick', pointer.onNativeDoubleClick);
-}
-
-/** Hover alone, with the pointer channel off: the moves still route and paint the cursor. */
-function listenHover(
-  listeners: ListenerSet,
-  canvas: HTMLElement | null,
-  core: DispatchCore,
-  hover: HoverCursorInput,
-  through: boolean,
-): void {
-  listeners.on(canvas, 'pointerleave', (e: PointerEvent) => { hover.onLeave(e); });
-  const yieldsToNested = (e: PointerEvent) => !through && landedNestedIn(canvas, e);
-  listeners.on(canvas, 'pointermove', (e: PointerEvent) => {
-    if (yieldsToNested(e)) {
-      hover.onLeave(e);
-      return;
-    }
-    core.routeAt(null, e.clientX, e.clientY);
-    hover.moved(e);
-  });
-}
-
-/** The ingest channel's surface listeners. */
-function listenIngest(
-  listeners: ListenerSet,
-  canvas: HTMLElement | null,
-  ingest: ReturnType<typeof ingestInput>,
-): void {
-  listeners.on(canvas, 'dragenter', ingest.onDragEnter);
-  listeners.on(canvas, 'dragover', ingest.onDragOver);
-  listeners.on(canvas, 'dragleave', ingest.onDragLeave);
-  listeners.on(canvas, 'drop', ingest.onDrop);
-}
-
-function bindAuxiliaryPointerChannels(
-  listeners: ListenerSet, canvas: HTMLElement | null, document: () => Document, channels: InputChannels,
-  core: DispatchCore, pinch: WebkitPinchInput, pointer: PointerInput, wheelFirst: InputSources['wheelFirst'],
-  recordPoint: RecordInputPoint,
-): void {
-  const wheel = channels.wheel ? wheelInput(core, (e) => copiesWebkitPinch(document(), e), wheelFirst, recordPoint) : undefined;
-  if (wheel) listenWheel(listeners, canvas, wheel);
-  if (channels.pinch) listenPinch(listeners, canvas, pinch);
-  if (channels.contextMenu) {
-    listeners.on(canvas, 'contextmenu', contextMenuInput(core, pointer.takeNativeHold, pointer.takeNativeMenu));
-  }
-}
-
-function listenPinch(listeners: ListenerSet, canvas: HTMLElement | null, pinch: WebkitPinchInput): void {
-  listeners.on(canvas, 'gesturestart', pinch.onGestureStart);
-  listeners.on(canvas, 'gesturechange', pinch.onGestureChange);
-}
-
-/** Pointer and pinch input that has to hear the whole page, ahead of its target. */
-function listenPagePointer(
-  listeners: ListenerSet, page: Document | undefined, win: Window, channels: InputChannels,
-  pointer: PointerInput, hover: HoverCursorInput, pinch: WebkitPinchInput,
-): void {
-  if (channels.hover) listenModifiers(listeners, win, hover.onKey);
-  if (channels.pointer) {
-    listenModifiers(listeners, win, pointer.modifiersChanged);
-    listeners.on(page, 'pointerup', pointer.onHoverUp, true);
-    listeners.on(page, 'pointercancel', pointer.onHoverCancel, true);
-  } else if (channels.hover) {
-    listeners.on(page, 'pointerup', (e: PointerEvent) => { hover.released(e); }, true);
-    listeners.on(page, 'pointercancel', (e: PointerEvent) => { hover.canceled(e.pointerId); }, true);
-  }
-  if (channels.pinch) {
-    listeners.on(page, 'gesturestart', pinch.onPageStart, true);
-    listeners.on(page, 'gestureend', pinch.onPageEnd, true);
-  }
-}
-
-/** Listen for the wheel in the capture phase, for one that landed here, and in the bubble phase, for one that landed in a nested surface. */
-function listenWheel(listeners: ListenerSet, canvas: HTMLElement | null, wheel: ReturnType<typeof wheelInput>): void {
-  listeners.on(canvas, 'wheel', wheel.capture, { passive: false, capture: true });
-  listeners.on(canvas, 'wheel', wheel.bubble, { passive: false });
 }
 
 function followPresence(

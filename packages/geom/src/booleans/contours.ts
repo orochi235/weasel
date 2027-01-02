@@ -6,7 +6,7 @@ import type { Point } from '../paths/cubicMath';
 import { fillsOpenSubpaths } from '../openFill';
 import { resolveCorners } from '../paths/corners';
 import { originOf, worldCoords } from '../paths/pathOrigin';
-import { type Contour, type Seg, type SegSource, derivSeg, evalSeg, nearestOnSeg, reverseContour, sideCoeffs, signChanges, signedArea } from './contourSegments';
+import { type Contour, type Seg, type SegSource, evalSeg, nearestOnSeg, reverseContour, sideCoeffs, signChanges, signedArea } from './contourSegments';
 import { castHits, fills, outlineSet, standOn } from './outlineCasts';
 import { COMPUTED, roundingOf, sweptArea } from './rounding';
 
