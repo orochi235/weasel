@@ -140,6 +140,17 @@ export function rungsNodeCanShow(node: LadderNode, shapes: NodeShapes | undefine
   return collapses(node) ? GROUP_RUNGS : null;
 }
 
+/** Whether changing zoom can change which descendants a container draws. */
+export function lodChangesChildren(node: LadderNode, shapes: NodeShapes | undefined, options: LodOptions | undefined): boolean {
+  const ladder = anyLadderIn(shapes) ? findNodeShape(node as never, shapes)?.ladder as Ladder | undefined : undefined;
+  const rungs = node.lod !== undefined ? nodeLodRungs(node.lod, ladder)
+    : ladder !== undefined ? ladderRungs(ladder) : null;
+  if (rungs === null) return options?.collapseBelowPx !== undefined && collapses(node);
+  const first = rungs.picks[0];
+  return first !== undefined && rungs.picks.some((pick) => pick.skip !== first.skip
+    || pick.keeps !== first.keeps || (pick.rung === 'none') !== (first.rung === 'none'));
+}
+
 const GROUP_RUNGS = ['full', 'box', 'none'] as const;
 
 const fadingRungs = createPart((ladder: Ladder): readonly string[] =>

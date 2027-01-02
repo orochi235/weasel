@@ -9,7 +9,7 @@ import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { View } from 'core/viewport/view';
 import { cullDrawCommands, viewToMat3, type DrawCommand } from '@weasel-js/renderer';
 import { DRAWS_NOTHING, DRAWS_SELF, drawnParts, type PartsNode } from 'core/scene/nodeFields/drawnParts';
-import { buildSceneTree, viewOfPlane, type HierarchicalAdapter, type SubtreeCullFor } from './buildSceneTree';
+import { buildSceneTree, type HierarchicalAdapter, type SubtreeCullFor } from './buildSceneTree';
 import type { ProposedWalk } from './proposedWalk';
 import { proposedBoxes } from '../sceneView/proposedBoxes';
 import type { Rect } from '@weasel-js/geom';
@@ -25,6 +25,7 @@ import { createLodWalk, type LadderNode, type LodOptions } from '../lod/lodWalk'
 import { paintAtRung } from '../lod/fade';
 import type { LodState } from '../lod/lodState';
 import { SCENE_TILE_DAMAGE, type TileDamage, type TileOptions } from 'core/layers/tiles';
+import { sceneTilePlane } from './sceneSlotTilePlanes';
 import type { TileBox } from '@weasel-js/tiles';
 
 /** Scene slot config — describes how to draw one object with its effective pose. */
@@ -106,7 +107,7 @@ export interface SceneSlotConfig<TNode extends { id: string }, TPose> {
   /** Scene layers kept as tile pyramids, by id: see `TileOptions`. A tiled layer is baked into
    *  tiles at power-of-two scales and drawn from them, its tiles staled by the boxes each edit moves.
    *  A parallax layer's are kept in its plane's world, which its view of the camera slides. A layer holding a
-   *  node clipped or copied by a container on another plane, a node a gesture would add included, draws live:
+   *  node clipped or copied by a container on another plane, or kept by a rung that can differ by plane, draws live:
    *  its picture moves with the camera. With `postProcess`, edits stale the whole layer, and the floor
    *  is pinned only when you provide `bounds`. */
   tiles?: Readonly<Record<string, TileOptions>>;
@@ -311,7 +312,7 @@ export function buildSceneLayers<TNode extends { id: string }, TPose>(
       const source = cfg.tileSourceFor?.(id);
       // Its damage keeps a tiled layer; deps holding the zoom would stale every tile. What a bake reads besides the
       // scene does go in, by value: another collapse size draws every tile differently.
-      const bakeDeps = [cfg.lod?.collapseBelowPx, cfg.postProcess, cfg.drawnPoseKey ?? cfg.drawnPose, cfg.shapes];
+      const bakeDeps: unknown[] = [cfg.lod?.collapseBelowPx, cfg.postProcess, cfg.drawnPoseKey ?? cfg.drawnPose, cfg.shapes];
       if (!source) {
         bakeDeps.push(cfg.drawOne, cfg.toPose, cfg.alphaFor, cfg.derivedPathOf, cfg.clipOf, cfg.paintBounds, cfg.flagsOf, adapter);
       }
@@ -332,13 +333,7 @@ export function buildSceneLayers<TNode extends { id: string }, TPose>(
         ...(over ? { over } : {}),
         // While a debug sink records each node as it is painted, which kept tiles would skip, the frame draws it live.
         live: (data) => opts.live?.(data) === true || debugRecordsNodes(data),
-        plane: opts.plane ?? ((view) => {
-          const camera = cfg.cameraFor ? cfg.cameraFor(view) : view;
-          const shown = adapter!.getLayers();
-          if (camera === null || !shown.some((l) => l.parallax)) return view;
-          if (source?.crossesPlanes?.() || cfg.proposed?.()?.crossesPlanes(id)) return null;
-          return viewOfPlane(view, camera, shown.find((l) => l.id === id)?.parallax);
-        }),
+        plane: sceneTilePlane(cfg, walk.adapter!, id, source, opts.plane),
       };
     }
     return { key: sceneLayerKey(id), layer };
