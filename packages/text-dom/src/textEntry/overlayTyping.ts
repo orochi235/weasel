@@ -205,34 +205,33 @@ export function typingHandlers(overlay: HTMLElement, host: TypingHost): {
     else edited(e);
   };
 
-  /** Where a composition opened that goes through the runs once it commits, and the style it takes there: by then the
-   *  characters it replaced are gone, and the caret moving as it was typed has abandoned what was armed. */
-  let composing: Landed | null | undefined;
-
-  const onCompositionStart = (): void => {
-    host.history.startCompose();
-    const landing = routedLanding(overlay, host, null);
-    composing = landing && { start: landing.at.start, style: landing.style };
-  };
-
-  // Chrome sends the composition's last `input` while it is still composing,
-  // so this is the first point the DOM may be rewritten.
-  // The composition's history is settled once the DOM is final and before the edit hears of it, so a canceled
-  // composition's provisional step never goes out with the draft.
-  const onCompositionEnd = (): void => {
-    const landed = composing;
-    if (landed === undefined) return;
-    composing = undefined;
+  const composition = compositionHandlers(overlay, host, (landed, detaching) => {
+    carrying = detaching;
     settle = () => host.history.endCompose();
     if (landed) restyle(landed);
     else edited();
-  };
+  });
+  return { onBeforeInput, onInput, onPaste, onDrop, ...composition };
+}
 
+/** The landing captured before an IME replaces its selected text. */
+function compositionHandlers(
+  overlay: HTMLElement, host: TypingHost, finish: (landed: Landed | null, detaching: boolean) => void,
+) {
+  let composing: Landed | null | undefined;
+  const end = (detaching: boolean): void => {
+    if (composing === undefined) return;
+    const landed = composing;
+    composing = undefined;
+    finish(landed, detaching);
+  };
   return {
-    onBeforeInput, onInput, onPaste, onDrop, onCompositionStart, onCompositionEnd,
-    finishComposition() {
-      carrying = true;
-      onCompositionEnd();
+    onCompositionStart() {
+      host.history.startCompose();
+      const landing = routedLanding(overlay, host, null);
+      composing = landing && { start: landing.at.start, style: landing.style };
     },
+    onCompositionEnd: () => end(false),
+    finishComposition: () => end(true),
   };
 }
