@@ -177,16 +177,17 @@ export function addOnPages<TData, TLayer extends string, TPose>(
   return added;
 }
 
-/** Raise the subtree `subtree` (its root first, in preorder) onto `layer` where its root is below it, since a
+/** Raise the subtree rooted at `root` onto `layer` where its root is below it, since a
  *  child may not sit below its parent: the root to `layer`, and each descendant only as far as its parent's new
  *  layer, so one already higher keeps its own. Nothing changes for a root at or above `layer`. */
-function raiseOnto(s: AnyScene, subtree: readonly NodeId[], layer: string): void {
+function raiseOnto(s: AnyScene, root: NodeId, layer: string): void {
   const rank = new Map(s.layers.map((l, i) => [l.id, i]));
-  const [root] = subtree;
-  if (root === undefined || rank.get(s.get(root)!.layer)! >= rank.get(layer)!) return;
-  const was = new Map(subtree.map((id) => [id, s.get(id)!.layer]));
+  if (rank.get(s.get(root)!.layer)! >= rank.get(layer)!) return;
+  const subtree = treePreorder([root], s.nodes);
+  const was = new Map(subtree.map(({ id, layer }) => [id, layer]));
   s.setLayer(root, layer);
-  for (const id of subtree.slice(1)) {
+  for (let i = 1; i < subtree.length; i++) {
+    const { id } = subtree[i]!;
     const own = was.get(id)!;
     const floor = s.get(s.get(id)!.parent!)!.layer;
     const want = rank.get(own)! > rank.get(floor)! ? own : floor;
@@ -250,7 +251,7 @@ function moveIn(
   });
   for (const { root, subtree, world, into } of placements) {
     if (rebaseLocalPose(poses, world.get(root)!.shown, into, compose, decompose) === null) continue;
-    raiseOnto(s, subtree, s.get(into)!.layer);
+    raiseOnto(s, root, s.get(into)!.layer);
     s.move(root, into);
     for (const id of subtree) {
       const node = s.get(id)!;
