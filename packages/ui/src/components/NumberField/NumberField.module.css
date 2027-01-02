@@ -94,7 +94,7 @@
   padding: 1px 0;
 }
 
-.ghost:hover {
+.ghost:hover:not(:where([data-held], [data-held] *, [data-disabled], [data-disabled] *, :has(input:disabled))) {
   background: color-mix(in srgb, currentColor 8%, transparent);
 }
 

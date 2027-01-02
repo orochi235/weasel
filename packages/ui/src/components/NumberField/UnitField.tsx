@@ -236,6 +236,7 @@ function UnitFieldBody({
       <div
         className={[f.frame, s.frame, ghost && s.ghost].filter(Boolean).join(' ')}
         data-stepper-side={stepperSide}
+        data-held={disabled ? access.state : undefined}
         {...(access.state === 'disabled' ? { 'data-disabled': '' } : {})}
       >
         <input
