@@ -28,8 +28,9 @@ export function createPoseHold<TPose, TData = unknown>(
   };
 
   const publish = (frame: Iterable<readonly [NodeId, ShownOverride<TPose, TData>]>, proposed: readonly ProposedNode[] = NONE_PROPOSED): void => {
+    const staged = Array.from(frame, ([id, { pose, data, hidden }]) => [id, { pose, data, hidden }] as const);
     seen.clear();
-    for (const [id, shown] of frame) {
+    for (const [id, shown] of staged) {
       seen.add(id);
       const existing = held.get(id);
       if (existing) {

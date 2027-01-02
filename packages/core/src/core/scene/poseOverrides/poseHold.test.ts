@@ -20,6 +20,20 @@ describe('PoseOverrides.hold', () => {
     expect(scene.overrides.read(b)?.pose).toEqual(at(7));
   });
 
+  it('keeps the previous frame when a pose iterator throws', () => {
+    const { scene, a, b } = setup();
+    const hold = scene.overrides.hold();
+    hold.set([[a, at(5)], [b, at(7)]]);
+    function* brokenFrame(): Iterable<readonly [NodeId, P]> {
+      yield [a, at(9)];
+      throw new Error('frame failed');
+    }
+
+    expect(() => hold.set(brokenFrame())).toThrow('frame failed');
+    expect(scene.overrides.read(a)?.pose).toEqual(at(5));
+    expect(scene.overrides.read(b)?.pose).toEqual(at(7));
+  });
+
   it('notifies once per frame, however many ids it installs or releases', () => {
     const { scene, a, b } = setup();
     const hold = scene.overrides.hold();
