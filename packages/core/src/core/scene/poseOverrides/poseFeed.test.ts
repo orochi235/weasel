@@ -156,6 +156,30 @@ describe('createPoseFeed', () => {
     expect(delta.changed[0]!.node.pose).toEqual({ x: 5, y: 5, width: 10, height: 10 });
   });
 
+  it('retries changes when a derivation throws during a read', () => {
+    const { scene, id: driver } = makeScene();
+    let fails = false;
+    const derived = scene.add({
+      kind: 'mark',
+      layer: 'main',
+      pose: POSE,
+      data: { label: 'derived' },
+      dependsOn: [driver],
+      derivePose: (_node, deps) => {
+        if (fails) throw new Error('derivation failed');
+        return deps[0]?.pose ?? POSE;
+      },
+    });
+    const feed = createPoseFeed(scene);
+    feed.read();
+
+    scene.setPose(driver, { ...POSE, x: 50 });
+    fails = true;
+    expect(() => feed.read()).toThrow('derivation failed');
+    fails = false;
+    expect(feed.read().changed.map(({ node }) => node.id).sort()).toEqual([driver, derived].sort());
+  });
+
   it('reports a derived node as changed when the node it depends on moves', () => {
     // Verified empirically 2026-09-13: `kit:setPose` calls `invalidateDependents`,
     // which drops the dependent's pose-keyed memo slot, so the next

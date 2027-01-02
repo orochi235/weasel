@@ -158,10 +158,15 @@ class ContentFold<TData, TLayer extends string, TPose> {
 
   /** {@link note} for every container at or under one that draws its children. */
   noteUnder(node: Node<TData, TLayer, TPose>): void {
-    if (node.copiesFromPose || mayClip(node)) this.note(node);
-    for (const c of this.scene.childrenOf(node.id)) {
-      const child = this.scene.get(c);
-      if (child && (drawnParts(this.flagsOf(child), true) & DRAWS_CHILDREN) !== 0) this.noteUnder(child);
+    const pending = [node];
+    while (pending.length > 0) {
+      const current = pending.pop()!;
+      if (current.copiesFromPose || mayClip(current)) this.note(current);
+      const children = this.scene.childrenOf(current.id);
+      for (let i = children.length - 1; i >= 0; i--) {
+        const child = this.scene.get(children[i]!);
+        if (child && (drawnParts(this.flagsOf(child), true) & DRAWS_CHILDREN) !== 0) pending.push(child);
+      }
     }
   }
 

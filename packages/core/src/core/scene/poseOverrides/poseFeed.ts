@@ -69,12 +69,8 @@ export function createPoseFeed<TData, TLayer extends string, TPose>(
   const notify = listeners.emit;
   let unwire: (() => void) | null = null;
 
-  const walk = (): {
-    added: FeedNode<TData, TLayer, TPose>[];
-    removed: NodeId[];
-    changed: FeedNode<TData, TLayer, TPose>[];
-  } => {
-    const prev = seen!;
+  const walk = (): FeedDelta<TData, TLayer, TPose> => {
+    const prev = seen;
     const added: FeedNode<TData, TLayer, TPose>[] = [];
     const changed: FeedNode<TData, TLayer, TPose>[] = [];
     const removed: NodeId[] = [];
@@ -83,22 +79,14 @@ export function createPoseFeed<TData, TLayer extends string, TPose>(
     for (const [id, node] of scene.nodes) {
       const pose = effectivePose(scene, node);
       next.set(id, snapshotOf(node, pose));
-      const before = prev.get(id);
+      const before = prev?.get(id);
       if (before === undefined) added.push({ node, pose });
       else if (moved(before, node, pose)) changed.push({ node, pose });
     }
-    for (const id of prev.keys()) if (!next.has(id)) removed.push(id);
+    if (prev !== null) for (const id of prev.keys()) if (!next.has(id)) removed.push(id);
 
     seen = next;
-    return { added, removed, changed };
-  };
-
-  const resetTo = (): FeedDelta<TData, TLayer, TPose> => {
-    // An empty `seen` makes the walk report every node as added, and fills the
-    // snapshot map in the same pass.
-    seen = new Map();
-    token = scene.changesSince().token;
-    return { ...walk(), removed: EMPTY, changed: EMPTY, reset: true };
+    return { added, removed, changed, reset: prev === null };
   };
 
   /** The nodes the scene's feed names, each compared with what was last reported. */
@@ -106,21 +94,22 @@ export function createPoseFeed<TData, TLayer extends string, TPose>(
     const added: FeedNode<TData, TLayer, TPose>[] = [];
     const changed: FeedNode<TData, TLayer, TPose>[] = [];
     const removed: NodeId[] = [];
+    const prev = seen!;
+    const next = new Map<NodeId, Snapshot<TData, TLayer, TPose>>();
     for (const id of ids) {
       const node = scene.get(id);
-      const before = seen!.get(id);
+      const before = prev.get(id);
       if (node === undefined) {
-        if (before !== undefined) {
-          seen!.delete(id);
-          removed.push(id);
-        }
+        if (before !== undefined) removed.push(id);
         continue;
       }
       const pose = effectivePose(scene, node);
-      seen!.set(id, snapshotOf(node, pose));
+      next.set(id, snapshotOf(node, pose));
       if (before === undefined) added.push({ node, pose });
       else if (moved(before, node, pose)) changed.push({ node, pose });
     }
+    for (const id of removed) prev.delete(id);
+    for (const [id, snapshot] of next) prev.set(id, snapshot);
     return { added, removed, changed, reset: false };
   };
 
@@ -144,12 +133,12 @@ export function createPoseFeed<TData, TLayer extends string, TPose>(
       };
     },
     read() {
-      if (seen === null || token === null) return resetTo();
-      const since = scene.changesSince(token);
+      const since = token === null ? scene.changesSince() : scene.changesSince(token);
+      const delta = seen === null || since.ids === 'unknown' ? walk()
+        : since.ids.size === 0 ? { added: EMPTY, removed: EMPTY, changed: EMPTY, reset: false }
+          : touched(since.ids);
       token = since.token;
-      if (since.ids === 'unknown') return { ...walk(), reset: false };
-      if (since.ids.size === 0) return { added: EMPTY, removed: EMPTY, changed: EMPTY, reset: false };
-      return touched(since.ids);
+      return delta;
     },
   };
 }

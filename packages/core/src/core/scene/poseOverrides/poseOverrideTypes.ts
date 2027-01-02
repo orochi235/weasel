@@ -35,8 +35,9 @@ export interface PoseOverride<TPose, TData = unknown> {
    *  installed shows through. Painting, picking, drawn bounds and the effective reading of every
    *  derivation read it through `nodeAsShown`; the document never sees it. Replace the function to
    *  change what it answers: the shown data is kept per stored data and function. A text edit's
-   *  drafts and a gesture's `previewData` are the writers. */
-  data?(stored: TData): TData;
+   *  drafts and a gesture's `previewData` are the writers. The function is called without a receiver.
+   *  Use a closure to access the writer's state. */
+  data?(this: void, stored: TData): TData;
 }
 
 /** What a writer publishing whole frames says about one node: see {@link PoseHold.show}. */
