@@ -35,12 +35,14 @@ export function unwarpPoint(
   };
   const probe = () => {
     const radius = Math.max(miss, Math.max(Math.abs(p.x), Math.abs(p.y), 1) * 1e-6);
-    for (let scale = 1; scale <= 16; scale *= 2) {
-      for (const distance of [radius / scale, radius * scale]) {
+    for (let scale = 1; scale <= 1024; scale *= 2) {
+      for (const distance of scale === 1 ? [radius] : [radius / scale, radius * scale]) {
         for (let direction = 0; direction < 8; direction++) {
           const angle = direction * Math.PI / 4;
-          const next = shorten(distance * Math.cos(angle), distance * Math.sin(angle));
-          if (next) return next;
+          const q = { x: p.x + distance * Math.cos(angle), y: p.y + distance * Math.sin(angle) };
+          const f = missAt(q);
+          const m = Math.hypot(f.x, f.y);
+          if (m < miss) return { p: q, e: f, miss: m };
         }
       }
     }
