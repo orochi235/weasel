@@ -120,11 +120,11 @@ describe('renderer — non-solid stroke paint', () => {
   });
 });
 
-/** A one-row, 256-texel RGBA write — `GradientRampAtlas` bakes the stops into
- *  one and puts it in a row of the frame's atlas. */
+/** A one-row RGBA write, three texels for a plain two-stop ramp: a header, then the two colors `GradientRampAtlas`
+ *  puts in a row of the frame's atlas. */
 function uploadedRamps(rec: Recorder): readonly unknown[][] {
   return rec.calls
-    .filter((c) => c.name === 'texSubImage2D' && c.args[4] === 256 && c.args[5] === 1)
+    .filter((c) => c.name === 'texSubImage2D' && c.args[4] === 3 && c.args[5] === 1)
     .map((c) => c.args as unknown[]);
 }
 
@@ -163,7 +163,7 @@ describe('renderer — non-solid even-odd fill', () => {
     expect(ramps).toHaveLength(1);
     // Red at offset 0, blue at offset 1 — not the black a substituted paint gives.
     const texels = ramps[0][8] as Uint8ClampedArray;
-    expect(Array.from(texels.slice(0, 4))).toEqual([255, 0, 0, 255]);
+    expect(Array.from(texels.slice(4, 8))).toEqual([255, 0, 0, 255]);
     expect(Array.from(texels.slice(-4))).toEqual([0, 0, 255, 255]);
   });
 
@@ -240,7 +240,7 @@ describe('renderer — a gradient stroke that came from SVG import', () => {
     const ramps = uploadedRamps(recorder);
     expect(ramps).toHaveLength(1);
     const texels = ramps[0][8] as Uint8ClampedArray;
-    expect(Array.from(texels.slice(0, 4))).toEqual([255, 0, 0, 255]);
+    expect(Array.from(texels.slice(4, 8))).toEqual([255, 0, 0, 255]);
     expect(Array.from(texels.slice(-4))).toEqual([0, 0, 255, 255]);
   });
 });

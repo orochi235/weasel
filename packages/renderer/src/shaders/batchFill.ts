@@ -17,17 +17,15 @@
  * before anything selects on the mode — see `GLYPH_COVERAGE_GLSL`.
  * `tests/perf/fill-rate.spec.ts` prices it.
  *
- * **A gradient is a textured quad off the ramp atlas.** A linear one needs no
- * mode: its ramp position is affine in position, so `a_uv` is (ramp position,
- * atlas row) and the plain path samples it. A radial or conic one carries the
- * gradient-space coordinate instead, with the row in `a_post`, and the
- * fragment takes a `length` or an `atan` of it behind a branch on the flat
- * mode. That branch carries the sample itself, not just the coordinate: a
- * fetch from a varying is one the hardware schedules ahead, and one from a
- * computed coordinate is not. The ramp atlas always sits at `RAMP_SLOT`, so
- * that arm is one fetch rather than a second copy of the slot tree, which
- * cost a software rasterizer (SwiftShader) about a third of the program's
- * build.
+ * **A gradient reads the ramp atlas through `rampColor`, its row in
+ * `a_post`.** A linear one's ramp position is affine in position, so `a_uv.x`
+ * is that position. A radial or conic one carries the gradient-space
+ * coordinate instead, and the fragment takes a `length` or an `atan` of it.
+ * All of it sits behind a branch on the flat mode, the reads included, so a
+ * plain vertex's fetch stays one from a varying, which the hardware schedules
+ * ahead. The ramp atlas always sits at `RAMP_SLOT`, so that arm needs no
+ * second copy of the slot tree, which cost a software rasterizer
+ * (SwiftShader) about a third of the program's build.
  *
  * **Mode, slot, matrix and hull share one attribute**, as `slot + 16 * mode +
  * 128 * matrix + 1024 * hull`, because every extra float widens the buffer
@@ -42,7 +40,7 @@
  * matrix names that matrix, and shares the draw with whatever is around it.
  *
  * **Every texel is premultiplied but a glyph's field.** An image's is, and so
- * is the ramp atlas's, so filtering between its texels blends as the stops do.
+ * is the ramp atlas's, so mixing two of them blends as the stops do.
  * The color matrix wants straight color, so the fragment divides alpha back
  * out of every texel that is a color.
  *
@@ -69,7 +67,7 @@ import { STRAIGHT_RGB_GLSL } from './straightRgb';
 import { HULL_COVERAGE_GLSL } from './hullCoverage';
 import { HULL_PLANES } from '../batchHull';
 import { GLYPH_CELL_VERT_GLSL } from './glyphCell';
-import { rampU } from '../cache/GradientRampAtlas';
+import { RAMP_COLOR_GLSL } from '../cache/rampRow';
 
 /**
  * Texture units the batch program samples, slot 0 being the white texel.
@@ -94,7 +92,7 @@ export const RAMP_SLOT = BATCH_TEXTURE_SLOTS - 1;
  */
 export const BATCH_MATRIX_SLOTS = 8;
 
-/** Room for the paint modes in the packed attribute; they run 0 to 5. */
+/** Room for the paint modes in the packed attribute; they run 0 to 6. */
 const PAINT_MODES = 8;
 const MATRIX_STRIDE = BATCH_TEXTURE_SLOTS * PAINT_MODES;
 const HULL_STRIDE = MATRIX_STRIDE * BATCH_MATRIX_SLOTS;
@@ -103,20 +101,20 @@ const HULL_STRIDE = MATRIX_STRIDE * BATCH_MATRIX_SLOTS;
 export const PAINT_MODE_PLAIN = 0;
 
 /**
- * Paint modes for the two gradients whose ramp position is not affine in
- * position. A vertex in these modes carries the *gradient-space coordinate*
- * in `a_uv` and its atlas row in `a_post`. A linear gradient uses
- * `PAINT_MODE_PLAIN`.
+ * Paint modes for the gradients. A vertex in these modes carries its atlas row
+ * in `a_post`, and in `a_uv` the gradient-space coordinate, or for a linear
+ * gradient the ramp position alone.
  *
  * They sit above the glyph modes (1 and 2), so `isGlyph` is a range rather than
  * a threshold.
  */
 export const PAINT_MODE_RADIAL = 3;
 export const PAINT_MODE_CONIC = 4;
+export const PAINT_MODE_LINEAR = 5;
 
 /** Paint mode for an image quad, whose opacity rides `a_post`. Above the
  *  gradient modes, so `isGrad` is a range too. */
-export const PAINT_MODE_IMAGE = 5;
+export const PAINT_MODE_IMAGE = 6;
 
 /** 1 / 2π, which turns a conic gradient's angle into a ramp position. */
 const INV_TAU = (1 / (2 * Math.PI)).toFixed(10);
@@ -274,19 +272,19 @@ ${sampleTree(0, BATCH_TEXTURE_SLOTS - 1, 'textureGrad(%s, uv, uvDx, uvDy)')}
 }
 ${area ? GLYPH_TAP_GLSL : ''}
 ${area ? GLYPH_COVERAGE_GLSL : GLYPH_POINT_COVERAGE_GLSL}
-${STRAIGHT_RGB_GLSL}
+${STRAIGHT_RGB_GLSL}${RAMP_COLOR_GLSL}
 ${hulls ? HULL_COVERAGE_GLSL : ''}
 void main() {
-  float isGrad = step(2.5, v_paintMode) * step(v_paintMode, ${PAINT_MODE_CONIC + 0.5});
+  float isGrad = step(2.5, v_paintMode) * step(v_paintMode, ${PAINT_MODE_LINEAR + 0.5});
   // A fragment quad can cross a primitive boundary even with flat mode and slot varyings.
   vec2 uvDx = dFdx(v_uv);
   vec2 uvDy = dFdy(v_uv);
   vec4 texel;
   if (isGrad > 0.5) {
-    float t = v_paintMode > ${PAINT_MODE_CONIC - 0.5}
-      ? fract(atan(v_uv.y, v_uv.x) * ${INV_TAU})
-      : length(v_uv);
-    texel = textureLod(u_samplers[${RAMP_SLOT}], vec2(${rampU('t')}, v_post), 0.0);
+    float t = v_paintMode < ${PAINT_MODE_CONIC - 0.5} ? length(v_uv)
+      : v_paintMode < ${PAINT_MODE_CONIC + 0.5} ? fract(atan(v_uv.y, v_uv.x) * ${INV_TAU})
+      : v_uv.x;
+    texel = rampColor(u_samplers[${RAMP_SLOT}], v_post, t);
   } else {
     texel = sampleSlot(v_texSlot, v_uv, uvDx, uvDy);
   }

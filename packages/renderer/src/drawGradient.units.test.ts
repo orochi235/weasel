@@ -1,4 +1,3 @@
-import { RAMP_ATLAS_MAX_ROWS } from './cache/GradientRampAtlas';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { mat3, type GlMat3, PATH_M as M, PATH_L as L, PATH_Z as Z } from '@weasel-js/geom';
 import type { RectPath, PolygonPath } from '@weasel-js/geom';
@@ -6,10 +5,9 @@ import { createGLRecorder } from './testing/glRecorder';
 import { WeaselRenderer } from './WeaselRenderer';
 import type { DrawCommand } from './DrawCommand';
 import { FLOATS_PER_VERTEX, TEX_SLOT_OFFSET } from './drawBatch';
-import { paintModeOf } from './shaders/batchFill';
+import { PAINT_MODE_LINEAR, paintModeOf } from './shaders/batchFill';
 import { stencilledEvenOdd } from './testing/stencilledEvenOdd';
 import { glUniformLocation } from './gpu/webgl/GlProgram';
-import { rampPosition } from './testing/rampPosition';
 
 const near = (t: number) => expect.closeTo(t, 4);
 
@@ -83,16 +81,15 @@ describe('gradient units — which space a gradient measures its geometry in', (
 
     it('a linear gradient defaults to screen space, so a shape starts partway along', () => {
       shifted(LINEAR);
-      // Screen x 100..110 over a ramp spanning screen x 0..10, and no paint
-      // mode of its own — the plain path already samples (position, row).
-      expect(stagedUV().uv.map(([u]) => rampPosition(u))).toEqual([10, 11, 11, 10].map(near));
-      expect(stagedUV().mode).toBe(0);
-      expect(stagedUV().post).toEqual([1, 1, 1, 1]);
+      // Screen x 100..110 over a ramp spanning screen x 0..10.
+      expect(stagedUV().uv.map(([u]) => u)).toEqual([10, 11, 11, 10].map(near));
+      expect(stagedUV().mode).toBe(PAINT_MODE_LINEAR);
+      expect(stagedUV().post).toEqual([0, 0, 0, 0]);
     });
 
     it("units: 'local' measures the shape's own coordinates, so the ramp rides it", () => {
       shifted({ ...LINEAR, units: 'local' });
-      expect(stagedUV().uv.map(([u]) => rampPosition(u))).toEqual([0, 1, 1, 0].map(near));
+      expect(stagedUV().uv.map(([u]) => u)).toEqual([0, 1, 1, 0].map(near));
     });
 
     // Scaled, because the fold composes two matrices and two translations
@@ -105,7 +102,7 @@ describe('gradient units — which space a gradient measures its geometry in', (
       }] as DrawCommand[], mat3.translated(mat3.identity(), 25, 75));
       // World x 75..95: the shape's own 0..10 doubled and moved to 100..120,
       // less the view's 25.
-      expect(stagedUV().uv.map(([u]) => rampPosition(u))).toEqual([7.5, 9.5, 9.5, 7.5].map(near));
+      expect(stagedUV().uv.map(([u]) => u)).toEqual([7.5, 9.5, 9.5, 7.5].map(near));
     });
 
     it('a radial gradient carries the point its own radius scales to 1', () => {
@@ -134,9 +131,8 @@ describe('gradient units — which space a gradient measures its geometry in', (
 
     it('a radial gradient puts its atlas row where a plain vertex keeps its alpha', () => {
       shifted({ kind: 'radial-gradient', center: { x: 5, y: 5 }, radius: 5, stops: STOPS });
-      // One ramp in the atlas: the center of row 0, and the same on every
-      // corner — the row does not vary across a shape.
-      expect(new Set(stagedUV().post)).toEqual(new Set([0.5 / RAMP_ATLAS_MAX_ROWS]));
+      // One ramp in the atlas, at row 0, and the same on every corner.
+      expect(new Set(stagedUV().post)).toEqual(new Set([0]));
     });
   });
 

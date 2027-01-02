@@ -1,5 +1,4 @@
 import { describe, it, expect } from 'vitest';
-import { rampU } from '../cache/GradientRampAtlas';
 import {
   BATCH_VERT_SRC, BATCH_FRAG_SRC, BATCH_MATRICES_FRAG_SRC, BATCH_FILL_UNIFORMS, BATCH_FILL_ATTRIBUTES,
   BATCH_TEXTURE_SLOTS, BATCH_MATRIX_SLOTS, WHITE_SLOT, RAMP_SLOT, PAINT_MODE_PLAIN, PAINT_MODE_RADIAL,
@@ -101,11 +100,11 @@ describe('batch program — the sampler tree', () => {
     expect(WHITE_SLOT).toBe(0);
   });
 
-  it('fetches a radial or conic ramp from the ramp slot, so the tree is written once', () => {
+  it('reads a ramp from the ramp slot, so the tree is written once', () => {
     // A second copy of the tree in the gradient arm took a software
     // rasterizer longer to build than the rest of the program.
     expect(RAMP_SLOT).toBe(BATCH_TEXTURE_SLOTS - 1);
-    expect(BATCH_FRAG_SRC).toContain(`textureLod(u_samplers[${RAMP_SLOT}], vec2(${rampU('t')}, v_post), 0.0)`);
+    expect(BATCH_FRAG_SRC).toContain(`rampColor(u_samplers[${RAMP_SLOT}], v_post, t)`);
     expect([...BATCH_FRAG_SRC.matchAll(/textureGrad\(/g)]).toHaveLength(BATCH_TEXTURE_SLOTS);
     expect([...BATCH_FRAG_SRC.matchAll(/sampleSlot\(v_texSlot/g)]).toHaveLength(1);
   });

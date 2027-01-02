@@ -77,15 +77,27 @@ function linearInputs(points: readonly LinearPoint[]): number[] {
 const bezierInputs = ([x1, , x2]: readonly [number, number, number, number]): number[] =>
   evenly(RAMP_SAMPLES).map((t) => ((1 - t) * (x1 * (1 - t) + x2 * t) * 3 + t * t) * t);
 
+/** The easings CSS names are gentle enough for even samples; Penner's are data to read like any other. */
+const easeShape = (ease: Ease | undefined): Ease | undefined =>
+  (typeof ease === 'string' && Object.hasOwn(penner, ease) ? penner[ease as keyof typeof penner] : ease);
+
 /** Where inside 0..1 an easing in its plain form may jump, turn a corner, or run steeper than even samples follow. */
 export function easeBreaks(ease: Ease | undefined): number[] {
-  // The easings CSS names are gentle enough for even samples; Penner's are data to read like any other.
-  const shape = typeof ease === 'string' && Object.hasOwn(penner, ease) ? penner[ease as keyof typeof penner] : ease;
+  const shape = easeShape(ease);
   if (typeof shape !== 'object') return [];
   if ('steps' in shape && shape.steps !== undefined) return evenly(Math.min(shape.steps, MAX_BREAKS));
   if ('bezier' in shape && shape.bezier !== undefined) return bezierInputs(shape.bezier);
   if (!('linear' in shape) || shape.linear === undefined) return [];
   return shape.linear.length > MAX_BREAKS ? evenly(MAX_BREAKS) : linearInputs(shape.linear);
+}
+
+/** Every place inside 0..1 an easing in its plain form jumps or turns, where it runs straight between them; `undefined`
+ *  for one that curves, or has too many. */
+export function easeCorners(ease: Ease): number[] | undefined {
+  const shape = easeShape(ease);
+  if (typeof shape !== 'object') return undefined;
+  const pieces = ('steps' in shape && shape.steps) || ('linear' in shape && shape.linear?.length);
+  return pieces && pieces <= MAX_BREAKS ? easeBreaks(shape) : undefined;
 }
 
 /** How many even places an easing with no jump or turn of its own is read at, so a span narrower than a whole ramp's

@@ -75,16 +75,16 @@ export interface PaintBindContext {
    *  frames of one renderer, so it is the key for a kind's texture cache. */
   readonly resources: PaintResources;
   /**
-   * Bake a ramp into the frame's ramp atlas and return the atlas and the
-   * `v` the ramp's own row sits at — every ramp in a frame shares one
-   * texture, so a paint must sample at the returned `v` and not at a constant.
-   * Its texels are premultiplied, as `createTexture`'s are.
+   * Write a ramp to the frame's ramp atlas and return the atlas and the
+   * ramp's own row in it. A row is not a strip of color: a shader reads it
+   * through `rampColor(atlas, row, t)`, which `RAMP_COLOR_GLSL` and
+   * `RAMP_COLOR_WGSL` define and which answers premultiplied color.
    *
    * A gradient paint is a ramp as it is. Two ramps that blend differently, by
    * `interpolate`, `hue`, or a stop's `ease`, take a row each. Throws naming a
    * color it cannot read, such as a `var()`.
    */
-  ramp(ramp: ColorRamp): { readonly texture: PaintTexture; readonly v: number };
+  ramp(ramp: ColorRamp): { readonly texture: PaintTexture; readonly row: number };
   /**
    * A `width × height` texture of premultiplied RGBA8 texels, its first row
    * sampled at `v = 0`, bilinear and clamped. It lives until `deleteTexture`,

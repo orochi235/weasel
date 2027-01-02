@@ -7,7 +7,6 @@
  * throw or drop pixels — it paints them in the wrong order, or under the wrong
  * group state, which only a test like these or a visual diff catches.
  */
-import { RAMP_ATLAS_MAX_ROWS } from './cache/GradientRampAtlas';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { registerFont, FIXTURE_FONT } from '@weasel-js/font';
 import { _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
@@ -32,11 +31,10 @@ import {
   MAX_VERTICES_PER_BATCH, SOLID_LARGE_RING_SIZE, SOLID_RING_SIZE,
   SOLID_RING_SLOT_VERTICES, FLOATS_PER_VERTEX, TEX_SLOT_OFFSET,
 } from './drawBatch';
-import { RAMP_SLOT, PAINT_MODE_IMAGE, paintModeOf } from './shaders/batchFill';
+import { BATCH_TEXTURE_SLOTS, RAMP_SLOT, PAINT_MODE_IMAGE, PAINT_MODE_LINEAR, paintModeOf } from './shaders/batchFill';
 import { glProgramHandle, glUniformLocation } from './gpu/webgl/GlProgram';
 import type { ShaderProgram } from './shaders/ShaderProgram';
 import { rendererParts } from './rendererParts';
-import { rampPosition } from './testing/rampPosition';
 
 const ARRAY_BUFFER = 0x8892;
 const ELEMENT_ARRAY_BUFFER = 0x8893;
@@ -261,7 +259,7 @@ describe('renderer — consecutive solid-fill batching', () => {
       const verts = call.args[2] as Float32Array;
       const out: number[][] = [];
       for (let i = 0; i < (call.args[4] as number); i += FLOATS_PER_VERTEX) {
-        out.push([verts[i + 6], verts[i + 7], verts[i + TEX_SLOT_OFFSET]]);
+        out.push([verts[i + 6], verts[i + 8], verts[i + TEX_SLOT_OFFSET]]);
       }
       return out;
     };
@@ -294,24 +292,23 @@ describe('renderer — consecutive solid-fill batching', () => {
       expect(drawPrograms()).toEqual([glProgramHandle(r._batchFill())]);
     });
 
-    it('carries the ramp position on the corners and the row on the v', () => {
+    it('carries the ramp position on the corners and the row beside it', () => {
       r.render([acrossRect(20)]);
       const verts = rampVertices();
       // The gradient spans x 0..10 and the rect sits at x 20..30.
-      expect(verts.map((v) => rampPosition(v[0]))).toEqual([2, 3, 3, 2].map((t) => expect.closeTo(t, 5)));
-      // One ramp in the atlas: the center of row 0.
-      expect(new Set(verts.map((v) => v[1]))).toEqual(new Set([0.5 / RAMP_ATLAS_MAX_ROWS]));
-      // The ramp slot at the plain paint mode — no mode of its own.
-      expect(new Set(verts.map((v) => v[2]))).toEqual(new Set([RAMP_SLOT]));
+      expect(verts.map((v) => v[0])).toEqual([2, 3, 3, 2].map((t) => expect.closeTo(t, 5)));
+      // One ramp in the atlas, at row 0.
+      expect(new Set(verts.map((v) => v[1]))).toEqual(new Set([0]));
+      expect(new Set(verts.map((v) => v[2] % BATCH_TEXTURE_SLOTS))).toEqual(new Set([RAMP_SLOT]));
     });
 
     it('gives every gradient in a run the same slot and a row of its own', () => {
       r.render(distinctLinears(4));
       expect(draws()).toEqual([24]);
       const verts = rampVertices();
-      expect(new Set(verts.map((v) => v[2]))).toEqual(new Set([RAMP_SLOT]));
+      expect(new Set(verts.map((v) => v[2] % BATCH_TEXTURE_SLOTS))).toEqual(new Set([RAMP_SLOT]));
       expect(new Set(verts.map((v) => v[1])).size).toBe(4);
-      expect(verts.every((v) => paintModeOf(v[2]) === 0)).toBe(true);
+      expect(verts.every((v) => paintModeOf(v[2]) === PAINT_MODE_LINEAR)).toBe(true);
     });
 
     it('keeps a single run when adding ramps fits the atlas', () => {

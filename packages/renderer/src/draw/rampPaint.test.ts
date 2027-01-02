@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { mat3, PATH_L, PATH_M, PATH_Z } from '@weasel-js/geom';
 import type { ColorRamp, GradientPaint, Paint } from '@weasel-js/paint';
-import { buildGradientRamp } from '../cache/GradientRampAtlas';
+import { encodeRampRow } from '../cache/rampRow';
 import type { DrawCommand } from '../DrawCommand';
 import { registerPaintDrawKind } from '../paintKinds';
 import { createGLRecorder } from '../testing/glRecorder';
@@ -24,7 +24,7 @@ const SQUARE = stencilledEvenOdd({
   kind: 'polygon', commands: new Uint8Array([PATH_M, PATH_L, PATH_L, PATH_L, PATH_Z]), coords: new Float32Array([0, 0, 10, 0, 10, 10, 0, 10]),
 });
 
-const TEXELS = RAMPS.map((ramp) => new Uint8Array(buildGradientRamp(ramp)));
+const TEXELS = RAMPS.map((ramp) => new Uint8Array(encodeRampRow(ramp)));
 
 /** The ramps a frame of `commands` bakes, as texels in the order they were written. A frame that throws leaves in
  *  `recorder` what it wrote before it did. */
@@ -36,7 +36,7 @@ function baked(commands: DrawCommand[], recorder = createGLRecorder()): Uint8Arr
 }
 
 function rowsWritten(recorder: ReturnType<typeof createGLRecorder>): Uint8Array[] {
-  return recorder.calls.filter((c) => c.name === 'texSubImage2D' && c.args[4] === 256 && c.args[5] === 1).map((c) => new Uint8Array(c.args[8] as Uint8Array));
+  return recorder.calls.filter((c) => c.name === 'texSubImage2D' && c.args[5] === 1).map((c) => new Uint8Array(c.args[8] as Uint8Array));
 }
 
 describe('a gradient\'s hue direction and easings', () => {
@@ -57,7 +57,7 @@ describe('a gradient\'s hue direction and easings', () => {
     const rows: number[] = [];
     unregister = registerPaintDrawKind({
       id: 'ramp-probe',
-      bind: (ctx) => { rows.push(...RAMPS.map((ramp) => ctx.ramp(ramp).v)); return null; },
+      bind: (ctx) => { rows.push(...RAMPS.map((ramp) => ctx.ramp(ramp).row)); return null; },
     });
     const texels = baked([{ kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 10, height: 10 }, fill: { paint: { kind: 'ramp-probe' } as unknown as Paint } } as DrawCommand]);
     expect(texels).toEqual(TEXELS);

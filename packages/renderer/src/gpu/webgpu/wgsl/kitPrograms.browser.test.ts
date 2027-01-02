@@ -4,6 +4,7 @@ import {
   createUniformBlock, GRAD_FILL_LOCATIONS, GRAD_FILL_WGSL, identityNdcGroups, KIT_WGSL_PROGRAMS, MapMode, PATH_FILL_LOCATIONS,
   PATH_FILL_WGSL, reflectWgsl, TextureUsage, type KitWgslProgram, type UniformValue,
 } from '@weasel-js/renderer/testing/wgsl';
+import { encodeRampRow } from '../../../cache/rampRow';
 import { HULL_ORIGIN_BIAS, HULL_ORIGIN_SPAN, withHull } from '@weasel-js/renderer/testing/batch';
 
 /** Kit WGSL compiles without `uniform_buffer_standard_layout`. */
@@ -172,17 +173,18 @@ describe('the kit WGSL programs drawn', () => {
     const p = pipeline(GRAD_FILL_WGSL, GRAD_FILL_LOCATIONS, 2);
     const ubo = uniformBuffer(device, GRAD_FILL_WGSL, 'Uniforms', {
       u_proj: screenToClip(4, 4), u_model: IDENTITY3, u_origin: [0, 0], u_worldInv: IDENTITY3,
-      u_colorMatrix: IDENTITY4, u_colorBias: [0, 0, 0, 0], u_alpha: 1, u_opacity: 1, u_rampV: 0.5,
+      u_colorMatrix: IDENTITY4, u_colorBias: [0, 0, 0, 0], u_alpha: 1, u_opacity: 1, u_rampRow: 0,
       u_gradKind: 0, u_gradDir: [1, 0], u_gradLen: 4, u_gradRadius: 1, u_gradAngle: 0, u_weaselId: ID, u_weaselIdMap: ID_MAP,
     });
-    const ramp = texture(device, 2, 1, [0, 0, 0, 255, 255, 255, 255, 255]);
+    const row = encodeRampRow({ stops: ['#000', '#fff'] });
+    const ramp = texture(device, row.length / 4, 1, [...row]);
     const out = [target(device, 4, 4), target(device, 4, 4)];
     const [c] = await drawAndRead(device, out, {
       pipeline: p, count: 6, vbo: vertexBuffer(device, rect(0, 0, 4, 4)),
-      groups: [group(p, 0, [{ buffer: ubo }]), group(p, 1, [ramp.createView(), linear])],
+      groups: [group(p, 0, [{ buffer: ubo }]), group(p, 1, [ramp.createView()])],
     });
-    // t = (x + 0.5) / 4 over a two-texel ramp: texel coordinate 2t - 0.5.
-    const want = [0, 64, 191, 255];
+    // t = (x + 0.5) / 4.
+    const want = [32, 96, 159, 223];
     for (let x = 0; x < 4; x++) expect(near(texelAt(c, x, 2), [want[x], want[x], want[x], 255])).toBe(true);
   });
 

@@ -49,9 +49,9 @@ export const WHITE_V = 0.5;
  * A gradient vertex's `a_uv`, each channel affine in the coordinates the
  * geometry arrives in: `u = ux*x + uy*y + u0`, and the same for `v`.
  *
- * A linear gradient's `v` row is the constant atlas row and its `u` row is the
- * ramp position; a radial or conic one's two rows are the gradient-space
- * coordinate, and the atlas row rides `a_post` instead.
+ * A linear gradient's `u` is the ramp position and its `v` is unread; a radial
+ * or conic one's two are the gradient-space coordinate. The atlas row rides
+ * `a_post`.
  */
 export interface GradientUV {
   ux: number; uy: number; u0: number;
@@ -182,9 +182,8 @@ export class DrawBatch extends BatchStage {
    *
    * `uv` gives each channel of `a_uv` as an affine function of the coordinates
    * the corners arrive in. `mode` says whether that is a ramp position or a
-   * gradient-space coordinate, and `post` carries the atlas row for the modes
-   * that read it — see `shaders/batchFill.ts`. Values outside 0..1 clamp to
-   * the atlas's edge texel.
+   * gradient-space coordinate, and `post` carries the atlas row — see
+   * `shaders/batchFill.ts`. A ramp position outside 0..1 clamps.
    */
   pushGradientRect(
     x: number, y: number, w: number, h: number, m: GlMat3,

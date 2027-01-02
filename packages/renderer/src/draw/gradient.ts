@@ -1,8 +1,7 @@
 import type { ColorRamp, GradientPaint, Paint, PaintUnits, TexturePaint } from '@weasel-js/paint';
 import { mat3, type GlMat3 } from '@weasel-js/geom';
 import type { GradientUV } from '../drawBatch';
-import { PAINT_MODE_PLAIN, PAINT_MODE_RADIAL, PAINT_MODE_CONIC } from '../shaders/batchFill';
-import { RAMP_U_OFFSET, RAMP_U_SCALE } from '../cache/GradientRampAtlas';
+import { PAINT_MODE_CONIC, PAINT_MODE_LINEAR, PAINT_MODE_RADIAL } from '../shaders/batchFill';
 import { beforeTransform } from '../gradientShape';
 import { deviceScaleOf, type DrawContext } from './drawContext';
 import { patternBatchPaint, type PatternBatchPaint } from './patternBatch';
@@ -15,8 +14,7 @@ export type BatchPaint =
       /** What the run samples: the gradient paint itself. */
       ramp: ColorRamp;
       opacity?: number;
-      /** `PAINT_MODE_PLAIN` for a linear gradient, whose ramp position a vertex
-       *  carries outright; `PAINT_MODE_RADIAL` / `PAINT_MODE_CONIC` otherwise. */
+      /** `PAINT_MODE_LINEAR`, `PAINT_MODE_RADIAL`, or `PAINT_MODE_CONIC`. */
       mode: number;
       uv: GradientUV;
     }
@@ -33,8 +31,7 @@ export type BatchPaint =
  * is that the *coordinate* the ramp position is computed from is affine in all
  * three, so a vertex can carry that and the rasterizer's interpolation across a
  * triangle is exact. A linear gradient's coordinate is the ramp position
- * itself, which is why it needs no paint mode; the other two carry a
- * gradient-space point and the shader takes a `length` or an `atan` of it.
+ * itself; the other two carry a gradient-space point and the shader takes a `length` or an `atan` of it.
  */
 export function batchPaint(
   ctx: DrawContext, fill: Paint, hasVColors: boolean,
@@ -53,7 +50,7 @@ export function batchPaint(
   const grad = fill as GradientPaint;
   const g = gradientMap(ctx, grad.units);
   if (!g) return null;
-  if (grad.kind === 'linear-gradient') return ramp(grad, PAINT_MODE_PLAIN, linearRampUV(g, grad));
+  if (grad.kind === 'linear-gradient') return ramp(grad, PAINT_MODE_LINEAR, linearRampUV(g, grad));
   const about = beforeTransform(aboutPoint(g, grad.center), grad.transform);
   if (!about) return null;
   if (grad.kind === 'radial-gradient') return ramp(grad, PAINT_MODE_RADIAL, radialRampUV(about, grad.radius));
@@ -79,21 +76,18 @@ function gradientMap(ctx: DrawContext, units: PaintUnits | undefined): GlMat3 | 
   return inverse && mat3.multiply(inverse, ctx.state.transform);
 }
 
-/**
- * The gradient shader's `dot(p - from, dir) / len` folded into `u`, with `v`
- * left for the atlas row `stageRamps` fills in.
- */
+/** The gradient shader's `dot(p - from, dir) / len` folded into `u`. */
 function linearRampUV(
   g: GlMat3, fill: Extract<Paint, { kind: 'linear-gradient' }>,
 ): GradientUV {
   const dx = fill.to.x - fill.from.x;
   const dy = fill.to.y - fill.from.y;
   const len = Math.hypot(dx, dy) || 1;
-  const k = RAMP_U_SCALE / (len * len);
+  const k = 1 / (len * len);
   return {
     ux: (g[0] * dx + g[1] * dy) * k,
     uy: (g[3] * dx + g[4] * dy) * k,
-    u0: ((g[6] - fill.from.x) * dx + (g[7] - fill.from.y) * dy) * k + RAMP_U_OFFSET,
+    u0: ((g[6] - fill.from.x) * dx + (g[7] - fill.from.y) * dy) * k,
     vx: 0, vy: 0, v0: 0,
   };
 }
@@ -134,23 +128,6 @@ function conicRampUV(g: GlMat3, angle: number): GradientUV {
     vy: cos * g[4] - sin * g[3],
     v0: cos * dy0 - sin * dx0,
   };
-}
-
-/**
- * What a gradient's vertices carry once its row is known.
- *
- * A linear gradient's `a_uv` is (ramp position, row) and its `a_post` is the
- * plain 1, because that is what the plain paint mode already samples. A radial
- * or conic one needs both `a_uv` channels for its coordinate, so its row goes
- * in `a_post` — which no gradient uses for alpha, its opacity riding the vertex
- * color instead.
- */
-export function rampVertices(
-  paint: Extract<BatchPaint, { kind: 'ramp' }>, rowV: number,
-): { uv: GradientUV; post: number } {
-  return paint.mode === PAINT_MODE_PLAIN
-    ? { uv: { ...paint.uv, v0: rowV }, post: 1 }
-    : { uv: paint.uv, post: rowV };
 }
 
 /**
