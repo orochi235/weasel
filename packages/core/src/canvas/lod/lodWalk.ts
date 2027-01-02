@@ -9,7 +9,7 @@ import { findNodeShape } from '../shapeTrait/NodeShape';
 import { defaultNodeShapes, effectiveShapes, evaluationOrder, type NodeShapes } from '../shapeTrait/nodeShapeRegistry';
 import { pixelScaleAt } from '../headless/pixelScale';
 import { DEFAULT_HYSTERESIS, rungIndexAt, type Ladder, type LodHysteresis, type NodeLod, type Rung } from './ladder';
-import type { LodFade, LodPick, LodState } from './lodState';
+import { paintedLodPick, type LodFade, type LodPick, type LodState } from './lodState';
 
 /** What a walk asks of level of detail for each node it visits. */
 export interface LodWalk<TNode, TPose> {
@@ -191,12 +191,6 @@ function fadeNow(held: LodFade | undefined, before: LodPick | undefined, pick: L
   return fade !== undefined && now - fade.since < ms ? fade : null;
 }
 
-/** What the last walk drew a node as, `pick` with the change it was in the middle of, as far along as it was then. */
-function replayed(pick: LodPick, fade: LodFade | undefined): LodPick {
-  if (fade?.t === undefined) return pick;
-  return { ...pick, fade: { from: fade.from, t: fade.t, ...(fade.oldOnTop ? { oldOnTop: true } : {}) } };
-}
-
 const ladderIn = createPart((order: ReturnType<typeof evaluationOrder>) => order.some((r) => r.entry.ladder !== undefined));
 
 /** Whether any painter `shapes` resolves declares a ladder, memoized on its evaluation order. */
@@ -239,6 +233,8 @@ export function createLodWalk<TNode extends LadderNode, TPose>(args: {
   return {
     ...(args.selected ? { selected: args.selected } : {}),
     pick(node, pose, view) {
+      const before = rec?.prev(node.id);
+      if (rec?.replay && before !== undefined) return paintedLodPick(before, rec.fadeOf?.(node.id));
       const own = node.lod;
       const group = collapse !== undefined && collapses(node);
       if (own === undefined && !ladders && !group) return null;
@@ -248,8 +244,6 @@ export function createLodWalk<TNode extends LadderNode, TPose>(args: {
         : group ? collapsed : null;
       // One rung that is the painter's own paint over walked children draws as no ladder would.
       if (r === null || r.picks.length === 0 || (r.picks.length === 1 && r.picks[0]!.rung === 'full' && !r.picks[0]!.skip)) return null;
-      const before = rec?.prev(node.id);
-      if (rec?.replay && before !== undefined) return replayed(before, rec.fadeOf?.(node.id));
       const world = r.sizeOf ? r.sizeOf(node as never, pose) : args.sizeOf ? args.sizeOf(node, pose) : poseSizeOf(pose);
       const finest = r.picks[r.picks.length - 1]!;
       // Every node of a kind whose ladder is for some of them: in full, with no size to work out and nothing to record.

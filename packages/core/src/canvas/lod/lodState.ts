@@ -24,6 +24,12 @@ export interface LodFade {
   readonly t?: number;
 }
 
+/** What the last walk drew a node as, `pick` with the change it was in the middle of, as far along as it was then. */
+export function paintedLodPick(pick: LodPick, fade: LodFade | undefined): LodPick {
+  if (fade?.t === undefined) return pick;
+  return { ...pick, fade: { from: fade.from, t: fade.t, ...(fade.oldOnTop ? { oldOnTop: true } : {}) } };
+}
+
 /** What a view last drew each node as: what its picking and its snapping read, so what is drawn is what is hit. */
 export type LodDrawn = Pick<LodState, 'rungOf' | 'skips' | 'collapsedAbove' | 'paintedOver' | 'overPaints' | 'generation'>;
 
@@ -230,8 +236,12 @@ function lodStateWith(owed: Emitter): LodState & ViewRecords {
     snapshotPicks(ids) {
       const own = new Map<string, LodPick>();
       for (const id of ids) {
-        const pick = find(id);
-        if (pick !== undefined) own.set(id, pick);
+        for (const [key, walk] of walks) {
+          const pick = walk.get(id);
+          if (pick === undefined) continue;
+          own.set(id, paintedLodPick(pick, fades.get(key)?.get(id)));
+          break;
+        }
       }
       const views = new Map<string, LodPicksByView>();
       for (const [id, state] of inner) {

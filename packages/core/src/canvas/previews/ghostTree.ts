@@ -139,7 +139,7 @@ function lastRungs(state: LodState, layers: readonly { id: string }[], departed?
     }
     return departed?.(id);
   };
-  return { ...state, begin: () => ({ prev, record: () => {}, end: () => {} }) };
+  return { ...state, begin: () => ({ replay: true, prev, record: () => {}, end: () => {} }) };
 }
 
 /** Each ghost under `roots` by id, with the one above it, or null for a root. */
