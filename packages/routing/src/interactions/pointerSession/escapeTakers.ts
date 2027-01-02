@@ -63,10 +63,17 @@ function listen(target: EventTarget): Listening {
     entry.held.set(surface, { withCmd: e.metaKey });
     for (let i = takers.length - 1; i >= 0; i--) {
       const taker = takers[i]!;
-      if (taker.surface !== surface || !taker.take()) continue;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      return;
+      if (taker.surface !== surface) continue;
+      let taken = true;
+      try {
+        taken = taker.take();
+        if (taken) return;
+      } finally {
+        if (taken) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+        }
+      }
     }
     release(surface);
   };
