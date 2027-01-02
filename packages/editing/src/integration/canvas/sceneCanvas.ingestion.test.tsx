@@ -116,7 +116,7 @@ describe('SceneCanvasApi.ingest', () => {
   it('ingest([pngFile], point) inserts an image node centered on the point', async () => {
     const scene = makeScene();
     const ref = createRef<SceneCanvasApi>();
-    render(<SceneCanvas features={[drawPreset]} scene={scene} layers={{}} width={64} height={64} ref={ref} />);
+    render(<SceneCanvas features={[drawPreset]} scene={scene} layers={{}} width={200} height={150} ref={ref} />);
     expect(ref.current?.ingest).toBeTypeOf('function');
 
     await act(async () => {
@@ -141,7 +141,7 @@ describe('SceneCanvasApi.ingest', () => {
   it('ingest with no point centers the node in the viewport', async () => {
     const scene = makeScene();
     const ref = createRef<SceneCanvasApi>();
-    render(<SceneCanvas features={[drawPreset]} scene={scene} layers={{}} width={64} height={64} ref={ref} />);
+    render(<SceneCanvas features={[drawPreset]} scene={scene} layers={{}} width={200} height={150} ref={ref} />);
 
     await act(async () => {
       ref.current!.ingest([pngFile()]);
