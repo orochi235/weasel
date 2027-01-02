@@ -39,3 +39,35 @@ describe('UnitField kit settings', () => {
     expect(heldFor(settings, 100, 10, 10, 10)).toBe('5');
   });
 });
+
+it('steps on touch tap or hold and leaves a canceled touch alone', () => {
+  vi.useFakeTimers();
+  render(<Host />);
+  const button = screen.getByRole('button', { name: /^Increase/ });
+  const input = screen.getByRole('spinbutton', { name: 'Count' });
+  const touch = { pointerType: 'touch', pointerId: 1, button: 0, buttons: 1, isPrimary: true };
+  fireEvent.pointerDown(button, touch);
+  expect(input).toHaveValue('0');
+  fireEvent.pointerCancel(button, touch);
+  act(() => { vi.advanceTimersByTime(REPEAT_DELAY_MS); });
+  expect(input).toHaveValue('0');
+
+  fireEvent.pointerDown(button, touch);
+  fireEvent.pointerUp(button, { ...touch, buttons: 0 });
+  expect(input).toHaveValue('1');
+
+  fireEvent.pointerDown(button, touch);
+  act(() => { vi.advanceTimersByTime(REPEAT_DELAY_MS); });
+  expect(input).toHaveValue('2');
+  act(() => { vi.advanceTimersByTime(REPEAT_EVERY_MS); });
+  expect(input).toHaveValue('3');
+});
+
+it('ends a repeat when the enclosing fieldset becomes disabled', () => {
+  vi.useFakeTimers();
+  const { rerender } = render(<fieldset><Host /></fieldset>);
+  fireEvent.pointerDown(screen.getByRole('button', { name: /^Increase/ }));
+  rerender(<fieldset disabled><Host /></fieldset>);
+  act(() => { vi.advanceTimersByTime(REPEAT_DELAY_MS + REPEAT_EVERY_MS); });
+  expect(screen.getByRole('spinbutton', { name: 'Count' })).toHaveValue('1');
+});

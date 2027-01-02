@@ -239,3 +239,14 @@ it('preserves ordered travel through a collinear reversal', () => {
     expect(anchors[0].some((a, i, run) => i > 0 && a.x < run[i - 1].x)).toBe(true);
   }
 });
+
+it('checks a rounded tip against the outline each warp will use', () => {
+  const warp = planeOver({ x: 0, y: 0, width: 100, height: 100 }, 'perspective');
+  warp.corners = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 75, y: 100 }, { x: 25, y: 100 }];
+  const triangle = new PathBuilder().moveTo(50, -100).lineTo(100, 100).lineTo(0, 100).close().build();
+  const rounded = withCorner(triangle, 0, { shape: 'round', radius: 20 });
+  const point = { x: 25, y: 50 };
+  expect(pathWarpMap(warp, rounded)(point)).toEqual(pathWarpMap({ ...warp, mode: 'free' }, rounded)(point));
+  expect(pathWarpMap(warp, rounded, { expandCorners: true })(point)).not.toEqual(pathWarpMap(warp, rounded)(point));
+  expect(Array.from(applyPathWarp(rounded, warp).coords).every(Number.isFinite)).toBe(true);
+});

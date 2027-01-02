@@ -111,3 +111,12 @@ it.each([
   }
   expect(await screen.findByRole('button', { name: 'Increase Dimension' })).toBeTruthy();
 });
+
+it.each([
+  <UnitField key="unit" value={1} onChange={() => {}} steppers aria-label="" />,
+  <NumberField key="number" defaultValue={1} aria-label="" />,
+])('uses a wrapping label when aria-label is empty', (field) => {
+  render(<label>Width {field}</label>);
+  expect(screen.getByRole('button', { name: 'Increase Width' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Decrease Width' })).toBeTruthy();
+});
