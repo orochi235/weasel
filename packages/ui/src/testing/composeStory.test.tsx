@@ -23,7 +23,7 @@ describe('storiesOf', () => {
     const seen: unknown[] = [];
     const mod = {
       default: { [NATIVE]: 'meta' },
-      Trial: { [NATIVE]: 'story', config: { nodes: {}, defaults: () => ({ rows: [] }) }, render: ({ config }: Ctx) => (seen.push(config), null) },
+      Trial: { [NATIVE]: 'story', config: { defaults: () => ({ rows: [] }) }, render: ({ config }: Ctx) => (seen.push(config), null) },
     };
     const [[, story]] = storiesOf(mod);
     render(createElement(story));
@@ -37,7 +37,7 @@ describe('storiesOf', () => {
       default: { [NATIVE]: 'meta' },
       Track: {
         [NATIVE]: 'story',
-        config: { nodes: {}, defaults: () => ({ direction: 'up', track: { stations: 2 } }) },
+        config: { defaults: () => ({ direction: 'up', track: { stations: 2 } }) },
         render: ({ config, setConfig }: Ctx) => {
           const c = config as { direction: string; track: { stations: number } };
           const write = setConfig as (path: string, value: unknown) => void;
@@ -63,7 +63,7 @@ describe('storiesOf', () => {
       default: { [NATIVE]: 'meta' },
       Rows: {
         [NATIVE]: 'story',
-        config: { nodes: {}, defaults: () => ({ items: ['a', 'b'], size: 1 }) },
+        config: { defaults: () => ({ items: ['a', 'b'], size: 1 }) },
         render: ({ config, setConfig }: Ctx) =>
           createElement('button', { type: 'button', onClick: () => (setConfig as (path: string, value: unknown) => void)(path, value) }, JSON.stringify(config)),
       },
