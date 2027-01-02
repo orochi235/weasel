@@ -174,6 +174,18 @@ describe('sceneContentBounds under clips', () => {
     expect(sceneContentBounds(scene, boxOf)).toEqual(box(0, 0, 400, 105));
   });
 
+  it('counts copies below nested clips with only whole boxes', () => {
+    const scene = make();
+    const root = add(scene, { at: box(10, 10, 10, 10) });
+    const outer = add(scene, { at: box(10, 10, 10, 10), in: root, clip: rect(0, 0, 200, 100) });
+    const inner = add(scene, { at: box(10, 10, 10, 10), in: outer, clip: rect(0, 0, 115, 100) });
+    const copier = add(scene, { at: box(10, 10, 10, 10), in: inner, copies: [[100, 0]] });
+    mark(scene, copier, box(10, 10, 10, 10));
+    const read = (of?: readonly NodeId[]) => sceneContentBounds(scene, (id) => scene.get(id)?.pose ?? null, undefined, { of });
+    expect(read()).toEqual(box(10, 10, 105, 10));
+    expect(read([root])).toEqual(box(10, 10, 105, 10));
+  });
+
   it('past 4,096 places carries a clipped group\'s pieces as one box', () => {
     const scene = make();
     const copies = Array.from({ length: 4096 }, (_, k): [number, number] => [0, k + 1]);

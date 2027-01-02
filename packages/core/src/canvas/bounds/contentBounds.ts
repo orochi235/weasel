@@ -177,7 +177,12 @@ class ContentFold<TData, TLayer extends string, TPose> {
     } else if (this.opts.ownBoxOf && (own & DRAWS_CHILDREN) !== 0 && (cut || this.opts.layerDraws || this.clipsUnder(node.id))) {
       out.push(this.opts.ownBoxOf(node.id, this.clipOf(node) !== null));
       this.boxesUnder(node, cut, out);
-    } else out.push(this.boxOf(node.id));
+    } else {
+      out.push(this.boxOf(node.id));
+      if (!this.opts.ownBoxOf && (own & DRAWS_CHILDREN) !== 0 && this.clipsUnder(node.id)) {
+        this.boxesUnder(node, cut, out);
+      }
+    }
   }
 
   /** The copies drawn by the containers met whose nearest clip above is `clip`, which are then let go. */
