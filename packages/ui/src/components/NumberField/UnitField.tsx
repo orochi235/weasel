@@ -317,7 +317,7 @@ function useWheelSteps(
       if (dx === 0 && dy === 0) return;
       const key = dy < 0 ? 'ArrowUp' : 'ArrowDown';
       // A swipe more sideways than up or down scrolls whatever is beside the field.
-      if (Math.abs(dx) > Math.abs(dy) || e.ctrlKey || spent.current(key, true)) {
+      if (!e.cancelable || Math.abs(dx) > Math.abs(dy) || e.ctrlKey || spent.current(key, true)) {
         // Travel the page took does not count toward a step.
         travel = 0;
         return;
