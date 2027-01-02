@@ -213,3 +213,40 @@ it('keeps the stored corner on an isolated anchor', () => {
   const warped = warpPath(path, ({ x, y }) => ({ x: x + 1, y }));
   expect(pathToAnchors(warped).anchors[0][0]).toMatchObject({ x: 2, y: 2, corner });
 });
+
+it('ignores an undrawn move on the perspective horizon', () => {
+  const warp = planeOver({ x: 0, y: 0, width: 100, height: 100 }, 'perspective');
+  warp.corners = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 50 }, { x: 0, y: 100 }];
+  const drawn = new PathBuilder().moveTo(0, 0).lineTo(100, 100).build();
+  const withMove = new PathBuilder().moveTo(0, 0).lineTo(100, 100).moveTo(-100, 0).build();
+  const point = { x: 50, y: 50 };
+  close(pathWarpMap(warp, withMove)(point), pathWarpMap(warp, drawn)(point));
+  expect(Number.isFinite(pathWarpMap(warp, withMove)({ x: -100, y: 0 }).x)).toBe(true);
+});
+
+it('keeps independent samples when a warp reuses its result', () => {
+  const path = new PathBuilder().moveTo(0, 0).lineTo(100, 0).build();
+  const scratch = { x: 0, y: 0 };
+  const map = ({ x, y }: Point) => Object.assign(scratch, { x: x + 10, y });
+  const anchors = pathToAnchors(warpPath(path, map)).anchors[0];
+  expect(anchors.map(({ x }) => x)).toEqual([10, 110]);
+});
+
+it('preserves ordered travel through a collinear reversal', () => {
+  const builder = () => new PathBuilder().moveTo(0, 0).curveTo(130, 0, -30, 0, 100, 0);
+  for (const path of [builder().build(), builder().close().build()]) {
+    const { anchors } = pathToAnchors(warpPath(path, (p) => p));
+    expect(anchors[0].some((a, i, run) => i > 0 && a.x < run[i - 1].x)).toBe(true);
+  }
+});
+
+it('checks a rounded tip against the outline each warp will use', () => {
+  const warp = planeOver({ x: 0, y: 0, width: 100, height: 100 }, 'perspective');
+  warp.corners = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 75, y: 100 }, { x: 25, y: 100 }];
+  const triangle = new PathBuilder().moveTo(50, -100).lineTo(100, 100).lineTo(0, 100).close().build();
+  const rounded = withCorner(triangle, 0, { shape: 'round', radius: 20 });
+  const point = { x: 25, y: 50 };
+  expect(pathWarpMap(warp, rounded)(point)).toEqual(pathWarpMap({ ...warp, mode: 'free' }, rounded)(point));
+  expect(pathWarpMap(warp, rounded, { expandCorners: true })(point)).not.toEqual(pathWarpMap(warp, rounded)(point));
+  expect(Array.from(applyPathWarp(rounded, warp).coords).every(Number.isFinite)).toBe(true);
+});

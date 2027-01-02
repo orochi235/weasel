@@ -428,3 +428,27 @@ describe('off the fill', () => {
     for (const p of [{ x: 150, y: 50 }, { x: 101, y: 3 }, { x: -400, y: 900 }, { x: 160, y: -20 }]) close(map(p), turn(p), 5);
   });
 });
+
+it('moves away from a stationary inverse guess', () => {
+  const map = ({ x, y }: Point) => ({ x: 20 + (x - 10) ** 3 / 100, y });
+  const target = { x: 10, y: 0 };
+  close(map(unwarpPoint(map, target, target, 1e-7)), target);
+  close(unwarpPoint(() => ({ x: 0, y: 0 }), target), target);
+});
+
+it('keeps the pin targets of a mesh hinged at one vertex', () => {
+  const mesh = {
+    vertices: Float64Array.from([0, 0, 10, 0, 0, 10, -10, 0, 0, -10]),
+    triangles: Uint32Array.from([0, 1, 2, 0, 3, 4]),
+  };
+  const result = createArapSolver(mesh, [1, 2]).solve([15, 0, 0, 20]);
+  expect(Array.from(result.slice(2, 6))).toEqual([15, 0, 0, 20]);
+});
+
+it('projects a pin out of a small curved hole inside a wide outline', () => {
+  const shape = new PathBuilder().moveTo(0, 0).lineTo(2000, 0).lineTo(2000, 100).lineTo(0, 100).close()
+    .moveTo(990, 50).curveTo(995, 48.5, 1005, 48.5, 1010, 50)
+    .curveTo(1005, 51.5, 995, 51.5, 990, 50).close().build();
+  const mesh = pinWarpMesh({ ...shape, fillRule: 'evenodd' }, [{ x: 1000, y: 50 }]);
+  expect(Math.abs(mesh.vertices[2 * mesh.pinVertex[0] + 1] - 50)).toBeGreaterThan(1);
+});

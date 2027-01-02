@@ -20,6 +20,8 @@ import { addOrigin } from '../paths/pathOrigin';
 import { nearestOnSegment } from '../nearest';
 import { pointSegmentDistance } from '../points2';
 import { lerp } from '../scalar';
+import { forEachSegment, PATH_M, PATH_Q, PATH_C, PATH_Z } from '../commands';
+import { DEFAULT_FLATTEN_TOLERANCE } from '../flatten';
 
 /** A pin warp's mesh, and the vertex standing for each pin. */
 export interface PinWarpMesh extends ArapMesh {
@@ -51,9 +53,46 @@ interface Outline {
   filled: (w: number) => boolean;
 }
 
+function contourFlatness(path: PolygonPath): (command: number) => number {
+  const curves = new Map<number, { contour: number; key: string }>();
+  const extents: number[] = [];
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  let contour = 0;
+  const include = (x: number, y: number) => {
+    minX = Math.min(minX, x); minY = Math.min(minY, y);
+    maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
+  };
+  const finish = () => {
+    extents.push(Math.max(maxX - minX, maxY - minY));
+    contour++;
+    minX = minY = Infinity;
+    maxX = maxY = -Infinity;
+  };
+  const { commands, coords } = path;
+  forEachSegment(commands, coords, (cmd, at, x, y, command, opens) => {
+    if ((cmd === PATH_M || opens) && minX !== Infinity) finish();
+    if (cmd !== PATH_M) include(x, y);
+    if (cmd === PATH_Z) return;
+    const pairs = cmd === PATH_C ? 3 : cmd === PATH_Q ? 2 : 1;
+    for (let i = 0; i < pairs; i++) include(coords[at + 2 * i], coords[at + 2 * i + 1]);
+    if (pairs === 1) return;
+    const points = [`${x},${y}`];
+    for (let i = 0; i < pairs; i++) points.push(`${coords[at + 2 * i]},${coords[at + 2 * i + 1]}`);
+    const forward = points.join(';'), reverse = points.reverse().join(';');
+    curves.set(command, { contour, key: forward < reverse ? forward : reverse });
+  }, { x: 0, y: 0 });
+  finish();
+  const tolerances = new Map<string, number>();
+  for (const { contour, key } of curves.values()) {
+    const fine = Math.min(DEFAULT_FLATTEN_TOLERANCE, extents[contour] / 1000) || DEFAULT_FLATTEN_TOLERANCE;
+    tolerances.set(key, Math.min(fine, tolerances.get(key) ?? fine));
+  }
+  return (command) => tolerances.get(curves.get(command)!.key)!;
+}
+
 /** `path`'s outline as rings that do not cross, nested, and which windings are fill; as the renderer resolves it. */
-function ringsOf(path: PolygonPath, tolerance: number): Outline {
-  const flat = flattenPolygon(path, tolerance);
+function ringsOf(path: PolygonPath): Outline {
+  const flat = flattenPolygon(path, contourFlatness(path));
   addOrigin(path, flat.coords);
   const nonzero = (w: number) => w !== 0;
   if (path.fillRule === 'evenodd') {
@@ -216,7 +255,7 @@ export function pinWarpMesh(path: PolygonPath, pins: readonly Point[], opts: Pin
   const size = Math.max(box.width, box.height);
   const empty = { vertices: new Float64Array(0), triangles: new Uint32Array(0), pinVertex: new Int32Array(pins.length).fill(-1) };
   if (!(size > 0)) return empty;
-  const outline = ringsOf(drawn, size / 1000);
+  const outline = ringsOf(drawn);
   const { area } = regionsOf(outline, size);
   const h = Math.max(Math.sqrt(Math.max(area, 0) / (opts.vertices ?? 400)), size / 400);
   const { regions } = regionsOf(outline, h);
@@ -238,7 +277,7 @@ export function pinWarpMesh(path: PolygonPath, pins: readonly Point[], opts: Pin
     for (const t of refineTriangulation(coords, cut)) { held[t] = 1; triangles.push(t + offset); }
     // A pin whose point no triangle holds is left unplaced, as one off every region is.
     points.forEach((p, i) => { if (held[i]) for (const k of p.pins) pinVertex[k] = offset + i; });
-    vertices.push(...coords);
+    for (const coord of coords) vertices.push(coord);
   }
   return { vertices: Float64Array.from(vertices), triangles: Uint32Array.from(triangles), pinVertex };
 }

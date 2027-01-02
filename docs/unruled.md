@@ -13188,3 +13188,27 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   existing root observer sees the move. If the canvas was detached before adoption and no observed root sees
   the move, its next canvas event reattaches page input. Adoption cancels held input from the previous document
   (routing.interactions.dispatcher.attach-input D37).
+
+## Audit scour fix 2704
+
+- 2027-01-01 (the ruling's direction): a touch press on a UnitField stepper acts on release over the button, or
+  begins stepping after the repeat delay. A pan that cancels the press before the delay leaves the value alone
+  (ui.components.NumberField.components D40).
+- 2027-01-01 (the ruling's direction): a camera shown by a lagging viewport acknowledges its unique pending
+  object when there is one, otherwise the oldest pending value it equals (kernel3d.orbit D4).
+- 2027-01-01 (the ruling's direction): a camera setter may return its accepted camera or refuse a write with
+  false. A viewport that does neither can fall at most 256 camera samples behind (kernel3d.orbit D5).
+- 2027-01-01 (the ruling's direction): perspective horizon checks use the outline the warp samples, with
+  corners expanded only when requested. Open moves alone do not affect the check, and points at or beyond the
+  horizon map bilinearly. A saved corner-preserving warp whose bare anchors cross the horizon may read as stale
+  (geom.warp D23, D28).
+- 2027-01-01 (the ruling's direction): a pin mesh with a singular similarity system starts from a rigid fit
+  with exact pins and still runs the constrained rigid solve when its system can be factored (geom.warp D30).
+- 2027-01-01 (the ruling's direction): warp refitting preserves a reversal longer than its tolerance.
+  Simplification still allows a fitted run to double back along its curve (geom.warp D29).
+- 2027-01-01 (the ruling's direction): if a caller refuses the only value of a required number field during
+  submit settlement, block the submit unless validation is bypassed. Other fields on the same root still settle
+  (ui.components.NumberField.components D48).
+- 2027-01-01 (the ruling's direction): a UnitField discards its draft and composition on form reset and
+  restores its mount value through onChange or onClear. Held and mixed fields do not report a value change
+  (ui.components.NumberField.components D51).

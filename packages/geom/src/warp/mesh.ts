@@ -36,7 +36,10 @@ export function meshGridFrom(map: UvMap, rows: number, cols: number): MeshGrid {
   const c = Math.max(1, Math.round(cols));
   const points: Point[] = [];
   for (let i = 0; i <= r; i++) {
-    for (let j = 0; j <= c; j++) points.push(map(j / c, i / r));
+    for (let j = 0; j <= c; j++) {
+      const { x, y } = map(j / c, i / r);
+      points.push({ x, y });
+    }
   }
   return { rows: r, cols: c, points };
 }

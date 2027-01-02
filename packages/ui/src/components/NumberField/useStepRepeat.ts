@@ -2,6 +2,7 @@ import { useLayoutEffect, useState, type RefObject } from 'react';
 import { createStepRepeat, REPEAT_DELAY_MS, REPEAT_EVERY_MS } from '@weasel-js/ui-input';
 import { onPointerEnd } from '@weasel-js/gestures';
 import { useKitSetting, useLatest } from '@weasel-js/react';
+import { after } from '@weasel-js/registry';
 import { useEditTarget } from '../../editTarget';
 import type {} from '../../kitSettings';
 
@@ -11,7 +12,7 @@ export type StepKey = 'ArrowUp' | 'ArrowDown';
 export interface StepHold {
   /** Steps `key` and holds it until the pointer of press `down` is released or canceled, or its window loses focus.
    *  Nothing while another pointer holds a stepper. */
-  start(key: StepKey, down: PointerEvent): void;
+  start(key: StepKey, down: PointerEvent, button: HTMLButtonElement): void;
   /** Ends the hold if it is `pointerId`'s. */
   leave(pointerId: number): void;
 }
@@ -29,18 +30,21 @@ export function useStepRepeat(
   const delayMs = useLatest(useKitSetting('numberField.repeatDelayMs') ?? REPEAT_DELAY_MS);
   const everyMs = useLatest(useKitSetting('numberField.repeatEveryMs') ?? REPEAT_EVERY_MS);
   const [hold] = useState(() => {
-    let held: { key: StepKey; pointerId: number; unlisten: () => void } | null = null;
+    let held: { key: StepKey; pointerId: number; button: HTMLButtonElement; touch: boolean; unlisten: () => void } | null = null;
+    let cancelTouchDelay: (() => void) | undefined;
     const end = (): void => {
+      cancelTouchDelay?.();
+      cancelTouchDelay = undefined;
       held?.unlisten();
       held = null;
       repeat.stop();
     };
     const repeat = createStepRepeat<StepKey>((k) => spin.current(k), (k) => {
-      const over = spent.current(k);
+      const over = held === null || held.button.matches(':disabled') || spent.current(k);
       if (over) end();
       return over;
     }, {
-      get delayMs() { return delayMs.current; },
+      get delayMs() { return held?.touch ? everyMs.current : delayMs.current; },
       get everyMs() { return everyMs.current; },
     });
     return {
@@ -48,13 +52,27 @@ export function useStepRepeat(
       endIf: (off: Readonly<Record<StepKey, boolean>>): void => {
         if (held !== null && off[held.key]) end();
       },
-      start: (key: StepKey, down: PointerEvent): void => {
+      start: (key: StepKey, down: PointerEvent, button: HTMLButtonElement): void => {
         const { pointerId } = down;
         if (held !== null && held.pointerId !== pointerId) return;
         end();
-        if (spent.current(key)) return;
-        held = { key, pointerId, unlisten: onPointerEnd(down, end) };
-        repeat.start(key);
+        if (button.matches(':disabled') || spent.current(key)) return;
+        const touch = down.pointerType === 'touch';
+        held = { key, pointerId, button, touch, unlisten: onPointerEnd(down, (event) => {
+          const tap = cancelTouchDelay !== undefined && event?.type === 'pointerup'
+            && event.composedPath().includes(button) && !button.matches(':disabled') && !spent.current(key);
+          end();
+          if (tap) spin.current(key);
+        }) };
+        if (!touch) {
+          repeat.start(key);
+          return;
+        }
+        cancelTouchDelay = after(delayMs.current, () => {
+          cancelTouchDelay = undefined;
+          if (button.matches(':disabled') || spent.current(key)) end();
+          else repeat.start(key);
+        });
       },
       leave: (pointerId: number): void => {
         if (held?.pointerId === pointerId) end();

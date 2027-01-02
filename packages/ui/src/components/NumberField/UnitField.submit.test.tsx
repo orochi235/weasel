@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import * as fc from 'fast-check';
 import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { NumberField } from './NumberField';
@@ -216,4 +217,66 @@ describe('NumberField, submitted mid-edit', () => {
       }
     }
   });
+});
+
+it('announces a readable draft as the spinbutton value', () => {
+  render(<Form onSent={() => {}} />);
+  fireEvent.change(input(), { target: { value: '30' } });
+  expect(input()).toHaveAttribute('aria-valuenow', '30');
+});
+
+it.each([false, true])('discards a draft on reset (composing: %s)', async (composing) => {
+  render(<Form onSent={() => {}} />);
+  act(() => input().focus());
+  if (composing) fireEvent.compositionStart(input());
+  fireEvent.change(input(), { target: { value: '30' } });
+  await act(async () => {
+    formOf().reset();
+    await new Promise((done) => setTimeout(done, 0));
+  });
+  expect(input()).toHaveValue('20');
+  fireEvent.blur(input());
+  expect(new FormData(formOf()).get('w')).toBe('20');
+});
+
+it('keeps an active draft when a reset is canceled', async () => {
+  render(<Form onSent={() => {}} />);
+  formOf().addEventListener('reset', (event) => event.preventDefault(), { once: true });
+  fireEvent.change(input(), { target: { value: '30' } });
+  await act(async () => {
+    formOf().reset();
+    await new Promise((done) => setTimeout(done, 0));
+  });
+  expect(input()).toHaveValue('30');
+  expect(new FormData(formOf()).get('w')).toBe('30');
+});
+
+it('serializes the same value before and after an accepting caller settles a draft', async () => {
+  await fc.assert(fc.property(
+    fc.integer({ min: 1, max: 100 }),
+    fc.constantFrom('', 'unreadable', '+=5', '30'),
+    fc.boolean(),
+    (initial, draft, composing) => {
+      const onSent = vi.fn();
+      function Host() {
+        const [value, set] = useState(initial);
+        return <Form onSent={onSent} value={value} onInput={set} onChange={set} />;
+      }
+      const { unmount } = render(<Host />);
+      try {
+        act(() => input().focus());
+        fireEvent.change(input(), { target: { value: String(initial + 1) } });
+        fireEvent.change(input(), { target: { value: draft } });
+        if (composing) {
+          fireEvent.compositionStart(input());
+          fireEvent.change(input(), { target: { value: '200' } });
+        }
+        const snapshot = new FormData(formOf()).get('w');
+        act(() => formOf().requestSubmit());
+        expect(onSent).toHaveBeenCalledExactlyOnceWith(snapshot);
+      } finally {
+        unmount();
+      }
+    },
+  ), { numRuns: 20 });
 });

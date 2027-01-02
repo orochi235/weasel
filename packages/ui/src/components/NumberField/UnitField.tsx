@@ -1,4 +1,5 @@
-import { type FocusEventHandler, forwardRef, type ReactNode, type Ref, type RefObject, useEffect, useImperativeHandle, useRef } from 'react';
+import { type FocusEventHandler, forwardRef, type ReactNode, type Ref, type RefObject, useEffect, useImperativeHandle, useState } from 'react';
+import { useLatest } from '@weasel-js/react';
 import { useObjectRef } from 'react-aria';
 import { decimal, entryScale, parseAs, parseNumber, qty, type Display, type Endless, type UnitTable } from '@weasel-js/quantity';
 import f from '../Field/Field.module.css';
@@ -59,8 +60,8 @@ export interface UnitFieldProps extends HoldProps, ControlSizeProps, Omit<FieldS
    *  in it into the unit the field shows: `{ mm: 0.1, cm: 1 }`. */
   accepts?: Readonly<UnitTable>;
   /** How the value shows, is spoken, and reads back when typed: `fraction()`
-   *  shows `1/12` and reads `1/12` typed. `accepts`, when given, does the
-   *  reading instead. Default: the number with every decimal it has. */
+   *  shows `1/12` and reads `1/12` typed. When `accepts` is given, the field
+   *  tries those units first and falls back to reading the display syntax. Default: the number with every decimal it has. */
   display?: Display;
   /** BCP 47 locale the field shows and reads its number in: `2,5` and `1.500` in `de-DE`. Defaults to React Aria's
    *  locale — an `<I18nProvider>` above, else the browser's — and falls back as `fieldLocale` does where a locale's
@@ -216,20 +217,17 @@ function UnitFieldBody({
   // The form sees what blur would commit: the hidden input and the required check read the text as it would settle,
   // and a submit settles it first.
   useRequiredValue(input, needed && !!typing.draft && Number.isNaN(typing.pending));
+  const spoken = typing.draft === null ? shown?.spoken
+    : Number.isNaN(typing.spokenValue) ? undefined : qty(typing.spokenValue, display, locale).spoken;
   useImperativeHandle(settleRef, () => typing.settle);
-  useSettleOnSubmit(input, typing.settle);
+  useUnitForm(input, valueProp, disabled || mixed, typing, onChange, onClear);
 
   const { 'aria-label': ariaLabel, 'aria-labelledby': ids } = field;
   const labelledBy = useLabelledByResolves(input, steppers ? ids : undefined) ? ids : undefined;
   const nativeLabel = useNativeLabel(input, !!steppers && !labelledBy && !ariaLabel);
 
-  // The latest `spin` and `spent`, for the listeners below, which outlive a render.
-  const latestSpin = useRef(typing.spin);
-  const latestSpent = useRef(typing.spent);
-  useEffect(() => {
-    latestSpin.current = typing.spin;
-    latestSpent.current = typing.spent;
-  });
+  const latestSpin = useLatest(typing.spin);
+  const latestSpent = useLatest(typing.spent);
 
   useWheelSteps(input, latestSpin, latestSpent);
 
@@ -238,6 +236,7 @@ function UnitFieldBody({
       <div
         className={[f.frame, s.frame, ghost && s.ghost].filter(Boolean).join(' ')}
         data-stepper-side={stepperSide}
+        data-held={disabled ? access.state : undefined}
         {...(access.state === 'disabled' ? { 'data-disabled': '' } : {})}
       >
         <input
@@ -251,8 +250,8 @@ function UnitFieldBody({
           autoFocus={autoFocus}
           aria-required={needed || undefined}
           required={(needed && (typing.draft !== '' || Number.isNaN(typing.pending))) || undefined}
-          aria-valuenow={Number.isFinite(value) ? value : undefined}
-          aria-valuetext={shown?.spoken}
+          aria-valuenow={Number.isFinite(typing.spokenValue) ? typing.spokenValue : undefined}
+          aria-valuetext={spoken}
           aria-valuemin={minValue}
           aria-valuemax={maxValue}
           placeholder={mixed ? MIXED_HINT : placeholder}
@@ -286,6 +285,23 @@ function UnitFieldBody({
   );
 }
 
+function useUnitForm(
+  input: RefObject<HTMLInputElement | null>,
+  value: number,
+  held: boolean,
+  typing: Pick<ReturnType<typeof useUnitTyping>, 'settle' | 'cancel'>,
+  onChange: UnitFieldProps['onChange'],
+  onClear: UnitFieldProps['onClear'],
+): void {
+  const [baseline] = useState(value);
+  useSettleOnSubmit(input, typing.settle, () => {
+    typing.cancel();
+    if (held || Object.is(baseline, value)) return;
+    if (Number.isNaN(baseline)) onClear?.();
+    else onChange(baseline);
+  });
+}
+
 /** How far a wheel travels for one step: a mouse notch, three lines in Firefox and 100 px in Chrome, reaches it in one
  *  event, while a trackpad's stream of small deltas has to add up to it. */
 const WHEEL_STEP_PX = 3 * WHEEL_LINE_PX;
@@ -312,13 +328,14 @@ function useWheelSteps(
       // A pause between events ends the gesture, and what it left short of a step with it.
       if (e.timeStamp - last > WHEEL_GESTURE_GAP_MS) travel = 0;
       last = e.timeStamp;
-      const px = wheelPixels(e, { x: window.innerWidth, y: window.innerHeight });
+      const view = el.ownerDocument.defaultView;
+      const px = wheelPixels(e, { x: view?.innerWidth ?? 0, y: view?.innerHeight ?? 0 });
       // A mouse without a horizontal wheel sends shift+wheel as vertical, which the page scrolls sideways.
       const { x: dx, y: dy } = e.shiftKey && e.deltaX === 0 ? { x: px.y, y: 0 } : px;
       if (dx === 0 && dy === 0) return;
       const key = dy < 0 ? 'ArrowUp' : 'ArrowDown';
       // A swipe more sideways than up or down scrolls whatever is beside the field.
-      if (Math.abs(dx) > Math.abs(dy) || e.ctrlKey || spent.current(key, true)) {
+      if (!e.cancelable || el.matches(':disabled') || Math.abs(dx) > Math.abs(dy) || e.ctrlKey || spent.current(key, true)) {
         // Travel the page took does not count toward a step.
         travel = 0;
         return;

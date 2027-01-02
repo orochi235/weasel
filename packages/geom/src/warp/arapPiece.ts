@@ -1,6 +1,6 @@
 /**
  * One connected piece of an as-rigid-as-possible mesh holding at least two
- * pins, in its own local vertex numbering, with both systems factored. Its
+ * pins, in its own local vertex numbering, with the rigid system factored. Its
  * positions are interleaved `x, y` in that numbering, pinned vertices included.
  */
 import type { ArapMesh } from './arap';
@@ -19,7 +19,7 @@ export interface Piece {
   /** Local vertex → pin index, or -1 when free. */
   pinOf: Int32Array;
   freeOf: Int32Array;
-  step1: Split;
+  step1: Split | null;
   step2: Split;
   frames: RestFrames;
 }
@@ -43,13 +43,14 @@ export function buildPiece(mesh: ArapMesh, verts: number[], tris: number[], pinA
   const free2 = Int32Array.from({ length: 2 * n }, (_, u) => (freeOf[u >> 1] < 0 ? -1 : 2 * freeOf[u >> 1] + (u & 1)));
   const step1 = split(similarityEnergy(rest, lt, n), free2);
   const step2 = split(edgeEnergy(lt, n), freeOf);
-  if (!step1 || !step2) return null;
+  if (!step2) return null;
   return { verts: Int32Array.from(verts), rest, size: Math.max(x1 - x0, y1 - y0), tris: lt, pinOf, freeOf, step1, step2, frames: restFrames(rest, lt) };
 }
 
 /** The similarity step: the shape keeping each triangle closest to a turned and scaled copy of itself. */
-export function similaritySolve(piece: Piece, targets: ArrayLike<number>): Float64Array {
+export function similaritySolve(piece: Piece, targets: ArrayLike<number>): Float64Array | null {
   const { pinOf, freeOf, step1 } = piece;
+  if (!step1) return null;
   const x = solveSplit(step1, (u) => targets[2 * pinOf[u >> 1] + (u & 1)], new Float64Array(step1.coupling.length));
   const pos = new Float64Array(2 * pinOf.length);
   for (let i = 0; i < pinOf.length; i++) {

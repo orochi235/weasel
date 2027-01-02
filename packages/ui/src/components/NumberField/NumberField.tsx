@@ -21,7 +21,7 @@ import type { ControlSizeProps } from '../ControlSize';
 import { useFieldSizeClass } from '../Field/fieldSize';
 import { useRacField } from '../Field/racField';
 import { shows } from '../Field/fieldSemantics';
-import { stepperLabelsFor, stepperName, type StepperLabel } from './stepperLabels';
+import { steppedField, stepperLabelsFor, stepperName, type StepperLabel } from './stepperLabels';
 import { useLabelledByResolves, useNativeLabel } from '../../useNativeLabel';
 import { useSettleOnSubmit } from './useSettleOnSubmit';
 import f from '../Field/Field.module.css';
@@ -92,7 +92,7 @@ export const NumberField = forwardRef(function NumberField(
   const [own, setOwn] = useState(defaultValue ?? Number.NaN);
   // What a form reset returns to: the field's own default, or the caller's value at mount, never mixed's NaN. React
   // Aria resets to `defaultValue` where it has one, else to the first value it saw.
-  const [baseline] = useState(controlled ? rest.value : defaultValue);
+  const [baseline] = useState(defaultValue ?? rest.value);
   const { locale } = useLocale();
   const labels = useMemo(() => stepperLabelsFor(locale), [locale]);
   const sized = useFieldSizeClass(size, className);
@@ -104,8 +104,7 @@ export const NumberField = forwardRef(function NumberField(
   const ids = field['aria-labelledby'];
   const resolved = useLabelledByResolves(input, hideSteppers ? undefined : ids) ? ids : undefined;
   const native = useNativeLabel(input, !hideSteppers && !shows(label) && !rest['aria-label'] && !resolved);
-  const labelledBy = resolved ?? native?.labelledBy;
-  const fieldLabel = rest['aria-label'] ?? native?.text;
+  const { labelledBy, fieldLabel } = steppedField(resolved, rest['aria-label'], native);
   return hold.wrap(
     <RACNumberField
       {...rest}
@@ -113,6 +112,8 @@ export const NumberField = forwardRef(function NumberField(
       {...field}
       value={mixed ? Number.NaN : controlled ? rest.value : own}
       defaultValue={baseline}
+      name={name}
+      form={name ? '' : rest.form}
       onChange={(v) => {
         if (!controlled) setOwn(v);
         onChange?.(v);
