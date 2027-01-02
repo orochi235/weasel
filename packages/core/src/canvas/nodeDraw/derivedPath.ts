@@ -148,6 +148,7 @@ interface DrawnDep<TData, TLayer extends string, TPose> {
   node: Node<TData, TLayer, TPose>;
   pose: TPose;
   children: readonly NodeId[];
+  localPose: TPose;
   path?: Path | undefined;
   pathPose?: TPose | undefined;
 }
@@ -165,28 +166,7 @@ export function sceneDepLookupAt<TData, TLayer extends string, TPose>(
   toPose?: ToPose<TData, TLayer, TPose>,
 ): { lookup: (id: NodeId) => DerivedDep<TPose> | undefined; slot: NodeMemoScope } {
   const slot = createNodeMemoScope();
-  const inScene = slotDepLookup(scene, at, slot, toPose);
-  if (!drawn) return { lookup: inScene, slot };
-  const shown = shownLookup(scene);
-  const ctx: SlotLookup<TPose> = {
-    frame: derivedFramePose,
-    at: (node) => drawn((node as { id: NodeId }).id)!.pose,
-    local: (node) => {
-      const entry = drawn((node as { id: NodeId }).id)!;
-      return entry.pathPose ?? entry.node.pose;
-    },
-    shown: (node) => drawn((node as { id: NodeId }).id)?.path,
-    childrenOf: (id) => drawn(id)?.children ?? scene.childrenOf(id),
-    slot,
-    source: scene,
-    scene: { get: (id) => drawn(id)?.node ?? shown.get(id) },
-    layerVisible: (id) => scene.layers.find((layer) => layer.id === id)?.visible ?? true,
-    lookup: (id) => {
-      const entry = drawn(id);
-      return entry ? new SlotDep(entry.node, ctx) : inScene(id);
-    },
-  };
-  return { lookup: ctx.lookup, slot };
+  return { lookup: slotDepLookup(scene, at, slot, toPose, drawn), slot };
 }
 
 function slotDepLookup<TData, TLayer extends string, TPose>(
@@ -194,18 +174,37 @@ function slotDepLookup<TData, TLayer extends string, TPose>(
   at: (node: Node<TData, TLayer, TPose>) => TPose,
   slot: string | NodeMemoScope,
   toPose?: ToPose<TData, TLayer, TPose>,
+  drawn?: (id: NodeId) => DrawnDep<TData, TLayer, TPose> | undefined,
 ): (id: NodeId) => DerivedDep<TPose> | undefined {
+  type N = Node<TData, TLayer, TPose>;
+  const local = shownLocalPoseOf(scene, toPose);
+  const overridePath = sceneOverridePathOf(scene, toPose);
+  const shown = shownLookup(scene);
   const ctx: SlotLookup<TPose> = {
     frame: derivedFramePose,
-    at: at as (node: unknown) => TPose,
-    local: shownLocalPoseOf(scene, toPose) as (node: unknown) => TPose,
+    at: (raw) => {
+      const node = raw as N;
+      const entry = drawn?.(node.id);
+      return entry ? entry.pose : at(node);
+    },
+    local: (raw) => {
+      const node = raw as N;
+      const entry = drawn?.(node.id);
+      return entry ? entry.pathPose ?? entry.localPose : local(node);
+    },
+    shown: (raw) => {
+      const node = raw as N;
+      const entry = drawn?.(node.id);
+      return entry ? entry.path : overridePath(node);
+    },
     slot,
-    shown: sceneOverridePathOf(scene, toPose) as (node: unknown) => Path | undefined,
-    childrenOf: (id: NodeId) => scene.childrenOf(id),
-    scene: shownLookup(scene) as never,
+    childrenOf: (id) => drawn?.(id)?.children ?? scene.childrenOf(id),
+    scene: drawn ? { get: (id) => drawn(id)?.node ?? shown.get(id) } : shown,
     source: scene,
     layerVisible: (id) => scene.layers.find((layer) => layer.id === id)?.visible ?? true,
-    lookup: (id: NodeId) => {
+    lookup: (id) => {
+      const entry = drawn?.(id);
+      if (entry) return new SlotDep(entry.node, ctx);
       const node = scene.get(id);
       return node === undefined ? undefined : new SlotDep(nodeAsShown(scene.overrides, node), ctx);
     },

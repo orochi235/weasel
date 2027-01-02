@@ -32,7 +32,8 @@ function scenario() {
   const lodState = createLodState();
   const slot = wireSceneSlotToScene({ drawOne: drawOne as never }, scene, undefined, undefined, lodState);
   const ghost = (width: number): GhostNode<N, RectPose> => ({
-    node: scene.get(g)!, pose: box(width), children: [{ node: scene.get(k)!, pose: box(5), children: [] }],
+    node: scene.get(g)!, pose: box(width), localPose: box(width), dependencyChildren: [k],
+    children: [{ node: scene.get(k)!, pose: box(5), localPose: box(5), dependencyChildren: [], children: [] }],
   });
   const drawAll = (roots: GhostNode<N, RectPose>[], data?: unknown, departed?: LodPicksByView) => ghostCommands(roots, slot, sceneGhostCtx(scene, slot, { data, view: VIEW, dpr: 1 }, () => [], departed));
   return { g, k, lodState, ghost, drawAll, draw: (width: number) => drawAll([ghost(width)]) };
@@ -147,7 +148,7 @@ describe('a ghost of a group whose kind declares a ladder', () => {
     const envelope = (selection: string[]) => ({ viewId: null, getChromeState: () => ({ selection }) });
     const layer = buildSceneLayer(wired as never, sceneToAdapter(scene) as never, undefined, () => null, { id: 'scene:main', forLayer: 'main' });
     type ChartNode = NonNullable<ReturnType<typeof scene.get>>;
-    const leaf = (id: string): GhostNode<ChartNode, RectPose> => ({ node: scene.get(asNodeId(id))!, pose, children: [] });
+    const leaf = (id: string): GhostNode<ChartNode, RectPose> => ({ node: scene.get(asNodeId(id))!, pose, localPose: pose, dependencyChildren: scene.childrenOf(asNodeId(id)), children: [] });
     return {
       state,
       drawn: (selection: string[]) => { seen.length = 0; layer.draw(envelope(selection), VIEW, { width: 100, height: 100, dpr: 1 }); return [...seen]; },

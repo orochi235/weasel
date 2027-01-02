@@ -33,6 +33,8 @@ export interface PreviewNode<TData, TLayer extends string, TPose> {
    *  folded through every container's frame, previewed or not, and scrolled
    *  as the view scrolls it. */
   pose: TPose;
+  localPose: TPose;
+  dependencyChildren: readonly NodeId[];
   /** The interim data, or the committed one when only the pose is in flight. */
   data: TData;
   /**
@@ -162,7 +164,8 @@ function buildPreviews<TData, TLayer extends string, TPose>(
     const carries = framed && (definesFrame(node) || riding);
 
     const children: PreviewNode<TData, TLayer, TPose>[] = [];
-    for (const childId of adds ? adds.childrenOf(id) : scene.childrenOf(asNodeId(id))) {
+    const childrenOf = (adds ? adds.childrenOf(id) : scene.childrenOf(asNodeId(id))) as readonly NodeId[];
+    for (const childId of childrenOf) {
       if (!ids.has(childId) && !carries && adds?.get(childId) === undefined) continue;
       const child = build(childId, isOpaque && !ids.has(childId), carries);
       if (child) children.push(child);
@@ -172,6 +175,8 @@ function buildPreviews<TData, TLayer extends string, TPose>(
       id: asNodeId(id),
       node,
       pose: composeWorldPose(shown, id, composition.compose),
+      localPose: shown.getPose(id),
+      dependencyChildren: removedIds.size === 0 ? childrenOf : childrenOf.filter((child) => !removed(child)),
       data: data !== undefined ? data : shownData && !added ? shownData.stored(node) : node.data,
       opaque: isOpaque,
       added,

@@ -45,6 +45,8 @@ export interface GhostNode<TNode, TPose> {
   readonly node: TNode;
   /** Where it is, in the world. */
   readonly pose: TPose;
+  readonly localPose: TPose;
+  readonly dependencyChildren: readonly NodeId[];
   readonly children: readonly GhostNode<TNode, TPose>[];
   /** How opaque it was shown, for a node the slot's `alphaFor` can no longer answer for. Default 1. */
   readonly alpha?: number;
