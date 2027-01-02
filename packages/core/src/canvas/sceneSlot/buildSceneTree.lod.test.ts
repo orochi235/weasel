@@ -156,3 +156,14 @@ it.each([false, true])('records only the destination over-children paint during 
   }, VIEW, { lod });
   expect(records).toEqual(['leaf']);
 });
+it('paints a full stand-in whose copy cannot be judged at the source pose', () => {
+  const nodes: TNode[] = [
+    { id: 'g', layer: 'a', kind: 'group', parent: null, pose: { ...box, x: 100 }, copiesFromPose: () => [translate(-100, 0)] },
+  ];
+  const lod = lodFor('g', 'full');
+  lod.pick = () => ({ rung: 'full', skip: true });
+  const commands = buildSceneTree(adapterOf(nodes, [{ id: 'a', visible: true }]), drawOne, VIEW, {
+    lod, culled: (_node, pose) => pose.x >= 100,
+  });
+  expect(painted(commands)).toContainEqual({ label: 'g:full', dx: -100 });
+});

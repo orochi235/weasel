@@ -341,8 +341,9 @@ export function buildSceneTree<
     }
     const parts = pick === null ? own : partsAtRung(own, pick);
     if (parts === DRAWS_NOTHING) return;
-    // The cull bounds the full paint, not a coarser rung's.
-    const cullable = !copied && (pick === null || (pick.rung === 'full' && pick.fade === undefined));
+    const standInCopies = bucket && (parts & DRAWS_STAND_IN) !== 0 ? ownCopiesOf(node as CopyBearing<TPose>, drawn) : null;
+    // The source bounds cannot reject paint that a stand-in copy can move into view.
+    const cullable = !copied && !standInCopies?.length && (pick === null || (pick.rung === 'full' && pick.fade === undefined));
     const painted = bucket && !(cullable && culled?.(node, drawn, v)) ? paintAtRung(drawOne, node, drawn, v, pick) : null;
     const split = painted === null ? undefined : splitMarkedChildren(painted);
     const self = split?.under ?? painted ?? [];
@@ -356,7 +357,6 @@ export function buildSceneTree<
     const wrap = wrapperFor(pickId, ancestorClips, node.layer, carry);
     if (bucket) bucket.push(wrap(self));
     if ((parts & DRAWS_CHILDREN) !== 0) visitBelow(id, adapter.getChildren(id), node, pose, drawn, v, ancestorClips, parentFrame, parentUnscrolled, copied, as, outgoing);
-    const standInCopies = bucket && (parts & DRAWS_STAND_IN) !== 0 ? ownCopiesOf(node as CopyBearing<TPose>, drawn) : null;
     if (bucket && standInCopies) pushStandInCopies(bucket, standInCopies, self, pickId, ancestorClips, node.layer, carry);
     const kept = pick?.keeps !== undefined && (parts & DRAWS_STAND_IN) !== 0 ? keptOf(adapter, id, node, pick.keeps, lod?.selected ?? NO_IDS) : NO_IDS;
     if (kept.length > 0) visitBelow(id, kept, node, pose, drawn, v, ancestorClips, parentFrame, parentUnscrolled, copied, pickId ?? null, outgoing);
