@@ -4,10 +4,12 @@ import { sameCamera, type Camera3d, type OrbitLimits } from './camera';
 import type { Camera3dDep } from './cameraDep';
 import { viewportOf, type World3d } from '../world/world';
 
+const MAX_PENDING_CAMERAS = 256;
+
 /** Options for `createCameraDep`: what the world's viewport cannot answer. */
 export interface CameraDepOptions {
-  /** Replaces the camera the world's viewport reads. */
-  set(camera: Camera3d): void;
+  /** Replaces the camera the viewport reads. Return its accepted camera or false to refuse the write. */
+  set(camera: Camera3d): Camera3d | false | void;
   /** The view whose camera this is, for a `<CanvasView deps>` of its own. Default the surface's. */
   viewId?: string | null;
   /** How far the camera actions may turn and dolly it. Default `DEFAULT_ORBIT_LIMITS`. */
@@ -53,7 +55,13 @@ export function createCameraDep<TData, TLayer extends string>(
       if (pending.length === 0) pending = [latest];
       if (sameCamera(latest, camera)) pending[pending.length - 1] = camera;
       else pending.push(camera);
-      opts.set(camera);
+      if (pending.length > MAX_PENDING_CAMERAS) pending.shift();
+      const accepted = opts.set(camera);
+      if (accepted !== undefined) {
+        const shown = vp().camera;
+        pending = accepted === false || sameCamera(shown, accepted) ? [] : [shown, accepted];
+        return;
+      }
       // Shown at once, it has nothing left to land, so the camera shown before it, shown again, is another writer's.
       reconcile();
     },

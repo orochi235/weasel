@@ -13105,3 +13105,5 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   (ui.components.NumberField.components D40).
 - 2027-01-01 (the ruling's direction): a camera shown by a lagging viewport acknowledges its unique pending
   object when there is one, otherwise the oldest pending value it equals (kernel3d.orbit D4).
+- 2027-01-01 (the ruling's direction): a camera setter may return its accepted camera or refuse a write with
+  false. A viewport that does neither can fall at most 256 camera samples behind (kernel3d.orbit D5).
