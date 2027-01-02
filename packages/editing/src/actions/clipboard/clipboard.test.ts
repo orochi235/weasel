@@ -4,7 +4,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { clipboardCopyAction, clipboardCutAction, clipboardPasteAction, createClipboardCutAction } from './action';
 import type { ClipboardDep } from '@weasel-js/core/engine';
-import { BETWEEN_GESTURES, type ImmediateInvoker } from '@weasel-js/routing';
+import { ActionDisabledReason, BETWEEN_GESTURES, type ImmediateInvoker } from '@weasel-js/routing';
 import type { NodeId, Op } from '@weasel-js/core';
 import { asNodeId } from '@weasel-js/core/engine';
 
@@ -112,6 +112,20 @@ describe('clipboardCutAction (descriptor)', () => {
     } as never);
     expect(clipboard.copy).toHaveBeenCalledWith(['a']);
     expect(commit).toHaveBeenCalledWith(['page', 'a'], expect.anything());
+  });
+
+  it('leaves the clipboard and operands alone when the custom commit refuses to remove them', () => {
+    const { scene } = makeStubScene(['a']);
+    const clipboard = makeClipboard();
+    const operands = makeSelection(['a']);
+    const commit = vi.fn();
+    const cut = createClipboardCutAction({ canCommit: () => ActionDisabledReason.Locked, commit });
+    const deps = { clipboard, scene, operands, applyOps: vi.fn() } as never;
+    expect(cut.enabled?.(deps)).toBe(ActionDisabledReason.Locked);
+    (cut.invoker as ImmediateInvoker).run(deps, {});
+    expect(clipboard.copy).not.toHaveBeenCalled();
+    expect(commit).not.toHaveBeenCalled();
+    expect(operands.get()).toEqual(['a']);
   });
 
   it('deletes nothing when the copy took nothing', () => {

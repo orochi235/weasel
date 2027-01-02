@@ -78,6 +78,27 @@ describe('offerEscape', () => {
     expect([first.mock.calls.length, second.mock.calls.length]).toEqual([1, 1]);
   });
 
+  it('consumes Escape even when rollback throws as the drag withdraws', () => {
+    const rollback = new Error('rollback failed');
+    const errors: unknown[] = [];
+    const onError = (e: ErrorEvent) => { errors.push(e.error); e.preventDefault(); };
+    window.addEventListener('error', onError);
+    try {
+      const t = new Counted();
+      drag(t, vi.fn(() => { throw rollback; }));
+      const outer = vi.fn();
+      t.addEventListener('keydown', outer);
+      const press = esc();
+      t.dispatchEvent(press);
+      expect(errors).toEqual([rollback]);
+      expect(press.defaultPrevented).toBe(true);
+      expect(outer).not.toHaveBeenCalled();
+      t.dispatchEvent(up());
+    } finally {
+      window.removeEventListener('error', onError);
+    }
+  });
+
   it('swallows held Escape repeats after Meta is pressed and released', () => {
     const t = new Counted();
     drag(t);
