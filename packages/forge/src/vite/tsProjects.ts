@@ -71,7 +71,9 @@ export function createProjectConfigs(
     const source = tsm.readJsonConfigFile(file, sys.readFile);
     const parsed = tsm.parseJsonSourceFileConfigFileContent(source, directories ? host : sys, dirname(file), undefined, file);
     watched.push(...(source.extendedSourceFiles ?? []));
-    for (const path of [...(source.extendedSourceFiles ?? []), file, ...(parsed.raw?.files ?? []).map((path: string) => posixResolve(dirname(file), path))]) {
+    const files: unknown = parsed.raw?.files;
+    const explicitFiles = Array.isArray(files) ? files.flatMap((path) => typeof path === 'string' ? [posixResolve(dirname(file), path)] : []) : [];
+    for (const path of [...(source.extendedSourceFiles ?? []), file, ...explicitFiles]) {
       if (!path.split('/').includes('node_modules')) outside(dirname(path));
     }
     return parsed;

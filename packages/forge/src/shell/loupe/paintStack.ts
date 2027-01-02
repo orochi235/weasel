@@ -23,6 +23,7 @@ function probeSheet(doc: Document, rules: string): CSSStyleSheet | null {
     return null;
   }
 }
+const shadowElementSheet = createPart((doc: Document) => probeSheet(doc, '* { pointer-events: auto !important; }'));
 const shadowProbeSheet = createPart((doc: Document) => probeSheet(doc, `* { pointer-events: auto !important; }${pseudoProbeRules('*')}`));
 const documentProbeSheet = createPart((doc: Document) =>
   probeSheet(doc, pseudoProbeRules(`:is([${PROBE_ATTR}], [${PROBE_ATTR}] *)`)),
@@ -60,8 +61,8 @@ function adopt(root: Document | ShadowRoot, sheet: CSSStyleSheet | null): Restor
   return () => { root.adoptedStyleSheets = adopted; };
 }
 
-function standUp(root: ShadowRoot): Restore {
-  const sheet = adopt(root, shadowProbeSheet(root.ownerDocument));
+function standUp(root: ShadowRoot, generated: boolean): Restore {
+  const sheet = adopt(root, (generated ? shadowProbeSheet : shadowElementSheet)(root.ownerDocument));
   const inline = liftInline(root);
   return () => {
     inline();
@@ -94,7 +95,7 @@ export function withStack<T>(within: Element, client: LoupePoint, read: (hit: ()
           if (root) {
             if (!stood.has(root)) {
               stood.add(root);
-              restores.push(standUp(root));
+              restores.push(standUp(root, generated));
             }
             visit((root.elementsFromPoint?.(client.x, client.y) ?? []).filter((h) => h !== element && root.contains(h)));
           }
