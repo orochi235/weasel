@@ -12352,6 +12352,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (scour fix 2580): Drawn bounds hold the whole reach of start and end markers over any trim position.
   A stable envelope keeps selection chrome from clipping a moving head as its anchor and tangent follow the path
   (core.canvas.nodeShapes.painters D28).
+- 2027-01-01 (scour fix 2717): Closed contours contribute no start or end marker reach, even under a trim.
 
 ## Behavior context ownership
 

@@ -1,7 +1,7 @@
 import { boundsOfPath, isPathMove, pathMapFor, PATH_C, PATH_Q, resolveCorners, type Path } from '@weasel-js/geom';
 import { resolveScreenLength, type Stroke } from '@weasel-js/paint';
 import {
-  alignedRibbonStroke, markerGeneration, markerHeads, markerOf, markerReach, paintedMarkerParts, strokeMetricOf, ribbonAligns, strokeInsets,
+  alignedRibbonStroke, markerGeneration, markerHeads, markerOf, markerPolylines, markerReach, paintedMarkerParts, strokeMetricOf, ribbonAligns, strokeInsets,
   strokePolylines, tessellateStroke, widthHasInk,
   type InsetLength, type ScreenSpace, type StrokeSpaces,
 } from '@weasel-js/stroke';
@@ -285,8 +285,17 @@ function endMarkerEnvelope(path: Path, stroke: Stroke, scale: number, screen?: S
   const det = Math.abs(a * d - b * c);
   const padX = world + (det > 0 ? px * Math.hypot(c, d) / det : 0);
   const padY = world + (det > 0 ? px * Math.hypot(a, b) / det : 0);
-  const box = boundsOfPath(path);
-  return { x: box.x - padX, y: box.y - padY, width: box.width + padX * 2, height: box.height + padY * 2 };
+  const tolerance = flattenFor(path, scale, screen, stroke).flatten;
+  const runs = markerPolylines(path, stroke, resolveScreenLength(width, metric.scale), tolerance);
+  const envelope = new Box();
+  for (const { closed, points, origin, anchorA } of runs) {
+    if (closed || points.length < 4) continue;
+    const pad = anchorA ? tolerance : 0;
+    for (let i = 0; i < points.length; i += 2) {
+      envelope.add(points[i]! + (origin?.x ?? 0), points[i + 1]! + (origin?.y ?? 0), padX + pad, padY + pad);
+    }
+  }
+  return envelope.bounds();
 }
 
 /** The whole ribbon and the envelope of the caps and heads a trim can move along it. */

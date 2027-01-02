@@ -196,3 +196,22 @@ it.each([LINE, { ...pathFromD('M0 0 Q50 30 100 0'), origin: { x: 10, y: 20 } }] 
     for (const key of ['x', 'y', 'width', 'height'] as const) expect(fresh[key]).toBeCloseTo(cached[key], 4);
   },
 );
+
+it.each([
+  { kind: 'rect', x: 0, y: 0, width: 100, height: 100 } as const,
+  ellipsePath(0, 0, 50, 30),
+  pathFromD('M0 0 L100 0 L100 100 Z'),
+])('omits start and end marker envelopes from closed contours', (path) => {
+  const stroke = { paint: PAINT, width: 2 };
+  const markerEnd = { key: 'dot', size: 100 } as const;
+  const plain = strokedPosePathBounds({}, path, stroke, 1);
+  expect(strokedPosePathBounds({}, path, { ...stroke, markerEnd }, 1)).toEqual(plain);
+  expect(strokedPosePathBounds({}, path, { ...stroke, markerEnd, trim: { end: 0.5 } }, 1)).toEqual(plain);
+});
+
+it('pads the open contour only when a path has both open and closed contours', () => {
+  const path = pathFromD('M0 0 L100 0 L100 100 Z M300 0 L350 0');
+  const box = strokedPosePathBounds({}, path, { paint: PAINT, width: 2, markerEnd: { key: 'dot', size: 50 } }, 1)!;
+  expect(box.x).toBeGreaterThan(-10);
+  expect(box.x + box.width).toBeGreaterThan(350);
+});
