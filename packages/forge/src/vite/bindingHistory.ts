@@ -25,5 +25,9 @@ export function bindingAt(bindings: ReadonlyMap<string, t.Node>, name: string, u
   const final = bindings.get(name);
   const writes = histories.get(bindings)?.get(name);
   if (!writes || writes.length < 2 || final !== writes.at(-1)?.node) return final;
-  return writes.findLast(({ start }) => start < until)?.node ?? UNINITIALIZED;
+  for (let i = writes.length - 1; i >= 0; i--) {
+    const write = writes[i];
+    if (write && write.start < until) return write.node;
+  }
+  return UNINITIALIZED;
 }

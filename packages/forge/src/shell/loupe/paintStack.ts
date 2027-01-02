@@ -117,4 +117,3 @@ export function withStack<T>(within: Element, client: LoupePoint, read: (hit: ()
 export function stackIn(within: Element, client: LoupePoint): readonly Element[] {
   return withStack(within, client, (hit) => hit());
 }
-

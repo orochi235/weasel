@@ -10,7 +10,7 @@ import { mayBeStory } from './storyBrand.ts';
 import { forgeIsolateOf, type Isolate, isolateOf, tagsOf, viewportOf } from './storySpec.ts';
 
 /** The fields the index reads off a story, each where something sets it; `null` for one set to what nothing here can read. */
-export interface StoryFields {
+export type StoryFields = {
   name?: string | null;
   storyName?: string | null;
   /** `isolate` on the story itself, which wins over `forgeIsolate`. */
@@ -19,7 +19,7 @@ export interface StoryFields {
   forgeIsolate?: Isolate;
   viewport?: StoryViewport | null;
   tags?: string[] | null;
-}
+};
 
 /**
  * How an expression is read. A `story` is the exported value itself: it reads what it inherits, and of the values it
@@ -106,12 +106,12 @@ function fieldAt(key: string | undefined, value: t.Node, { bindings, wrappers }:
   }
 }
 
+const field = (fields: StoryFields | undefined, key: keyof StoryFields) => fields && getOwn(fields, key);
+
 /**
  * What each of `values`, only one of which a run hands back, sets alike. A field they set differently reads as set to
  * what nothing can read, which refuses an `isolate`. An unreadable candidate disagrees with each field another candidate sets.
  */
-const field = (fields: StoryFields | undefined, key: keyof StoryFields) => fields && getOwn(fields, key);
-
 function agreed(values: readonly Returned[], as: As, depth: number): StoryFields | undefined {
   const counted = as === 'data' ? values : values.filter(({ node, scope }) => isCandidate(node, scope));
   const read = counted.map(({ node, scope }) => fieldsOf(node, scope, as, depth + 1));
