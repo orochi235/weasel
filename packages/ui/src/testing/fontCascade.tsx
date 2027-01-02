@@ -170,7 +170,8 @@ export function strays(root: Node, kit: Kit): string[] {
   for (const node of textsUnder(root)) {
     const el = composedParent(node as Text);
     if (!el || !node.textContent?.trim() || el.closest('style, script, template, noscript')) continue;
-    judge(el, node.textContent.trim(), kitMade(el, kit) || portaledByKit(node, kit));
+    const parent = node.parentElement;
+    judge(el, node.textContent.trim(), (parent !== null && kitMade(parent, kit)) || portaledByKit(node, kit));
   }
   if (root instanceof Element) {
     for (const el of [root, ...root.querySelectorAll(TEXT_CONTROLS)]) if (el.matches(TEXT_CONTROLS)) judge(el, `<${el.localName}>`);
