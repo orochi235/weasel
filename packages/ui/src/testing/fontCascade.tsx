@@ -158,7 +158,7 @@ export function strays(root: Node, kit: Kit): string[] {
     const face = faces[0] ?? '';
     const home = rootOf(el);
     // The whole stack, not its first face: the probe faces are never installed, so a fallback is what draws.
-    if (!home || faces.join(',') === facesOf(home).join(',') || ROLE_FACES.has(face) || Object.hasOwn(EXCEPTIONS, face)) return;
+    if (!home || faces.join(',') === facesOf(home).join(',') || (faces.length === 1 && ROLE_FACES.has(face)) || Object.hasOwn(EXCEPTIONS, face)) return;
     out.push(`${faces.join(', ')}  ${JSON.stringify(what.slice(0, 40))} in <${el.localName} class="${el.getAttribute('class') ?? ''}">`);
   };
   for (const node of textsUnder(root)) {
