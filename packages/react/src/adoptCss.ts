@@ -77,14 +77,15 @@ function placeCss(root: StyleRoot, css: string, styleId?: string): PlacedCss {
     write: (next) => {
       if (released) return;
       const nextConstructed = takesConstructed(root, next);
-      if (nextConstructed === constructed) {
+      const inPlace = placed.inPlace();
+      if (nextConstructed === constructed && inPlace) {
         placed.write(next);
         return;
       }
       const old = placed;
       placed = place(next, nextConstructed);
       constructed = nextConstructed;
-      old.release();
+      if (inPlace) old.release();
     },
     release: () => {
       released = true;

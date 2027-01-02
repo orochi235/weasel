@@ -18,11 +18,9 @@ const willChange = (style: CSSStyleDeclaration): string[] =>
   style.getPropertyValue('will-change').split(',').map((name) => name.trim().replace(/^-webkit-/, ''));
 
 /** Whether `style` makes `el`'s box the containing block of a fixed descendant, and so of an absolute one. */
-function holdsFixed(el: Element, style: CSSStyleDeclaration, root: boolean): boolean {
+function holdsFixed(el: Element, style: CSSStyleDeclaration, root: boolean, inline: boolean): boolean {
   const svg = el.namespaceURI === SVG;
   if (svg && el.localName === 'foreignObject') return true;
-  // SVG elements compute to `inline` and can be transformed all the same.
-  const inline = !svg && /^(inline$|ruby)/.test(style.display);
   const row = /^table-(row|header-group|footer-group)/.test(style.display);
   const applies = (name: string): boolean =>
     FILTERS.includes(name) ? !root : !inline && !(row && CONTAINERS.includes(name));
@@ -42,15 +40,17 @@ const isPositioned = (style: CSSStyleDeclaration): boolean =>
 /**
  * Whether `el` is the containing block of a descendant positioned as `position`, where no element between them is. For
  * `fixed`, that is `el` holding fixed boxes in place of the viewport, as a transform or a filter has it do. An element
- * with `display: contents` draws no box, so it contains none whatever else its style says; the root always draws one.
+ * with `display: none` or `contents` contains no boxes. The root still generates a box with `display: contents`.
  * Pass `style`, its computed style, when it is read already.
  */
 export function isContainingBlock(
   el: Element, position: string, style: CSSStyleDeclaration | undefined = el.ownerDocument.defaultView?.getComputedStyle(el),
 ): boolean {
   const root = el === el.ownerDocument.documentElement;
-  if (!root && style?.display === 'contents') return false;
-  if (position !== 'fixed' && position !== 'absolute') return true;
+  const display = style?.display;
+  if (display === 'none' || (!root && display === 'contents')) return false;
+  const inline = el.namespaceURI !== SVG && !!display && /^(inline$|ruby)/.test(display);
+  if (position !== 'fixed' && position !== 'absolute') return !inline;
   if (!style) return false;
-  return (position === 'absolute' && isPositioned(style)) || holdsFixed(el, style, root);
+  return (position === 'absolute' && isPositioned(style)) || holdsFixed(el, style, root, inline);
 }

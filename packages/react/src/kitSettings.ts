@@ -4,25 +4,21 @@ import type { KitSettings } from './index';
 /** A value a settings leaf can hold. */
 export type KitSettingLeaf = number | string | boolean;
 
-/** `T` with every area and leaf optional: what a provider sets. A key holding a dot has no path ({@link KitSettingPath}),
- *  so it cannot be set. */
+/** `T` with every readable area and leaf optional: what a provider sets. */
 export type KitSettingsOverrides<T = KitSettings> = {
-  [K in keyof T]?: K extends `${string}.${string}` ? never : T[K] extends KitSettingLeaf ? T[K] : KitSettingsOverrides<T[K]>;
+  [K in keyof T]?: K extends `${string}.${string}` | number | symbol ? never
+    : NonNullable<T[K]> extends KitSettingLeaf ? T[K] : KitSettingsOverrides<NonNullable<T[K]>>;
 };
 
-/**
- * The dotted path of every leaf in `T`: `'tree.typeaheadMs'`. A key holding a dot, at any depth, has no path: its
- * path would read as another leaf's (`{ 'a.b': 1, a: { b: 2 } }` gives two leaves one path), so none is advertised.
- */
+/** The dotted path of every readable leaf in `T`, for example `'tree.typeaheadMs'`. */
 export type KitSettingPath<T = KitSettings> = {
-  [K in keyof T & string]: K extends `${string}.${string}`
-    ? never
-    : T[K] extends KitSettingLeaf ? K : `${K}.${KitSettingPath<T[K]>}`;
-}[keyof T & string];
+  [K in Exclude<keyof T & string, `${string}.${string}`>]: NonNullable<T[K]> extends KitSettingLeaf
+    ? K : `${K}.${KitSettingPath<NonNullable<T[K]>>}`;
+}[Exclude<keyof T & string, `${string}.${string}`>];
 
 /** The type of the leaf at `P` in `T`. */
 export type KitSettingAt<P extends string, T = KitSettings> = P extends `${infer H}.${infer R}`
-  ? H extends keyof T ? KitSettingAt<R, T[H]> : never
+  ? H extends keyof T ? KitSettingAt<R, NonNullable<T[H]>> : never
   : P extends keyof T ? T[P] : never;
 
 /** Reads settings by path and says when any of them changed. */
@@ -38,12 +34,12 @@ export interface WritableKitSettingsStore<T = KitSettings> extends KitSettingsSt
   set(overrides: KitSettingsOverrides<T>): void;
 }
 
-function flatten(tree: unknown, prefix: string, out: Map<string, unknown>): Map<string, unknown> {
+function flatten(tree: unknown, prefix: string | undefined, out: Map<string, unknown>): Map<string, unknown> {
   if (tree === null || typeof tree !== 'object') return out;
   for (const [key, value] of Object.entries(tree)) {
     // A key holding a dot has no path; joined, it would read as another leaf's.
     if (value === undefined || key.includes('.')) continue;
-    const path = prefix === '' ? key : `${prefix}.${key}`;
+    const path = prefix === undefined ? key : `${prefix}.${key}`;
     if (value !== null && typeof value === 'object') flatten(value, path, out);
     else out.set(path, value);
   }
@@ -58,7 +54,7 @@ export function mergeKitSettings(
   overrides: KitSettingsOverrides,
   previous: Map<string, unknown>,
 ): Map<string, unknown> {
-  const next = flatten(overrides, '', new Map(parent));
+  const next = flatten(overrides, undefined, new Map(parent));
   return sameLeaves(previous, next) ? previous : next;
 }
 
@@ -90,7 +86,7 @@ export function createStagedKitSettingsStore<T = KitSettings>(
 ): StagedKitSettingsStore<T> {
   // The overrides as they were installed, flattened: the only reading, so `get` and every notice agree, and a caller
   // mutating the object it passed changes nothing until it passes it again.
-  let leaves = flatten(overrides, '', new Map());
+  let leaves = flatten(overrides, undefined, new Map());
   // The leaves listeners last heard of: a staged write that comes back to them before the flush tells no one.
   let published = leaves;
   let pending = false;
@@ -99,7 +95,7 @@ export function createStagedKitSettingsStore<T = KitSettings>(
   let unhookParent: (() => void) | null = null;
 
   const stage = (next: KitSettingsOverrides<T>): void => {
-    const nextLeaves = flatten(next, '', new Map());
+    const nextLeaves = flatten(next, undefined, new Map());
     if (sameLeaves(leaves, nextLeaves)) return;
     leaves = nextLeaves;
     pending = true;
@@ -107,9 +103,19 @@ export function createStagedKitSettingsStore<T = KitSettings>(
   const flush = (): void => {
     if (!pending) return;
     pending = false;
-    if (sameLeaves(published, leaves)) return;
+    const previous = published;
     published = leaves;
-    notify();
+    const changed = (path: string, before: unknown, after: unknown): boolean => {
+      if (Object.is(before, after)) return false;
+      const inherited = before === undefined || after === undefined ? parent?.get(path as KitSettingPath<T>) : undefined;
+      return !Object.is(before === undefined ? inherited : before, after === undefined ? inherited : after);
+    };
+    for (const [path, value] of leaves) {
+      if (changed(path, previous.get(path), value)) return notify();
+    }
+    for (const [path, value] of previous) {
+      if (!leaves.has(path) && changed(path, value, undefined)) return notify();
+    }
   };
 
   return {

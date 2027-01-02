@@ -30,7 +30,7 @@ const STYLES = [
   ].map((name) => `will-change: ${name}`),
 ];
 
-const DISPLAYS = ['block', 'inline', 'inline-block', 'flex', 'table-cell', 'table-row', 'table-row-group', 'ruby', 'contents'];
+const DISPLAYS = ['block', 'inline', 'inline-block', 'flex', 'table-cell', 'table-row', 'table-row-group', 'ruby', 'contents', 'none'];
 
 describe('isContainingBlock, against where the browser puts the box', () => {
   it.each(DISPLAYS)('agrees for each property on a box with display: %s', (display) => {
@@ -45,6 +45,16 @@ describe('isContainingBlock, against where the browser puts the box', () => {
       return [css, answer];
     }));
     expect(said).toEqual(seen);
+  });
+
+  it.each(['inline', 'inline-block', 'block'])('agrees for an in-flow percentage width inside %s', (display) => {
+    const host = document.body.appendChild(document.createElement('div'));
+    host.style.width = '200px';
+    const el = host.appendChild(document.createElement('span'));
+    el.style.cssText = `display: ${display}; width: 100px`;
+    const child = el.appendChild(document.createElement('span'));
+    child.style.cssText = 'display: inline-block; width: 50%; height: 1px';
+    expect(isContainingBlock(el, 'static')).toBe(child.getBoundingClientRect().width === 50);
   });
 
   it.each(['html', 'body'])('agrees for each property on the %s element', (name) => {

@@ -31,11 +31,12 @@ const write = values.write;
 const problems = [];
 
 // One pool for both lists: two, one after the other, left most cores idle while the first drained.
+const sourceEntries = REACT_FREE_ENTRIES.filter(({ runtimeOnly }) => !runtimeOnly);
 const { traits, extra: free } = await packageTraits({
-  also: REACT_FREE_ENTRIES.map((e) => e.spec),
+  also: sourceEntries.map((e) => e.spec),
   onProbe: (done, total, name) => console.log(`${String(done).padStart(2)}/${total} ${name}`),
 });
-for (const { spec, dom } of REACT_FREE_ENTRIES) {
+for (const { spec, dom } of sourceEntries) {
   const p = free.get(spec);
   if (p.react) {
     problems.push(

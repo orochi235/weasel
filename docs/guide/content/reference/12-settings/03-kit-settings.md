@@ -12,7 +12,8 @@ default.
 
 | Import | Carries | Needs |
 |---|---|---|
-| `@weasel-js/react` | `KitSettings`, `KitTargetSettings`, the store (`createKitSettingsStore`, `NO_KIT_SETTINGS`), the path types, `KitSettingsProvider`, `useKitSettings`, and `useKitSetting`. | `react` (an optional peer, `>=18`) for the provider and the hooks. |
+| `@weasel-js/react` | `KitSettings`, `KitTargetSettings`, the store (`createKitSettingsStore`, `NO_KIT_SETTINGS`), the path types, `KitSettingsProvider`, `useKitSettings`, and `useKitSetting`. | `react` (an optional peer, `>=18`) when importing the root entry. |
+| `@weasel-js/react/kit-settings` | The settings store and its types. | No React. |
 | `@weasel-js/routing` | `gestureKitSettingsSchema`, `GestureKitSettings`, `DEFAULT_KEYMAP_UNBOUND`, and the `gestures` area. | React, through the package. |
 | `@weasel-js/core` | `coreKitSettingsSchema`, `CoreKitTargetSettings`, `ViewKitSettings`, `GestureKitSettings`; the `targets` and `view` areas; the `kitSettings` dep. | React, a browser, and WebGL2, through the package. |
 | `@weasel-js/ui`, `@weasel-js/ui/kit-settings` | `uiKitSettingsSchema` and `HISTORY_COALESCE_MS` from the root; the subpath carries the schema module alone. | React, through the package. |
@@ -20,9 +21,8 @@ default.
 | `@weasel-js/prefs` | `kitSettingsCssOptions`, the CSS naming for kit settings. | No React. |
 | `@weasel-js/prefs/react` | `KitSettingsFromPrefs`. | `react`. |
 
-`@weasel-js/react` has one entry point. `kitSettings.ts`, which holds the store and the path types, uses no React;
-`useKitSetting.ts`, which holds the provider and the hooks, imports it, and the root entry carries both, so
-[§1.2](../01-orientation/02-packages.md)'s map lists the package as needing React and a browser.
+Import `createKitSettingsStore` from `@weasel-js/react/kit-settings` to use it without React.
+Augment `KitSettings` in `@weasel-js/react` from either entry.
 
 Neighbors: the package's other shared React pieces are [§2.7](../02-foundations/07-shared-react-pieces.md); schemas
 and `PrefValuesOf` are [§12.1](01-schemas.md); stores, `mergePrefGroups`, `usePrefsStore`, and `prefsCss` are

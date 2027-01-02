@@ -40,6 +40,15 @@ describe('resamplePathAction', () => {
     expect(committedCount(batches)).toBe(8);
   });
 
+  it('declines a path whose live derivation would replace the authored edit', () => {
+    const { deps, batches } = setup();
+    const node = deps.scene!.get(asNodeId('a'))!;
+    Object.assign(node, { derivePose: () => node.pose });
+    expect(resamplePathAction.enabled!(deps, undefined, undefined, { count: 8 })).toBe(ActionDisabledReason.SelectionRequired);
+    run(deps, { count: 8 });
+    expect(batches).toHaveLength(0);
+  });
+
   it('lets spacing override count', () => {
     const { deps, batches } = setup();
     run(deps, { count: 8, spacing: 20 });

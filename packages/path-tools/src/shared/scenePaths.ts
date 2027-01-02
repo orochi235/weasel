@@ -4,8 +4,8 @@
  * stop or cut them.
  */
 import type { ActionDeps } from '@weasel-js/routing';
-import type { Path } from '@weasel-js/geom';
-import { type NodeId, nodeOutline, type PathNode, pathNodesOf, shownNodeOf, type AnyNode, type AnyScene } from '@weasel-js/core';
+import { transformPath, type Path } from '@weasel-js/geom';
+import { type NodeId, nodeOutline, type PathNode, pathNodeInPlane, pathNodesOf, planeMatrix, planeOf, planeToPlane, shownNodeOf, type AnyNode, type AnyScene, type PlaneMap } from '@weasel-js/core';
 import type { ImmediateParams } from '@weasel-js/routing';
 import { pref, PX_UNIT } from '@weasel-js/prefs-schema';
 
@@ -67,29 +67,29 @@ export function leavesOf(
 
 const drawn = (scene: OrderedScene | undefined, id: string) => !scene?.isHidden?.(id as NodeId);
 
-/** A node whose drawn path or pose a derivation computes, so an edit to its stored path never shows. */
-const derived = (n: AnyNode) => !!(n as { derivePath?: unknown }).derivePath || !!(n as { derivePose?: unknown }).derivePose;
-
 /** Every leaf of the scene holding an editable path that is drawn, not
  *  locked, and not computed by a derivation, back to front: what a gesture
  *  with nothing selected may change. A derived mark is still drawn, so it
  *  stays in {@link strokeOutlines}. */
-export function scenePathNodes(deps: ActionDeps | undefined): PathNode[] {
+export function scenePathNodes(deps: ActionDeps | undefined, plane?: PlaneMap | null): PathNode[] {
   const scene = deps?.scene as OrderedScene | undefined;
   if (!scene) return [];
-  const ids = renderOrder(deps).flatMap((n) => (drawn(scene, n.id) && !scene.isLocked?.(n.id) && !derived(n) ? [n.id] : []));
-  return pathNodesOf(scene, ids);
+  const ids = renderOrder(deps).flatMap((n) => (drawn(scene, n.id) && !scene.isLocked?.(n.id) ? [n.id] : []));
+  const nodes = pathNodesOf(scene, ids, undefined, 'in-place');
+  return plane === undefined ? nodes : nodes.map((node) => pathNodeInPlane(node, deps?.view, plane));
 }
 
 /** The drawn outline of every leaf, locked ones included, by id: what a
  *  stroke is cut at or stopped by. */
-export function strokeOutlines(deps: ActionDeps | undefined): ReadonlyMap<string, Path> {
+export function strokeOutlines(deps: ActionDeps | undefined, plane?: PlaneMap | null): ReadonlyMap<string, Path> {
   const scene = deps?.scene as OrderedScene | undefined;
   const out = new Map<string, Path>();
   for (const node of renderOrder(deps)) {
     if (node.kind !== 'mark' || !drawn(scene, node.id)) continue;
     const outline = nodeOutline(node, shownNodeOf(scene!, node.id)?.pose);
-    if (outline) out.set(node.id, outline);
+    if (!outline) continue;
+    const map = plane === undefined ? null : planeToPlane(planeOf(deps?.view, node.layer), plane);
+    out.set(node.id, map ? transformPath(outline, planeMatrix(map), { expandCorners: true }) : outline);
   }
   return out;
 }

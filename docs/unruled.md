@@ -11171,6 +11171,15 @@ Calls the lanes made without a ruling:
   In a document that moves it in the cascade, since adopted sheets come after every `<style>` (`react.testing` D60).
 - 2026-12-27 (the ruling's direction, scour fix 2142): `KitSettingsOverrides` types a key holding a dot as unsettable, and
   a store skips one, since it has no path to be read by (`react.testing` D38).
+- 2027-01-01 (the ruling's direction, scour fix 2657): Settings overrides use the same keys as settings paths.
+  Number and symbol keys are unsettable, and optional leaves have readable paths (`react.dom-sync` D17).
+- 2027-01-01 (the ruling's direction, scour fix 2657): When a kept element returns through an unobserved shadow root,
+  `inertOutside` restores its claims on the next shared placement check, about once a second in a visible document
+  (`react.dom-sync` D5).
+- 2027-01-01 (the ruling's direction, scour fix 2657): `@weasel-js/react/kit-settings` exposes the settings store without
+  React. Settings augmentations still target the package root (`react.dom-sync` D29).
+- 2027-01-01 (the ruling's direction, scour fix 2657): Path commands skip live derived geometry when reshaping a node
+  in place. Commands that create independent copies still use the drawn geometry (`core.interactions.actions` D5).
 ## Audit scour fix 2116 (2026-12-27): geom's cuts and snaps
 
 - 2026-12-27 (the fixer's call): `snipPathsAtCrossings` cuts two paths that share a stretch at one point, where the first
