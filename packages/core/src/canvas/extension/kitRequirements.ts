@@ -44,7 +44,7 @@ const UNKNOWN_VERSION = '0.0.0-unknown';
 // identifier without a leading zero.
 const PRE_ID = '(?:0|[1-9]\\d*|\\d*[A-Za-z-][0-9A-Za-z-]*)';
 const BUILD_ID = '[0-9A-Za-z-]+';
-const TAIL = `(?:-(${PRE_ID}(?:\\.${PRE_ID})*))?(?:\\+${BUILD_ID}(?:\\.${BUILD_ID})*)?$`;
+const TAIL = `(?:-(${PRE_ID}(?:\\.${PRE_ID})*))?(?:\\+(${BUILD_ID}(?:\\.${BUILD_ID})*))?$`;
 const NUMERIC = '(?:0|[1-9]\\d*)';
 const VERSION_RE = new RegExp(`^v?(${NUMERIC})\\.(${NUMERIC})\\.(${NUMERIC})${TAIL}`);
 const COMPONENT = `(${NUMERIC}|[xX*])`;
@@ -98,7 +98,7 @@ function parseComparator(token: string): Comparator[] | null {
     else nums.push(Number(part));
   }
   const pre = preOf(p[4]);
-  if (pre.length > 0 && nums.length < 3) return null;
+  if ((p[4] !== undefined || p[5] !== undefined) && nums.length < 3) return null;
   const [M = 0, mi = 0, pa = 0] = nums;
   const lower = v(M, mi, pa, pre);
   // The first version past everything the partial names: `1.7` → `1.8.0`.

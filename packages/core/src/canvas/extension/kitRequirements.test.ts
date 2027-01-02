@@ -143,3 +143,10 @@ it('distinguishes an unreadable running version from an unreadable range', () =>
   expect(checkRequirements({ core: 'invalid' }, { core: 'development' })[0]?.reason).toBe('invalid-range');
   expect(checkRequirements({ core: '^1.7' }, { core: '0.0.0-unknown' })).toEqual([]);
 });
+
+it('requires a complete numeric version before a build suffix', () => {
+  for (const range of ['1+local', '~1.8+local', '1.8.x+local', '*+local']) {
+    expect(satisfiesRange('1.8.0', range)).toBeNull();
+  }
+  expect(satisfiesRange('1.8.0', '1.8.0+local')).toBe(true);
+});
