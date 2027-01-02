@@ -19,15 +19,20 @@ export interface CarrySource<TPose> {
   composition: PoseComposition<TPose>;
   /** Authored and derived poses when the source can distinguish them. */
   source?: PoseSource<TPose>;
+  /** Poses already scheduled by the caller, read when testing a derived fallback. */
+  staged?: ReadonlyMap<string, TPose>;
 }
 
 /** A {@link CarrySource} over a scene's document poses. */
-export function sceneCarrySource(scene: Scene<unknown, string, unknown>): CarrySource<unknown> {
+export function sceneCarrySource(
+  scene: Scene<unknown, string, unknown>, staged?: ReadonlyMap<string, unknown>,
+): CarrySource<unknown> {
   return {
     childrenOf: (id) => scene.childrenOf(id),
     poses: scenePoseAdapter(scene),
     composition: scene.composition,
     source: scene,
+    ...(staged === undefined ? {} : { staged }),
   };
 }
 
@@ -76,13 +81,14 @@ export function carriedDescendants<TPose>(
     }
   };
   walk(root);
-  if (derived !== undefined) settleCarriedPoses(source.source!, poses, composition, out, derived);
+  if (derived !== undefined) settleCarriedPoses(source.source!, poses, composition, out, derived, source.staged);
   return out;
 }
 
 function settleCarriedPoses<TPose>(
   source: PoseSource<TPose>, poses: PoseAdapter<TPose>, composition: PoseComposition<TPose>,
   out: Map<NodeId, TPose>, pending: Map<NodeId, { authored: TPose; shown: TPose }>,
+  scheduled: ReadonlyMap<string, TPose> | undefined,
 ): void {
   const staged: PoseSource<TPose> = {
     composition,
@@ -90,7 +96,10 @@ function settleCarriedPoses<TPose>(
     childrenOf: (id) => source.childrenOf(id),
     get(id) {
       const node = source.get(id);
-      return node && out.has(id) ? { ...node, pose: out.get(id)! } : node;
+      if (node === undefined) return undefined;
+      if (out.has(id)) return { ...node, pose: out.get(id)! };
+      if (scheduled?.has(id)) return { ...node, pose: scheduled.get(id)! };
+      return node;
     },
     ...(source.layers === undefined ? {} : { layers: source.layers }),
   };

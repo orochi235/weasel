@@ -194,20 +194,25 @@ function createApply<TPose>(env: ApplyEnv<TPose>) {
   const worldAt = (id: NodeId, local: TPose): TPose =>
     composeWorldPose({ ...pa, getPose: (at: string) => at === id ? local : pa.getPose(at) }, id, compose);
   /** Moves `id`'s descendants by however far placing it at `after` took it from `before`. */
-  const carry = (id: NodeId, before: ContainerBounds | null, after: ContainerBounds | null): void => {
+  const carry = (id: NodeId, local: TPose, before: ContainerBounds | null, after: ContainerBounds | null) => {
     if (before === null || after === null) return;
     const dx = after.x - before.x;
     const dy = after.y - before.y;
     if (dx === 0 && dy === 0) return;
-    const carried = carriedDescendants(
-      { childrenOf: (cid) => source.childrenOf(cid), poses: pa, composition: source.composition, source: env.readSource() },
+    return carriedDescendants(
+      {
+        childrenOf: (cid) => source.childrenOf(cid),
+        poses: pa,
+        composition: source.composition,
+        source: env.readSource(),
+        staged: new Map([[id, local]]),
+      },
       id,
       (pose, cid) => {
         const b = frame.bounds(pose, cid);
         return b === null ? null : frame.remap(pose, b, { ...b, x: b.x + dx, y: b.y + dy }, cid);
       },
     );
-    for (const [cid, pose] of carried) write(cid, pose, true);
   };
   /** Write `containerId` resized to `bounds`, keeping where every child `posed` leaves out is in the world. */
   const resize = (containerId: NodeId, at: StrategyView<TPose> & { container: LayoutContainer }, bounds: ContainerBounds, posed: ReadonlyMap<string, unknown>): void => {
@@ -230,8 +235,9 @@ function createApply<TPose>(env: ApplyEnv<TPose>) {
       if (local === null) continue;
       // Measured where it is placed: a derived node reads where its descendants are, and they have yet to follow.
       const after = frame.bounds(worldAt(id, local), id);
+      const carried = carry(id, local, before, after);
       write(id, local);
-      carry(id, before, after);
+      if (carried !== undefined) for (const [cid, pose] of carried) write(cid, pose, true);
     }
     env.arrangedAt.set(containerId, poseOf(containerId));
   };

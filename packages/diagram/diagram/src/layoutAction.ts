@@ -173,7 +173,7 @@ export function layoutPoses<TPose>(
     out.set(id, local as TPose);
     if (still) continue;
     const carried = carriedDescendants(
-      sceneCarrySource(sc), id as NodeId, (w) => layout.translate(w as TPose, dx, dy), (d) => held(d as string),
+      sceneCarrySource(sc, out), id as NodeId, (w) => layout.translate(w as TPose, dx, dy), (d) => held(d as string),
     );
     for (const [d, pose] of carried) out.set(d, pose as TPose);
   }

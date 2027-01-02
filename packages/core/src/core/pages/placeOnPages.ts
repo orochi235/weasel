@@ -1,3 +1,4 @@
+import { writeRunPlaces } from './writeRunPlaces';
 /** Putting content placed in world space onto a paged scene's pages. */
 import { poseDescriptorForNode, translatePoseViaDescriptor, visualBoundsViaDescriptor, type PoseDescriptor } from '../geometry/poseDescriptor';
 import { AUTO_POSE_DESCRIPTOR } from '../geometry/autoPoseDescriptor';
@@ -8,7 +9,7 @@ import { scenePoseAdapter } from '../scene/store/scenePoseAdapter';
 import type { AddNodeSpec, NodeId, Scene } from '../scene/types';
 import { assignConstructionIds } from '../scene/hierarchy/treeEdits';
 import { treePreorder } from '../scene/hierarchy/treeOrder';
-import { pageIdOf, pageNodeOf, pageRunOf, pagesOf, placedPagesOf, writeRunPlaces, type PageRunInfo } from './pageNodes';
+import { pageIdOf, pageNodeOf, pageRunOf, pagesOf, placedPagesOf, type PageRunInfo } from './pageNodes';
 import {
   asFollower, followerLandings, keepOnPage, pageForBounds, pasteboardOn, settledFollowerHomes, type FollowerOf,
 } from './pagePlacement';
