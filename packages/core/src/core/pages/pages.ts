@@ -1,3 +1,4 @@
+import { axisAlignedBounds } from '../geometry/unionBounds';
 import { unionRects, maxOf, wrapPositive } from '@weasel-js/geom';
 import { isFiniteNumber, isPlainObject } from '@weasel-js/registry';
 import type { Bounds } from '@weasel-js/routing';
@@ -120,12 +121,23 @@ export function pageOverlap(page: Bounds, b: Bounds): readonly [area: number, sp
 }
 
 /**
- * The page a world-space box belongs to: the one it overlaps most, the earlier
+ * The page a world-space box’s axis-aligned drawn bounds belong to: the one it overlaps most, the earlier
  * of two it overlaps equally, and `null` when it overlaps none. A box of no
  * area, such as a straight line's, overlaps most the page holding most of its
  * length. This is the rule that says which page an object is on.
  */
 export function pageOfBounds(pages: readonly PlacedPage[], bounds: Bounds): PlacedPage | null {
+  return pageOfRect(pages, pageBoundsRect(bounds));
+}
+
+/** The axis-aligned drawn rectangle used for page overlap, distance, and placement. */
+export function pageBoundsRect(bounds: Bounds): Bounds {
+  return bounds.rotation || bounds.transform !== undefined || bounds.width < 0 || bounds.height < 0
+    ? axisAlignedBounds(bounds)
+    : bounds;
+}
+
+function pageOfRect(pages: readonly PlacedPage[], bounds: Bounds): PlacedPage | null {
   let best: PlacedPage | null = null;
   let most: readonly [number, number] = [-1, -1];
   for (const page of pages) {
@@ -145,18 +157,19 @@ function gap(page: PlacedPage, b: Bounds): number {
 }
 
 /**
- * The page a world-space box is held by: the one it is on (`pageOfBounds`),
+ * The page a world-space box’s axis-aligned drawn bounds are held by: the one it is on (`pageOfBounds`),
  * else the one nearest it by the box-to-box gap, the earlier of two equally
  * near. `null` only with no pages. Used where every object must land on some
  * page, such as an export; `pageOfBounds` stays the rule for what is on one.
  */
 export function pageHolding(pages: readonly PlacedPage[], bounds: Bounds): PlacedPage | null {
-  const on = pageOfBounds(pages, bounds);
+  const rect = pageBoundsRect(bounds);
+  const on = pageOfRect(pages, rect);
   if (on !== null) return on;
   let best: PlacedPage | null = null;
   let least = Infinity;
   for (const page of pages) {
-    const d = gap(page, bounds);
+    const d = gap(page, rect);
     if (d < least) {
       best = page;
       least = d;

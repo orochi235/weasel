@@ -4,7 +4,7 @@
  */
 import type { Bounds } from '@weasel-js/routing';
 import type { NodeId, Scene } from '../scene/types';
-import { pageAt, pageHolding, pageOfBounds, pageOverlap, type PlacedPage } from './pages';
+import { pageAt, pageHolding, pageOfBounds, pageBoundsRect, pageOverlap, type PlacedPage } from './pages';
 import { pageNodeOf, pageIdOf, pageRunOf, placedPagesOf, type PageTreeReader } from './pageNodes';
 import type { AnyScene } from 'core/scene/anyScene';
 
@@ -255,12 +255,13 @@ function axisShift(min: number, max: number, lo: number, size: number): number {
   return 0;
 }
 
-/** Keep overlapping bounds in place. Bring off-page bounds in by up to one world unit per axis. */
+/** Keep overlapping drawn bounds in place. Bring off-page axis-aligned drawn bounds in by up to one unit per axis. */
 export function keepOnPage(pageRect: Bounds, bounds: Bounds): { dx: number; dy: number } {
-  if (pageOverlap(pageRect, bounds) !== null) return { dx: 0, dy: 0 };
+  const rect = pageBoundsRect(bounds);
+  if (pageOverlap(pageRect, rect) !== null) return { dx: 0, dy: 0 };
   return {
-    dx: axisShift(pageRect.x, pageRect.x + pageRect.width, bounds.x, bounds.width),
-    dy: axisShift(pageRect.y, pageRect.y + pageRect.height, bounds.y, bounds.height),
+    dx: axisShift(pageRect.x, pageRect.x + pageRect.width, rect.x, rect.width),
+    dy: axisShift(pageRect.y, pageRect.y + pageRect.height, rect.y, rect.height),
   };
 }
 

@@ -13231,3 +13231,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2027-01-02 (the ruling's direction, scour fix 2725): Content that overlaps a page keeps its position. The
   one-unit minimum only applies when shifting content fully outside the page (core.core.pages D51).
+
+## Drawn bounds for page placement
+
+- 2027-01-02 (the ruling's direction, scour fix 2725): Page membership, nearest-page selection, and placement
+  measure a transformed box by its axis-aligned drawn extent (core.core.pages D53).
