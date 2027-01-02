@@ -27,6 +27,16 @@ Asked whether to do all three steps below, for prefs and then `diagram`: "yes".
 Seen: scour's 475 areas keep their ids and files; the changelog dates are unchanged; `check:listener-sets`, `check:frame-loops` and
 `check:timers` each fail on a violation planted in a nested package. Fleet logs are in `~/.local/state/weasel-families/`.
 
+**Where its checks stand:** the `gate` project (typecheck, lint, every check) passed, the browser tests of both families passed, and
+`check:unnameable -- --build` built `prefs-editor` in place. The last test job's one real failure, `typedoc/categoryOf.test.mjs`, is fixed; four more
+were timeouts on a loaded node, and `SceneCanvas.repaintOnCommit` is the load failure recorded below. Those five files went out again alone: read
+`~/.local/state/weasel-families/rerun.log`. Green but for the repaint one, the branch is ready. Run the gate as `vitest run --project=gate`, not
+`npm run checks:gate` in a bare `onto do`, which read a node's own old blits and failed both typechecks.
+
+The sweep for code assuming packages sit one level deep also found `gen-icons`, `kitActionParams.test`, `load-record`, `test-costs`, `ab.mjs`, and
+`bench-move-drop`, all fixed; the two benchmarks were not run. `measure/stryker` takes `MEASURE_PKG` as a path under `packages/`, so a nested package
+is `prefs/prefs-kernel`. `astv`'s `weasel-dist.sh` was fixed and committed on its `main`, unpushed.
+
 **As it merges, in the batch's worktree:**
 - Run `python3 ~/.local/state/weasel-families/record.py` and commit: it points `.scour/defects/` and `.scour/partition.json` at the new paths. Not
   before, since landing fixes append to those files. Scour finds a moved file through git's renames by itself (`src/successors.mjs` there).
