@@ -11,6 +11,7 @@
  */
 
 import type { GesturePreviewSource } from '../../../canvas/frame/gestureBounds';
+import { previewRemovedWithParent } from '../../../canvas/previews/previewRemovals';
 import { previewDataAsShown } from '../../../canvas/previews/previewData';
 import { nodeAsShown } from '../../../core/scene/nodeState/nodeAsShown';
 import { previewedBy, previewLookupFor } from '../../../canvas/previews/previewLookup';
@@ -106,18 +107,7 @@ function buildPreviews<TData, TLayer extends string, TPose>(
   }
   const adds = proposedTree(scene, proposed);
   const nodeOf = (id: string): Node<TData, TLayer, TPose> | undefined => scene.get(asNodeId(id)) ?? adds?.get(id);
-  // Removed with its container: an id is gone when it or anything above it, in the scene or proposed, is.
-  const gone = new Map<string, boolean>();
-  const removed = (id: string): boolean => {
-    if (removedIds.size === 0) return false;
-    const known = gone.get(id);
-    if (known !== undefined) return known;
-    gone.set(id, false); // a cycle among proposals reads as not removed, and proposedTree has already left it out
-    const parent = nodeOf(id)?.parent;
-    const answer = removedIds.has(id) || (parent != null && removed(parent));
-    gone.set(id, answer);
-    return answer;
-  };
+  const removed = previewRemovedWithParent(removedIds, (id) => nodeOf(id)?.parent);
   const ids = new Set<string>();
   const owners = list.map((source) => [source, previewedBy(source)] as const);
   for (const [, previewing] of owners) {

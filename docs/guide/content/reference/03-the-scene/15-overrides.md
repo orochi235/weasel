@@ -209,3 +209,7 @@ the same directory; `packages/core/src/canvas/previews/publishPreviews.ts`; and 
 Not yet covered here, and still to be read from the source: how a pose from a ply above carries a path
 (`plyStacks.ts`); `withShownData`; `derivedPose` and `derivedDepOf`, which belong to §3.7. The animation
 targets that write overrides for a moving node (`scenePoseTarget`) are in [§8.5](../08-motion/05-animating-a-scene.md).
+
+A gesture’s `previewRemoves` hides committed targets during the preview. Proposed additions are omitted if
+the gesture removes them or any of their containers. Copy previews can remove targets while keeping their
+source visible.

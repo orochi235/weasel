@@ -9,6 +9,7 @@
  */
 import type { Dispatcher, OngoingHandle, ProposedNode } from '@weasel-js/routing';
 import type { NodeId, Scene, ShownOverride } from 'core/scene/types';
+import { previewRemovedWithParent } from './previewRemovals';
 import { previewDataLifetime, samplePreviewData, trackPreviewData, type PreviewDataSnapshot } from './previewData';
 
 /**
@@ -73,8 +74,15 @@ export function publishPreviews<TData, TLayer extends string, TPose>(
         const id = raw as NodeId;
         if (scene.get(id) !== undefined) frame.set(id, { ...frame.get(id), hidden: true });
       }
-      const removals = removed;
-      proposed = proposed.filter(({ id }) => !removals.has(id));
+      if (proposed.length > 0) {
+        const parents = new Map<string, string | null>();
+        for (const { id, parent } of proposed) if (!parents.has(id)) parents.set(id, parent ?? null);
+        const isRemoved = previewRemovedWithParent(removed, (id) => {
+          const node = scene.get(id as NodeId);
+          return node ? node.parent : parents.get(id);
+        });
+        proposed = proposed.filter(({ id }) => !isRemoved(id));
+      }
     }
     if (frame.size === 0 && proposed.length === 0) hold.drop();
     else hold.show(frame, proposed);
