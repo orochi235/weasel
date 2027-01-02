@@ -238,7 +238,7 @@ export function pinWarpMesh(path: PolygonPath, pins: readonly Point[], opts: Pin
     for (const t of refineTriangulation(coords, cut)) { held[t] = 1; triangles.push(t + offset); }
     // A pin whose point no triangle holds is left unplaced, as one off every region is.
     points.forEach((p, i) => { if (held[i]) for (const k of p.pins) pinVertex[k] = offset + i; });
-    vertices.push(...coords);
+    for (const coord of coords) vertices.push(coord);
   }
   return { vertices: Float64Array.from(vertices), triangles: Uint32Array.from(triangles), pinVertex };
 }
