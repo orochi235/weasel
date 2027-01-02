@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { dirname, relative, resolve } from 'node:path';
 
 /** Where the comment or string opening at `at` ends, or `at + 1` when none opens there. */
 function skip(text: string, at: number): number {
@@ -95,6 +95,32 @@ function wrap(css: string, conditions: string): string {
   return out;
 }
 
+/** Keep relative assets attached to their original sheet when moving its rules. */
+function rebaseUrls(text: string, source: string, entry: string): string {
+  if (source === entry) return text;
+  let out = '';
+  let copied = 0;
+  const url = /url\(\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|((?:[^"'()\\\s]|\\.)*))\s*\)/iy;
+  for (let i = 0; i < text.length; i = skip(text, i)) {
+    if (/[\w\\@#-]/.test(text[i - 1] ?? '') || text.slice(i, i + 4).toLowerCase() !== 'url(') continue;
+    url.lastIndex = i;
+    const match = url.exec(text);
+    if (!match) continue;
+    const href = match[1] ?? match[2] ?? match[3]!;
+    if (href && !/^(?:[a-z][a-z+0-9.-]*:|[\/#])/i.test(href)) {
+      const split = href.search(/[?#]/);
+      const path = split < 0 ? href : href.slice(0, split);
+      const suffix = split < 0 ? '' : href.slice(split);
+      const rebased = relative(entry, resolve(source, path));
+      const quote = match[1] !== undefined ? '"' : match[2] !== undefined ? "'" : '';
+      out += text.slice(copied, i) + `url(${quote}${rebased.startsWith('.') ? '' : './'}${rebased}${suffix}${quote})`;
+      copied = url.lastIndex;
+    }
+    i = url.lastIndex - 1;
+  }
+  return out + text.slice(copied);
+}
+
 /**
  * A stylesheet's text as the bundler assembles it: each relative `@import`
  * replaced by the sheet it names, and a sheet already inlined under the same
@@ -115,6 +141,8 @@ interface Seen {
 function assemble(file: string, importers: string[], chain: string[], seen: Seen): string {
   if (importers.includes(file)) throw new Error(`readModuleCss: ${[...importers, file].join(' → ')} imports itself`);
   const text = readFileSync(file, 'utf8');
+  const source = dirname(file);
+  const entry = dirname(importers[0] ?? file);
   let out = '';
   let copied = 0;
   for (let i = 0; i < text.length; ) {
@@ -136,11 +164,11 @@ function assemble(file: string, importers: string[], chain: string[], seen: Seen
     const key = within.join('\n');
     const keys = seen.sheets.get(path) ?? new Set<string>();
     seen.sheets.set(path, keys);
-    out += text.slice(copied, start);
+    out += rebaseUrls(text.slice(copied, start), source, entry);
     copied = i;
     if (keys.has(key)) continue;
     keys.add(key);
     out += wrap(assemble(path, [...importers, file], within, seen), conditions);
   }
-  return out + text.slice(copied);
+  return out + rebaseUrls(text.slice(copied), source, entry);
 }
