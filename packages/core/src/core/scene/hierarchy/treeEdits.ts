@@ -106,22 +106,17 @@ function leftBehind(
   return [...left];
 }
 
-export function createTreeEdits<TData, TLayer extends string, TPose>(
-  env: TreeEditsEnv<TData, TLayer, TPose>,
-): TreeEdits<TData, TLayer, TPose> {
+/** Check that `spec` can be placed, and answer with the `kit:add` payload
+ *  that places it. Throws on an id collision, an unknown layer, a locked
+ *  one (unless `spec` is a page or the page run, which ignore layer locks),
+ *  a locked parent, a layer below the parent's, and page structure with a turned pose (`uprightPages`). */
+function createAddPayload<TData, TLayer extends string, TPose>(env: TreeEditsEnv<TData, TLayer, TPose>) {
   const { nodes, fnFields } = env;
-  const { requireNode, siblingsOf, removalClosure, stageNodeFunctions } = env.store;
+  const { requireNode, siblingsOf } = env.store;
   const { refuse, refuseLayer } = env.locks;
   const { requireLayerIndex, assertSubtreeLayer } = env.layers;
-  const { record, edit } = env.recorder;
-  const { noteArrival, noteDeparture, noteChange } = env.arrivals;
   const ruleReads = { node: (id: string) => nodes.get(id as NodeId), layerIndex: requireLayerIndex };
-
-  /** Check that `spec` can be placed, and answer with the `kit:add` payload
-   *  that places it. Throws on an id collision, an unknown layer, a locked
-   *  one (unless `spec` is a page or the page run, which ignore layer locks),
-   *  a locked parent, a layer below the parent's, and page structure with a turned pose (`uprightPages`). */
-  function addPayload(spec: AddNodeSpec<TData, TLayer, TPose>) {
+  return (spec: AddNodeSpec<TData, TLayer, TPose>) => {
     const id = spec.id ?? env.generateId();
     if (nodes.has(id)) throw new SceneMembershipError(`Scene: id collision on "${id}"`);
     const misfit = validatePlacement(ruleReads, id, spec);
@@ -149,7 +144,21 @@ export function createTreeEdits<TData, TLayer extends string, TPose>(
     if (ahead.length > 0) payload.dependedBy = ahead;
     // Assigned rather than spread into the literal: a spread after named fields is V8's slow clone.
     return Object.assign(payload, statedFields(spec), recordedFns(fnFields, spec as unknown as FnBearingNode));
-  }
+  };
+}
+
+export function createTreeEdits<TData, TLayer extends string, TPose>(
+  env: TreeEditsEnv<TData, TLayer, TPose>,
+): TreeEdits<TData, TLayer, TPose> {
+  const { nodes, fnFields } = env;
+  const { requireNode, siblingsOf, removalClosure, stageNodeFunctions } = env.store;
+  const { refuse } = env.locks;
+  const { requireLayerIndex, assertSubtreeLayer } = env.layers;
+  const { record, edit } = env.recorder;
+  const { noteArrival, noteDeparture, noteChange } = env.arrivals;
+  const ruleReads = { node: (id: string) => nodes.get(id as NodeId), layerIndex: requireLayerIndex };
+
+  const addPayload = createAddPayload(env);
 
   function removeMany(rootIds: readonly NodeId[], options?: RemoveOptions): void {
     if (rootIds.length === 0) return;
