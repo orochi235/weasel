@@ -1,0 +1,512 @@
+{
+ "run": 2737,
+ "areas": [
+  {
+   "area": "core.canvas.sceneSlot",
+   "ledgerCommit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "05340daa475d8f7f599ca26ec319f5ab74b5dba7",
+     "defects": [
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/sceneSlot/buildSceneLayer.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/sceneSlot/buildSceneLayer.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/reach/planeCrossings.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/sceneSlot/buildSceneLayer.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/sceneSlot/buildSceneLayer.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/sceneSlot/buildSceneLayer.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/sceneSlot/buildSceneLayer.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/sceneSlot/buildSceneLayer.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/sceneSlot/sceneSlotWalk.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/sceneSlot/buildSceneLayer.ts",
+        "packages/core/src/canvas/sceneSlot/sceneSlotWalk.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/canvas/sceneSlot/buildSceneTree.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/sceneSlot/buildSceneTree.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/sceneSlot/buildSceneTree.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/sceneSlot/buildSceneTree.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/sceneSlot/buildSceneTree.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/sceneSlot/proposedWalk.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/sceneSlot/overChildren.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/canvas/sceneSlot/overChildren.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/sceneSlot/sceneSlotWiring.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Tile bakes culled paint before post-processing (scour) | fixed `3759dcaf23`. Each post-processed bake walks the full layer, and scene damage invalidates all its tiles.",
+       "sha": "37623aaa96"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Tile previews missed paint moved by post-processing (scour) | fixed `3759dcaf23`. The full-layer bake and invalidation also apply here.",
+       "sha": "37623aaa96"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Tiled descendants used the wrong zoom for ancestor rungs (scour) | fixed `210979c4f6`. Recorded when cross-plane rungs require live drawing in `docs/unruled.md`.",
+       "sha": "cc2bd64b53"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Custom tile planes bypassed cross-plane eligibility (scour) | fixed `210979c4f6`.",
+       "sha": "cc2bd64b53"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Bare tiled adapters missed cross-plane clips (scour) | fixed `210979c4f6`. Each bare tiled parallax layer walks its adapter and checks ancestor chains per frame, with temporary storage growing with the visited nodes.",
+       "sha": "cc2bd64b53"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Tiles retained stale ghost source pixels (scour) | fixed `f2569f7116`. Recorded the ghost damage rule in `docs/unruled.md`.",
+       "sha": "6804eb20a1"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Bare tiles retained paint from a replaced painter (scour) | fixed `f2569f7116`. Bare tiled layers sort nonempty hidden ID sets when evaluating dependencies. Recorded painter invalidation in `docs/unruled.md`.",
+       "sha": "6804eb20a1"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Custom overlays replaced proposal coverage (scour) | fixed `3759dcaf23`.",
+       "sha": "37623aaa96"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Bare derived clips used a different frame from paint (scour) | fixed `13560aa1c9`.",
+       "sha": "16dee0b6d2"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Flat slots reordered over-children markers (scour) | fixed `1e5fecca10`.",
+       "sha": "8f870c1fc5"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Paint ignored child-specific adapter frames (scour) | fixed `6cae64551a`. Composing walks keep a frame record per visited container and resolve `childFrame` per child. Median time for 5,000 synthetic walks rose from 15.2 to 16.6 ms with 20 siblings and from 683.5 to 735.5 ms with 1,000.",
+       "sha": "e4fc0304f7"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Null parent poses skipped composition (scour) | fixed `6cae64551a`. The same frame-record and per-child costs apply.",
+       "sha": "e4fc0304f7"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Deep trees overflowed the walk stack (scour) | fixed `7d38c34bbe`. Pending state grows with nesting depth. Painting, adapter picking, and reach indexing passed at 15,000 nodes. Median time for 5,000 synthetic walks rose from 17.1 to 18.8 ms with 20 siblings and from 803.9 to 861.9 ms with 1,000.",
+       "sha": "369c1f7991"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Source culling removed visible stand-in copies (scour) | fixed `92df5afb8f`.",
+       "sha": "c845938d51"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Stand-in copies interleaved bodies and badges (scour) | fixed `29615bf666`.",
+       "sha": "4a910b51a2"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Kept proposals inherited committed picking IDs (scour) | fixed `1487a33e5b`. Kept nodes check their own picking eligibility before inheriting an ID.",
+       "sha": "296032f3cf"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Empty splitter results shared mutable state (scour) | fixed `03286a79a5`.",
+       "sha": "0f6d4aeeab"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Large over-children groups exceeded the argument limit (scour) | fixed `a0f0a4b5f9`.",
+       "sha": "587c6d5030"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] SceneCanvas accepted geometry callbacks it replaced (scour) | fixed `9bbb227ed9`. Recorded scene ownership in `docs/unruled.md` and documented the type migration.",
+       "sha": "d4fc212d4b"
+      }
+     ],
+     "commits": 32,
+     "branch": "scour2737-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 78,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3776,
+       "total": 3776
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 2.8224427677419355,
+     "minutes": 23.712490322580646
+    }
+   ]
+  },
+  {
+   "area": "core.canvas.lod",
+   "ledgerCommit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "05340daa475d8f7f599ca26ec319f5ab74b5dba7",
+     "defects": [
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/sceneSlot/buildSceneTree.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Nested fades repeatedly walked shared descendants (scour) | fixed `035679d8a3`. Active fades keep temporary membership sets proportional to the two child lists. After the walk refactor, median time for 20 nested fade frames fell from 39.1 to 0.33 ms. Median time for 5,000 settled frames went from 27.2 to 25.5 ms with 20 nodes and from 1,285.6 to 1,194.8 ms with 1,000. Recorded fade ordering in `docs/unruled.md`.",
+       "sha": "840b9b3536"
+      }
+     ],
+     "commits": 32,
+     "branch": "scour2737-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 78,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3776,
+       "total": 3776
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.1485496193548387,
+     "minutes": 1.2480258064516128
+    }
+   ]
+  },
+  {
+   "area": "core.canvas.shapeTrait",
+   "ledgerCommit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "05340daa475d8f7f599ca26ec319f5ab74b5dba7",
+     "defects": [
+      {
+       "id": "D13",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/canvas/shapeTrait/NodeShape.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/canvas/shapeTrait/NodeShape.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/shapeTrait/NodeShape.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/shapeTrait/nodeShapeRegistry.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/canvas/shapeTrait/nodeShapeRegistry.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/canvas/deps/hitTestArea.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/deps/hitTestArea.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/nodeDraw/defaultDrawOne.ts",
+        "packages/text-tools/src/node/textPainter.ts",
+        "packages/core/src/canvas/bounds/contentLabelBounds.ts",
+        "packages/core/src/canvas/bounds/drawnBounds.ts",
+        "packages/core/src/canvas/lod/rungsNow.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/shapeTrait/overlaidLabel.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/shapeTrait/inheritedPaints.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/shapeTrait/sceneShapes.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Painter memo conflated path and unsupported poses (scour) | fixed `3f7b8c3955`.",
+       "sha": "bdd0f9c8e1"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Failed rebuilds marked stale geometry current (scour) | fixed `0d163930e3`.",
+       "sha": "7f104ed598"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Preview silhouettes survived a painter change (scour) | fixed `8f3e52c066`.",
+       "sha": "f3847ffbdc"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Temporary registries left memo entries on long-lived nodes (scour) | fixed `c2e8fd3101`. After collecting 30,000 registries, retained heap fell from 11.6 to 3.2 MB and node-owned slots fell from 60,004 to 2. Median time for 100,000 lookup pairs fell from 24.7 to 22.8 ms for the default registry and from 37.1 to 23.5 ms for a scene registry.",
+       "sha": "7079bcb3ee"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Structural registry wrappers crashed lookup (scour) | fixed `ae4964266c`.",
+       "sha": "0f5b8d95e2"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Multipart picking bypassed the winning painter (scour) | fixed `b3a89f4335`. Multipart queries check the winning painter and can measure its silhouette for area reach. The point-query prefilter outside this area can still reject custom ink beyond the source path.",
+       "sha": "aa365fa4cb"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Area picking used scalar widths for pixel strokes (scour) | fixed `934d243f48`.",
+       "sha": "0766bdf8de"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Application text fields suppressed kit labels (scour) | fixed `0c5ee3f617`.",
+       "sha": "9273f43921"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Non-string labels entered text runs (scour) | fixed `0c5ee3f617`.",
+       "sha": "9273f43921"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Explicit inherited paint lost context identity (scour) | fixed `b29e66ca22`.",
+       "sha": "c3ab85dfd3"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Scene wrappers accepted contexts with required custom fields (scour) | fixed `4f37905317`.",
+       "sha": "ffd9071673"
+      }
+     ],
+     "commits": 32,
+     "branch": "scour2737-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 78,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3776,
+       "total": 3776
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.6340458129032258,
+     "minutes": 13.728283870967743
+    }
+   ]
+  }
+ ],
+ "commit": "05340daa475d8f7f599ca26ec319f5ab74b5dba7",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-02T09:31:06.953Z",
+ "queuedAt": "2027-01-02T10:38:41.224Z",
+ "finished": "2027-01-02T10:38:41.566Z"
+}

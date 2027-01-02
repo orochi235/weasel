@@ -1,0 +1,1120 @@
+{
+ "area": "core.canvas.shapeTrait",
+ "commit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+ "files": [
+  "packages/core/src/canvas/shapeTrait/NodeShape.ts",
+  "packages/core/src/canvas/shapeTrait/inheritedPaints.ts",
+  "packages/core/src/canvas/shapeTrait/nodeOutline.ts",
+  "packages/core/src/canvas/shapeTrait/nodeShapeRegistry.ts",
+  "packages/core/src/canvas/shapeTrait/nodeShapeTypes.ts",
+  "packages/core/src/canvas/shapeTrait/overlaidLabel.ts",
+  "packages/core/src/canvas/shapeTrait/poseRotation.ts",
+  "packages/core/src/canvas/shapeTrait/sceneShapes.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.3982413,
+   "minutes": 1.5963333333333334,
+   "at": "2027-01-02T08:18:26.701Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4684302,
+   "minutes": 1.9712333333333334,
+   "at": "2027-01-02T08:20:27.342Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.5069251,
+   "minutes": 2.420983333333333,
+   "at": "2027-01-02T08:22:55.431Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.48686170000000006,
+   "minutes": 2.08555,
+   "at": "2027-01-02T08:25:03.544Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.46300359999999996,
+   "minutes": 2.1438,
+   "at": "2027-01-02T08:27:15.382Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The default registry's id-conflict check does not see the built-in shapes it already holds",
+   "where": "packages/core/src/canvas/nodeShapeRegistry.ts:122 (createNodeShapes → register)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part2",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D6",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "resetNodeShapesForTests leaves the memoized evaluation order still serving the painters it removed",
+   "where": "packages/core/src/canvas/nodeShapeRegistry.ts:113 (resetNodeShapesForTests)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D8",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part2",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D13",
+     "sightings": [
+      5,
+      10,
+      11
+     ]
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Replacing a built-in painter in a registry created with createNodeShapes({ parent: null }) splices it out of the shared builtins/fallback arrays, so it disappears from unrelated canvases and stays missing after the replacement is disposed",
+   "where": "packages/core/src/canvas/nodeShapeRegistry.ts:124",
+   "severity": "medium",
+   "scenario": "Replacing kit:rect-fallback with replace: true in a parentless registry leaves ordinary rectangles in unrelated scenes without their fallback painter, even after the replacement is disposed",
+   "cause": "parent === null is taken to mean the registry owns the shared built-in arrays",
+   "size": "function",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D19",
+    "sightings": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "The draw callback contract promises one call per node, which is wrong during a two-paint fade",
+   "where": "packages/core/src/canvas/nodeShapeTypes.ts:73 (SceneViewDrawOne)",
+   "severity": "low",
+   "scenario": "A consumer wraps `defaultDrawOne` with paint accounting that assumes the documented single call. With a custom ladder fading between two rungs that walk children, `paintAt` invokes the callback for both rungs in one visit. The callback contract should describe both calls.",
+   "size": "line",
+   "cause": "callback documentation predates rung fades",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D35",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Per-scene painter registrations accumulate across standalone exports",
+   "where": "packages/core/src/canvas/nodeShapeRegistry.ts:54 (makeNodeShapes, scopedShapeClaims)",
+   "severity": "medium",
+   "scenario": "Follow the text-tools README to register TEXT_PAINTER on each temporary export scene. After the export and scene are released, the module-level scoped set still holds each registry because the recipe does not retain and call its disposer. Each export adds another registry, and a scene-less editable-path lookup scans those abandoned registries.",
+   "size": "design",
+   "cause": "global strong references to scene-owned registries",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D47",
+    "sightings": [
+     9,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Replacing a default built-in removes it from independent registries",
+   "where": "packages/core/src/canvas/nodeShapeRegistry.ts:137 (makeNodeShapes)",
+   "severity": "medium",
+   "scenario": "Create a parentless registry for an export, then register a replacement for kit:rect-fallback through registerNodeShape with replace enabled. The default registry splices the old painter out of the shared fallbacks. The independent registry never sees the replacement because it has no default ancestor, and plain rects there lose their painter. Its shared built-ins should remain available.",
+   "size": "design",
+   "cause": "default-registry replacement mutates the built-in tiers shared by independent roots",
+   "confidence": "sure",
+   "recurs": "D19",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D56",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Trim hit-test reads a flipped rect's outline differently depending on whether the pose has a frame",
+   "where": "packages/core/src/canvas/NodeShape.ts:263 (trimmedOutlineOf)",
+   "severity": "low",
+   "scenario": "a rect-silhouette node with a negative width or height (flipped by a resize) and a stroke trim. With no pose frame, `trimmedOutlineOf` measures the trim along `sil`, which `findShapeSilhouette` built from `positiveBox(sil)`. Give the same node a rotation and it measures along `localSilhouette(...)`, which is the raw painter rect with no `positiveBox`, so the trim's start corner and direction differ. The trimmed span that `shapeCoversPoint` grabs then moves to a different part of the outline just because the node turned. Both paths should normalize the same way.",
+   "fix": [
+    "packages/core/src/canvas/NodeShape.ts"
+   ],
+   "size": "line",
+   "cause": "positiveBox applied on one path only",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D124",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.views",
+     "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+     "id": "D12",
+     "sightings": [
+      12
+     ]
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The painter memo is keyed on `data` alone, so a node that changes `kind` but keeps the same `data` keeps its old painter",
+   "where": "packages/core/src/canvas/NodeShape.ts:107 (findNodeShape)",
+   "severity": "low",
+   "scenario": "A painter's `matches` tests `node.kind` (the normal way to claim a kind of node). An op changes a node's `kind` but keeps its `data` object. The slot key captures only whether the pose is rect-shaped and whether the node derives a path, and `nodeMemo` keys on the `data` reference, so `findNodeShape` keeps returning the painter matched for the old kind. Painting, silhouette, ink and picking all go on using the wrong painter until `data` is replaced or a painter registers. The key should also carry `node.kind`, or the memo should key on the node.",
+   "fix": [
+    "packages/core/src/canvas/NodeShape.ts"
+   ],
+   "size": "line",
+   "cause": "memo key omits fields `matches` reads",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D129",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.views",
+     "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+     "id": "D26",
+     "sightings": [
+      29
+     ]
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The memoized painter stays stale when a pose edit changes the result of a custom shape predicate",
+   "where": "packages/core/src/canvas/NodeShape.ts:107 (findNodeShape)",
+   "severity": "medium",
+   "scenario": "Register a high-priority painter whose matches uses node.pose.width to switch wide marks to a different visual. Resize a mark across the threshold with a pose edit. Both widths land in the same rect slot, and data and kind stay unchanged, so the old painter keeps drawing and supplying hit geometry.",
+   "size": "function",
+   "cause": "painter memo key omits the pose read by matches",
+   "confidence": "sure",
+   "fix": [
+    "packages/core/src/canvas/NodeShape.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D132",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.views",
+     "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+     "id": "D39",
+     "sightings": [
+      43,
+      44,
+      45,
+      46
+     ]
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A stretched solid stroke can be visible where point picking misses it",
+   "where": "packages/core/src/canvas/NodeShape.ts:295 (shapeCoversPoint)",
+   "severity": "medium",
+   "scenario": "Give an unfilled rect a centered solid 10-world-unit stroke and a pose transform [2, 0, 0, 1]. The renderer scales the stroke's horizontal reach on a vertical side to 10 world units outside the transformed silhouette. A point 8 units outside that side is on the stroke, but the solid branch passes the unscaled 5-unit reach to inkCovers. The dashed branch builds the region through the pose frame, and area picking also builds a transformed stroke region.",
+   "fix": [
+    "packages/core/src/canvas/nodeShapes/pickOutline.ts"
+   ],
+   "size": "function",
+   "cause": "local stroke reach compared with world distance",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     5
+    ]
+   },
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D133",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.views",
+     "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+     "id": "D40",
+     "sightings": [
+      43,
+      44
+     ]
+    }
+   },
+   "firstOccasion": 1,
+   "reach": "occasional"
+  },
+  {
+   "id": "D11",
+   "claim": "Derived geometry is dropped when the point picker asks the painter for ink, so the pick tests the wrong geometry",
+   "where": "packages/core/src/canvas/NodeShape.ts:284 (shapeCoversPoint)",
+   "severity": "medium",
+   "scenario": "Register a painter for derived nodes that uses NodeInkCtx.derivedPath to report whether its current derived polygon is filled or only stroked. Pick inside a filled polygon supplied as opts.derivedPath. The outline and the scene picker's prefilter receive the path, but the narrow ink check receives undefined and can reject the visible interior.",
+   "size": "line",
+   "cause": "derivedPath omitted from the ink context",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D136",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.views",
+     "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+     "id": "D47",
+     "sightings": [
+      44,
+      45
+     ]
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Dashed stroke picking caches the stroke region's geometry across changes to a painter's ink, so picks test stale geometry",
+   "where": "packages/core/src/canvas/NodeShape.ts:329 (strokeRegionIn)",
+   "severity": "medium",
+   "scenario": "Call shapeStrokeRegions for the same node and pose with two NodeInk arguments, first a 2-unit stroke and then a 10-unit stroke, with the same options and silhouette. The second query returns the first stroke's region. The cache compares the silhouette, inherited paint and dash scale and ignores the explicit stroke geometry argument.",
+   "fix": [
+    "packages/core/src/canvas/NodeShape.ts"
+   ],
+   "size": "function",
+   "cause": "stroke omitted from region cache key",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D139",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.views",
+     "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+     "id": "D53",
+     "sightings": [
+      46
+     ]
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Built-in painter lookup conflates path poses with other non-rect poses, so a node can get the wrong painter",
+   "where": "packages/core/src/canvas/shapeTrait/NodeShape.ts:105 (findNodeShape)",
+   "severity": "medium",
+   "scenario": "Look up a plain mark with a polygon pose through the default registry, then replace its pose with a non-path pose such as a 3D pose while keeping its data and kind. Both poses use the same pose-independent nonrect slot, so lookup still returns kit:path-pose, which receives a pose it cannot paint. In the reverse order the cached miss prevents painting the polygon.",
+   "size": "function",
+   "cause": "pose category omits path-like versus other nonrect poses",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Marker-only strokes are picked by a disk when no screen transform is supplied",
+   "where": "packages/core/src/canvas/shapeTrait/NodeShape.ts:296 (shapeCoversPoint)",
+   "severity": "medium",
+   "scenario": "Pick a line with a null stroke paint and a self-painted arrowhead using world tolerance, including the default zero. The fallback tests a disk around the anchor using the marker's maximum reach, so a point off the arrow's sides can hit empty space. A pick with a screen transform checks the actual marker regions.",
+   "size": "function",
+   "cause": "exact marker-region test gated on screen-transform tolerance",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A failed silhouette rebuild stamps stale geometry as current",
+   "where": "packages/core/src/canvas/shapeTrait/NodeShape.ts:158 (findShapeSilhouette)",
+   "severity": "medium",
+   "scenario": "Cache a custom painter's silhouette, advance its geometry generation, and have its silhouette callback throw once while the caller catches the failure. Retrying with the same generation returns the old path without calling the painter, even if the callback can now build it. The trim-outline memo also commits its new silhouette reference before rebuilding at line 327, so a failed trim rebuild can likewise leave the old trim cached.",
+   "size": "function",
+   "cause": "freshness keys committed before successful rebuild",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Multipart picking uses built-in ink even when another painter won",
+   "where": "packages/core/src/canvas/shapeTrait/NodeShape.ts:291 (shapeCoversPoint)",
+   "severity": "medium",
+   "scenario": "Install a high-priority custom painter for a multipart derived mark and have it draw and return a silhouette different from the original derived parts. The point query reads the custom silhouette, then discards it for partsCover as soon as derived-part metadata is present. Area stroke queries also use the original parts at line 364. A consumer override can draw one shape while picking another.",
+   "size": "design",
+   "cause": "derived-parts ink dispatch independent of the selected painter",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/deps/hitTestArea.ts"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "A structurally valid parent registry crashes lookup",
+   "where": "packages/core/src/canvas/shapeTrait/nodeShapeRegistry.ts:212 (chainOf)",
+   "severity": "high",
+   "scenario": "Pass createNodeShapes a parent implementing the exported NodeShapes interface, for example a tracing wrapper that delegates register and entries to an existing registry. Calling entries on the child puts an undefined tier into the chain and then throws reading its high tier. The parent type accepts the wrapper but lookup requires the private WeakMap entry installed by the factory. Direct lookup with the wrapper has the same problem in hasOwnShapes.",
+   "size": "design",
+   "cause": "public structural type for a factory-owned identity",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A scope's finalizer can keep the registry it is meant to collect alive",
+   "where": "packages/core/src/canvas/shapeTrait/nodeShapeRegistry.ts:93 (trackScope)",
+   "severity": "high",
+   "scenario": "Create registries with one registered painter each and let the registries and their disposers go out of scope. The finalizer holds the releases set, which holds the per-registration closure created inside hold. That closure shares trackScope's enclosing environment with hold, which closes over the registry for finalizer registration. On runtimes retaining that shared closure environment, the registry stays strongly reachable, so its finalizer cannot clear the hold and repeated scopes accumulate.",
+   "size": "function",
+   "cause": "finalizer-held cleanup closure shares the target's lexical environment",
+   "confidence": "likely",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A text field suppresses a label even when the painter does not draw text",
+   "where": "packages/core/src/canvas/shapeTrait/overlaidLabel.ts:6 (overlaidLabelOf)",
+   "severity": "medium",
+   "scenario": "Draw a custom node with data { label: 'Gate', text: '' } and a painter that leaves drawsLabel unset. The painter opts into the kit overlay, but any non-null text field suppresses it, even an empty string on a node that draws no text. A text field used by the consumer for metadata has the same effect.",
+   "fix": [
+    "packages/core/src/canvas/nodeDraw/defaultDrawOne.ts",
+    "packages/text-tools/src/node/textPainter.ts",
+    "packages/core/src/canvas/bounds/contentLabelBounds.ts",
+    "packages/core/src/canvas/bounds/drawnBounds.ts",
+    "packages/core/src/canvas/lod/rungsNow.ts"
+   ],
+   "size": "design",
+   "cause": "generic data field used as a substitute for painter identity",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Temporary registries leave their lookup values on long-lived nodes",
+   "where": "packages/core/src/canvas/shapeTrait/NodeShape.ts:91 (slotFor), packages/core/src/canvas/shapeTrait/NodeShape.ts:109 (findNodeShape)",
+   "severity": "high",
+   "scenario": "Create a series of temporary parentless registries and query the same long-lived node's painter and silhouette through each. Creating and dropping an empty registry does not bump the memo generation. Each registry's serial still adds distinct entries to the node's memo, including the silhouette, even after the registry is collected. Repeating this can grow that node's memo without bound.",
+   "size": "design",
+   "cause": "registry serials key node-owned storage with no registry-lifetime cleanup",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/shapeTrait/nodeShapeRegistry.ts"
+   ]
+  },
+  {
+   "id": "D21",
+   "claim": "A non-string label escapes a string-returning helper",
+   "where": "packages/core/src/canvas/shapeTrait/overlaidLabel.ts:6 (overlaidLabelOf)",
+   "severity": "medium",
+   "scenario": "Use a generic scene with a mark whose application data is `{ label: 42 }`. The helper returns the number 42 as a string and the default painter builds a text run containing that number. The engine should leave that application field alone or explicitly convert it before creating a text run.",
+   "size": "line",
+   "cause": "unchecked cast of generic node data",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Explicit inherited paint loses the caller's context identity",
+   "where": "packages/core/src/canvas/shapeTrait/inheritedPaints.ts:32 (withInheritedPaints)",
+   "severity": "medium",
+   "scenario": "A caller repeatedly supplies the same context with an explicit inherited paint to a wrapped custom painter that memoizes against the context object. The wrapper promises to pass that context through untouched, but spreads a fresh object on every call and the painter's cache always misses. The paint-bounds wrapper does the same.",
+   "size": "line",
+   "cause": "caller-provided and newly resolved paint share the cloning branch",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Solid stroke picking ignores caps and joins, so the picked area differs from the drawn stroke at ends and corners",
+   "where": "packages/core/src/canvas/shapeTrait/NodeShape.ts:308 (shapeCoversPoint)",
+   "severity": "medium",
+   "scenario": "A horizontal open path with a solid width-10 butt-capped stroke has no paint two units past its endpoint. With zero tolerance the picker still accepts that point because the outline distance test gives every segment a round capsule. The same approximation misses sharp miter tips outside the capsule.",
+   "size": "function",
+   "cause": "solid strokes use centerline distance instead of the painted stroke region",
+   "confidence": "sure",
+   "reach": "ordinary",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A reused preview pose can retain the silhouette of a painter that has since been displaced",
+   "where": "packages/core/src/canvas/shapeTrait/NodeShape.ts:163 (findShapeSilhouette)",
+   "severity": "medium",
+   "scenario": "Register a high-priority custom painter that claims rects based on their stored pose width and returns a small silhouette. Query a mark using a fixed preview pose, then resize its stored pose so the custom painter no longer matches and the rect fallback wins. With the same preview pose reference and data, the silhouette memo still returns the custom silhouette although `findNodeShape` now returns the fallback. The ordinary and varying silhouette slots both omit painter identity.",
+   "size": "function",
+   "cause": "the silhouette key tracks the supplied pose but omits the selected painter",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Area picking builds pixel-width strokes at a different width than rendering draws them",
+   "where": "packages/core/src/canvas/shapeTrait/NodeShape.ts:372 (shapeStrokeRegions)",
+   "severity": "medium",
+   "scenario": "Under a view scale of 4 on x and 1 on y, render an unfilled rectangle with an 8px centered stroke. At the midpoint of a horizontal edge the rendered band extends four world units outside. An intersect region wholly outside the fill and about three units from that edge should hit. Area picking passes the mean zoom as a scalar, so the stroke region it tests extends less than three world units and misses. Copied area picks likewise reduce the copy transform to a scalar.",
+   "fix": [
+    "packages/core/src/canvas/deps/hitTestArea.ts"
+   ],
+   "size": "design",
+   "cause": "the stroke-region query loses the screen-space linear transform",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "The scene wrapper can pass an incomplete custom context as a complete one",
+   "where": "packages/core/src/canvas/shapeTrait/sceneShapes.ts:10 (sceneShapesCtx)",
+   "severity": "medium",
+   "scenario": "Wrap a draw callback whose optional context requires `resource: { draw(): void }` alongside optional `shapes`. The callback validly calls `ctx?.resource.draw()`. Call the wrapper without a context after registering a scene painter. It supplies a context containing only `shapes`, so the callback throws reading `draw` on undefined.",
+   "size": "design",
+   "cause": "the generic cast promises required fields the wrapper cannot supply",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Continuous stroke picking applies marker reach along the whole line, so points well off the stroke's body are picked",
+   "where": "packages/core/src/canvas/shapeTrait/NodeShape.ts:308 (shapeCoversPoint)",
+   "severity": "medium",
+   "scenario": "Draw a long, thin, undashed line with a large painted end marker. At zero tolerance, a point beside the middle of the line, between its half-width and the marker's reach, is accepted even though there is no paint there. The ink reach includes the marker to bound the drawing, and this branch uses that bound as the line's hit radius.",
+   "size": "function",
+   "cause": "a whole-stroke conservative bound is used for exact point picking",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "carried": {
+  "area": "core.canvas.part2_1",
+  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+  "reviewAt": "20771a99452cc2c9394f78f60d69da16d911c0f8",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.2279998,
+    "minutes": 0.11945,
+    "at": "2026-12-04T04:46:14.507Z",
+    "matcher": "claude-opus-5-5",
+    "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+    "findings": 1
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.221854,
+    "minutes": 0.162,
+    "at": "2026-12-04T13:58:08.800Z",
+    "matcher": "claude-opus-5-5",
+    "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
+    "findings": 1
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.1776732,
+    "minutes": 0.16285,
+    "at": "2026-12-24T05:39:21.846Z",
+    "matcher": "claude-opus-5-6",
+    "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.47234370000000003,
+    "minutes": 1.4051833333333335,
+    "at": "2026-12-24T05:40:50.142Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.5497352999999999,
+    "minutes": 1.7417333333333334,
+    "at": "2026-12-24T05:42:37.412Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.5977877,
+    "minutes": 1.9311166666666666,
+    "at": "2026-12-24T05:44:35.492Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.5684514,
+    "minutes": 1.99005,
+    "at": "2026-12-24T05:46:37.435Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 9
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.6619736,
+    "minutes": 2.7661666666666664,
+    "at": "2026-12-27T20:47:20.462Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 9
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.7439199,
+    "minutes": 3.78425,
+    "at": "2026-12-27T20:51:15.953Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/10-codex.md",
+    "costUsd": 1.019867,
+    "minutes": 5.16565,
+    "at": "2026-12-27T20:56:31.796Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 12
+   },
+   {
+    "n": 11,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/11-codex.md",
+    "costUsd": 1.1623299,
+    "minutes": 5.427466666666667,
+    "at": "2026-12-27T21:02:04.221Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 14
+   },
+   {
+    "n": 12,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/12-codex.md",
+    "costUsd": 0.9486108000000001,
+    "minutes": 4.08825,
+    "at": "2026-12-27T21:06:14.219Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 9
+   }
+  ],
+  "after": 7,
+  "lines": 2425,
+  "earlier": [
+   {
+    "area": "core.canvas.part2",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "occasions": [
+     {
+      "n": 1,
+      "source": "codex",
+      "kind": "ingest",
+      "file": "reviews/01-codex.md",
+      "costUsd": 0.14374299999999998,
+      "minutes": 0.23045,
+      "at": "2026-11-25T10:52:05.578Z",
+      "findings": 2
+     },
+     {
+      "n": 2,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/02-claude.md",
+      "costUsd": 1.2007038,
+      "minutes": 3.0037166666666666,
+      "at": "2026-11-25T10:55:10.055Z",
+      "findings": 6
+     },
+     {
+      "n": 3,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/03-claude.md",
+      "costUsd": 1.0654396,
+      "minutes": 2.130133333333333,
+      "at": "2026-11-25T10:57:17.924Z",
+      "findings": 3
+     },
+     {
+      "n": 4,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/04-claude.md",
+      "costUsd": 0.7150877999999999,
+      "minutes": 2.7239,
+      "at": "2026-11-25T11:00:01.426Z",
+      "findings": 4
+     },
+     {
+      "n": 5,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/05-claude.md",
+      "costUsd": 0.6457264,
+      "minutes": 2.5859,
+      "at": "2026-11-25T11:02:36.645Z",
+      "findings": 6
+     },
+     {
+      "n": 6,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/06-claude.md",
+      "costUsd": 0.5931196,
+      "minutes": 2.57035,
+      "at": "2026-11-25T11:05:10.929Z",
+      "findings": 5
+     },
+     {
+      "n": 7,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/07-claude.md",
+      "costUsd": 0.49005119999999996,
+      "minutes": 1.9622000000000002,
+      "at": "2026-11-25T11:07:08.725Z",
+      "findings": 4
+     },
+     {
+      "n": 8,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/08-claude.md",
+      "costUsd": 0.8821802000000001,
+      "minutes": 2.67755,
+      "at": "2026-11-25T11:09:49.443Z",
+      "findings": 5
+     },
+     {
+      "n": 9,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/09-claude.md",
+      "costUsd": 0.5478118000000001,
+      "minutes": 2.2278333333333333,
+      "at": "2026-11-25T11:12:03.178Z",
+      "findings": 3
+     },
+     {
+      "n": 10,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/10-claude.md",
+      "costUsd": 0.5726554000000001,
+      "minutes": 2.1688666666666663,
+      "at": "2026-11-25T11:14:13.380Z",
+      "findings": 6
+     },
+     {
+      "n": 11,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/11-claude.md",
+      "costUsd": 0.5474898000000001,
+      "minutes": 2.1862,
+      "at": "2026-11-25T11:16:24.620Z",
+      "findings": 5
+     },
+     {
+      "n": 12,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/12-claude.md",
+      "costUsd": 0.5445916,
+      "minutes": 1.9907,
+      "at": "2026-11-25T11:18:24.122Z",
+      "findings": 6
+     },
+     {
+      "n": 13,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/13-claude.md",
+      "costUsd": 0.5168146,
+      "minutes": 1.9397000000000002,
+      "at": "2026-11-25T11:20:20.565Z",
+      "findings": 5
+     },
+     {
+      "n": 14,
+      "source": "claude",
+      "kind": "review",
+      "file": "reviews/14-claude.md",
+      "costUsd": 0.8639312,
+      "minutes": 3.3939,
+      "at": "2026-11-25T11:23:44.262Z",
+      "findings": 3
+     }
+    ],
+    "after": 14,
+    "lines": 3822,
+    "kept": 0.662
+   }
+  ],
+  "kept": 0
+ },
+ "reviewAt": "4d56ea073c4a6080c8d2711f14edd3d78defa0ec",
+ "fixMoves": [
+  {
+   "run": 2643,
+   "after": 0,
+   "from": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "to": "d7bf83a5f9c55bd93fe525a0a1a8c191c8a14596",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 0,
+   "from": "d7bf83a5f9c55bd93fe525a0a1a8c191c8a14596",
+   "to": "4d56ea073c4a6080c8d2711f14edd3d78defa0ec",
+   "kept": 0.985
+  }
+ ],
+ "lines": 1106
+}

@@ -1,0 +1,1616 @@
+{
+ "area": "core.canvas.sceneSlot",
+ "commit": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+ "files": [
+  "packages/core/src/canvas/sceneSlot/buildSceneLayer.ts",
+  "packages/core/src/canvas/sceneSlot/buildSceneTree.ts",
+  "packages/core/src/canvas/sceneSlot/overChildren.ts",
+  "packages/core/src/canvas/sceneSlot/proposedWalk.ts",
+  "packages/core/src/canvas/sceneSlot/sceneSlotWalk.ts",
+  "packages/core/src/canvas/sceneSlot/sceneSlotWiring.ts",
+  "packages/core/src/canvas/sceneSlot/wrapNodeOutput.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.6460513999999999,
+   "minutes": 2.9467,
+   "at": "2027-01-02T09:07:58.783Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.7088891,
+   "minutes": 3.420166666666667,
+   "at": "2027-01-02T09:11:26.305Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.5632778,
+   "minutes": 2.5377666666666663,
+   "at": "2027-01-02T09:14:01.440Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.510745,
+   "minutes": 2.3246333333333333,
+   "at": "2027-01-02T09:16:23.601Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.48170080000000004,
+   "minutes": 2.0593333333333335,
+   "at": "2027-01-02T09:18:30.736Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "buildSceneTree computes a container's copies from its world pose, not the pose it is drawn at",
+   "where": "packages/core/src/canvas/buildSceneTree.ts:228 (visitBelow / visit, copiesOf(node, pose))",
+   "severity": "low",
+   "scenario": "a scene with an output grid (`drawnPose` set) holds a symmetry group whose `copiesFromPose` depends on its pose. The walk paints the group, culls it and clips it at `drawn`. Its comment says \"One pose for everything the node draws\", yet it computes the copies (both in `visitBelow` and in the `pushUnderCopies` stand-in) from the unsnapped `pose`. `copiesWithin` and `sceneContentBounds` document that copies are computed from \"the pose it is painted at\". So the copies land off-grid relative to the group's own paint and clip, and zoom-to-fit frames them where they are not painted.",
+   "size": "line",
+   "cause": "`pose` used where `drawn` is meant",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D78",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part1_2",
+     "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+     "id": "D3",
+     "sightings": [
+      1,
+      2,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A stand-in's over-children paint lands below the children its rung keeps in a copy",
+   "where": "packages/core/src/canvas/buildSceneTree.ts:364 (visit)",
+   "severity": "medium",
+   "scenario": "Give a copying container a skip rung that keeps a child, and have its stand-in painter mark a label with overChildren. In the original, the label paints above the kept child. In each copy, pushUnderCopies emits the entire stand-in, including the label, before visitBelow emits the kept child's copy, so the child can cover the label.",
+   "size": "function",
+   "cause": "copied stand-in bypasses over-children split",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D79",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part1_2",
+     "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+     "id": "D10",
+     "sightings": [
+      9
+     ]
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A computed outline clip inherits a container turn that its own paint removes",
+   "where": "packages/core/src/canvas/buildSceneTree.ts:301 (visitBelow)",
+   "severity": "medium",
+   "scenario": "In a composing scene, nest a path-derived mark with clip: 'outline' and children inside a rotated container. The derived path is already in painted dependency coordinates. The mark's painter removes the inherited frame before the scene applies the mark's world frame. visitBelow gives that same path and the world pose directly to ownClipOf, so its outline rotates with the ancestor again. The children are clipped away from the visible outline.",
+   "fix": [
+    "packages/core/src/canvas/derivedPath.ts",
+    "packages/core/src/canvas/buildSceneTree.ts",
+    "packages/core/src/canvas/contentLevels.ts",
+    "packages/core/src/canvas/sceneSlotWiring.ts",
+    "packages/core/src/canvas/sceneSlotWalk.ts"
+   ],
+   "size": "design",
+   "cause": "outline clips bypass derived-path frame correction",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D80",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part1_2",
+     "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+     "id": "D15",
+     "sightings": [
+      9,
+      10,
+      11,
+      12
+     ]
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A reversing level-of-detail fade can make a fading label intercept a click",
+   "where": "packages/core/src/canvas/buildSceneTree.ts:370 (visit)",
+   "severity": "medium",
+   "scenario": "Reverse a fade involving a child-skipping rung whose over-children label overlaps a child that the destination rung shows. The old-on-top drawing explicitly carries no pick IDs, but its over paint still overwrites the destination's CPU picking record. A press on the child can therefore rank the parent above it until the fade ends.",
+   "size": "function",
+   "cause": "outgoing fade paint updates the active over-children record",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D81",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part1_2",
+     "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+     "id": "D16",
+     "sightings": [
+      9
+     ]
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Outline clips ignore a presentation override of the container's shape",
+   "where": "packages/core/src/canvas/buildSceneTree.ts:301 (buildSceneTree.visitBelow)",
+   "severity": "medium",
+   "scenario": "Use a shape mark as a container with clip: 'outline', then apply a data override changing its shape from a rectangle to an ellipse. SceneCanvas can paint the ellipse while still exposing children in the rectangle's corners. The render walk calls ownClipOf on the stored adapter node, as does ContentLevels.clipBoxOf for bounds. The picking source reads the shown node, so those extra pixels can also disagree with picking.",
+   "fix": [
+    "packages/core/src/canvas/buildSceneTree.ts",
+    "packages/core/src/canvas/sceneViewRender.ts",
+    "packages/core/src/canvas/sceneSlotWiring.ts",
+    "packages/core/src/canvas/contentLevels.ts",
+    "packages/core/src/canvas/buildSceneLayer.ts"
+   ],
+   "size": "design",
+   "cause": "clip geometry reads stored presentation data",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D82",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part1_2",
+     "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+     "id": "D21",
+     "sightings": [
+      10,
+      12
+     ]
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "wireSceneSlotToScene builds a fresh scene-wide reach tree for tiles on every call",
+   "where": "packages/core/src/canvas/sceneSlotWiring.ts:85 (wireSceneSlotToScene)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D104",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.viewHooks",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D43",
+     "sightings": [],
+     "from": {
+      "area": "core.canvas.readback",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D4",
+      "sightings": [],
+      "from": {
+       "area": "core.canvas.viewHooks",
+       "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+       "id": "D9",
+       "sightings": [
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Canvas slot clips read geometry in the wrong box under a parent frame",
+   "where": "packages/core/src/canvas/sceneSlotWiring.ts:85 (wireSceneSlotToScene)",
+   "severity": "medium",
+   "scenario": "A container under a translated frame uses clip:'outline' and an override supplies its path in its local box. The slot's clip lookup drops the world pose that buildSceneTree supplies. The clip uses the override path without the parent translation and can cut away every child. The detached scene walk and the pick walk pass the pose to the same resolver and find the translated clip.",
+   "size": "line",
+   "cause": "discarded pose argument",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D112",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.viewHooks",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D95",
+     "sightings": [
+      19
+     ]
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A proposed derived node cannot resolve another proposed node",
+   "where": "packages/core/src/canvas/sceneSlotWiring.ts:70 (wireSceneSlotToScene)",
+   "severity": "medium",
+   "scenario": "A gesture proposes two endpoint marks and a derived connector whose dependsOn names their ids. ProposedNode supports the same derivePath field as an inserted node. The paint walk inserts all three into the preview hierarchy, but the derivation is wired to scene.get, which cannot see the endpoints until commit. A connector derivation that returns null without both endpoints stays invisible during the preview. The detached walk creates the same stored-only derivation lookup.",
+   "fix": [
+    "packages/core/src/canvas/sceneSlotWiring.ts",
+    "packages/core/src/canvas/sceneViewRender.ts",
+    "packages/core/src/canvas/derivedPath.ts"
+   ],
+   "size": "design",
+   "cause": "render hierarchy and derivation lookup read different trees",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D116",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.viewHooks",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D108",
+     "sightings": [
+      20
+     ]
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Canvas rendering and picking use different copy transforms during data previews",
+   "where": "packages/core/src/canvas/sceneSlotWiring.ts:83 (wireSceneSlotToScene)",
+   "severity": "medium",
+   "scenario": "A group supplies a typed copiesFromPose callback that reads the horizontal offset from its node's data. A gesture publishes an override that changes the offset from 100 to 200. The slot hands shown data to drawOne, while buildSceneTree still passes the raw group to the copy callback. Geometric picking reads the shown ancestor, so it looks for the child at the 200-unit copy while the canvas still paints it at 100. Detached rendering also passes the raw group to the tree walk.",
+   "fix": [
+    "packages/core/src/canvas/sceneViewRender.ts",
+    "packages/core/src/canvas/buildSceneTree.ts"
+   ],
+   "size": "design",
+   "cause": "data override applied only to per-node paint and selected reads",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D120",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.viewHooks",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D118",
+     "sightings": [
+      23
+     ]
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "buildSceneLayer's objects path culls a node by its full-paint box even when LOD draws it at a coarser rung",
+   "where": "packages/core/src/canvas/buildSceneLayer.ts:266 (buildSceneLayer, draw, cfg.objects loop)",
+   "severity": "low",
+   "scenario": "slot with `objects`, `cull: true` (or a tile bake, where `culls(dims)` is always true), and a node whose painter has a `ladder` / node with `lod`, zoomed out so `lod.pick` returns a coarser rung (one that draws a stand-in in place of the full paint). The loop runs `if (culled?.(obj, at)) continue;` for every rung, so the node is dropped whenever its full-paint `paintBounds` misses the view, even though the stand-in it would paint reaches the screen. `buildSceneTree` (buildSceneTree.ts:253-255) applies the cull only when `pick === null || pick.rung === 'full'` (\"The cull bounds the full paint, not a coarser rung's\"). One decision, two answers: the adapter-tree path paints the stand-in, the `objects` path drops it.",
+   "fix": [
+    "packages/core/src/canvas/buildSceneLayer.ts"
+   ],
+   "size": "line",
+   "cause": "cull gate not conditioned on rung, duplicated walk logic",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D121",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.views",
+     "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+     "id": "D5",
+     "sightings": [
+      3,
+      14
+     ]
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "buildSceneLayer's objects path picks a node's LOD rung from its undrawn pose while the tree path uses its drawn pose",
+   "where": "packages/core/src/canvas/buildSceneLayer.ts:263 (buildSceneLayer, draw, cfg.objects loop)",
+   "severity": "low",
+   "scenario": "slot with `objects` and a `drawnPose` (a scene's quantize rule). The loop calls `lod.pick(obj, pose, view)` with `pose = toPose(obj)`, then culls and paints at `at = drawnAt(obj, pose)`. `buildSceneTree` uses one pose for \"its rung, its cull, its paint and its clip\" (`lod.pick(node, drawn, v)`, buildSceneTree.ts:248-251). A node whose drawn size sits across a rung threshold from its stored size gets a different rung (and a different hysteresis record in `lodState`) in an `objects` slot than in the tree path for the same node.",
+   "fix": [
+    "packages/core/src/canvas/buildSceneLayer.ts"
+   ],
+   "size": "line",
+   "cause": "rung picked before drawn pose is computed",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D122",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.views",
+     "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+     "id": "D6",
+     "sightings": [
+      3,
+      14,
+      18
+     ]
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "toPose shim built with Object.create breaks adapters that use private fields or write to `this`",
+   "where": "packages/core/src/canvas/buildSceneLayer.ts:244 (buildSceneLayer draw, hierarchicalAdapter)",
+   "severity": "medium",
+   "scenario": "with `cfg.toPose` set, a new `Object.create(a)` object stands in for the adapter on every draw, and every adapter method runs with `this` set to that object. A class adapter with `#private` fields throws `TypeError: Cannot read private member` on its first `getChildren`/`getLayers` call. One that caches in `this.x = …` writes the cache onto the throwaway shim, so the cache is lost on every frame. The comment says the shim keeps prototype methods reachable, but they still run against the wrong receiver. The fix is a wrapper that forwards each call bound to `a`.",
+   "size": "function",
+   "cause": "prototype shim changes method receiver",
+   "confidence": "sure",
+   "fix": [
+    "packages/core/src/canvas/buildSceneLayer.ts",
+    "packages/core/src/canvas/buildSceneLayer.adapters.test.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D125",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.views",
+     "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+     "id": "D17",
+     "sightings": [
+      15,
+      16,
+      28,
+      29,
+      35,
+      39
+     ]
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "recordDebug dereferences the pose without a guard, so a debug sink throws when a node has no pose",
+   "where": "packages/core/src/canvas/buildSceneLayer.ts:283 (recordDebug)",
+   "severity": "low",
+   "scenario": "debug overlay on (`debugSinkFrom(data)` non-null) with an adapter whose `getPose` answers `undefined`/`null` for a node (or a `toPose` that does) → `(pose as { x?: number }).x` throws a TypeError inside the layer's `draw`, killing the whole frame, where without the debug sink the painter is only asked to draw it.",
+   "fix": [
+    "packages/core/src/canvas/buildSceneLayer.ts"
+   ],
+   "size": "line",
+   "cause": "no null guard on pose",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D126",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.views",
+     "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+     "id": "D19",
+     "sightings": [
+      17
+     ]
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "buildSceneLayer's objects path paints nodes flagged hidden",
+   "where": "packages/core/src/canvas/buildSceneLayer.ts:279 (buildSceneLayer, draw, cfg.objects loop)",
+   "severity": "low",
+   "scenario": "a caller passes `objects` made of scene nodes, one of them `{ hidden: true }`. The hierarchical path prunes it (buildSceneTree goes through the `nodeGates` rule `hidesSubtree`), but the flat loop only skips `hideIds()` and the LOD `'none'` rung, so the hidden node is painted. The same node list painted through the adapter would not show it.",
+   "size": "line",
+   "cause": "missing hidesSubtree gate on flat path",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D128",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.views",
+     "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+     "id": "D23",
+     "sightings": [
+      23
+     ]
+    }
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A derived node's dependency under a frame is read at its local pose when the adapter has neither getParent nor a parent field",
+   "where": "packages/core/src/canvas/buildSceneLayer.ts:190 (toPoseReads, frames.getParent)",
+   "severity": "low",
+   "scenario": "a bare `HierarchicalAdapter` with `composePose`, nodes that don't carry `parent` (the interface asks for neither `getParent` nor `parent`; `buildSceneTree` walks top-down and needs neither), and either a `toPose` or no `getWorldPose`. `composeWorldPose` gets `null` for every parent, so an edge depending on a child of a frame at (50, 0) derives its path from (0, 0). The walk paints that child at (50, 0). Expected: the dependency is read where the walk draws it, or the requirement is stated on the adapter type.",
+   "fix": [
+    "packages/core/src/canvas/buildSceneLayer.ts",
+    "packages/core/src/canvas/buildSceneTree.ts"
+   ],
+   "size": "function",
+   "cause": "parent chain inferred from an optional field",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D130",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.views",
+     "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+     "id": "D30",
+     "sightings": [
+      35
+     ]
+    }
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "buildSceneLayer's flat object lists ignore level-of-detail crossfades",
+   "where": "packages/core/src/canvas/buildSceneLayer.ts:232 (buildSceneLayer)",
+   "severity": "medium",
+   "scenario": "Use a SceneCanvas scene slot with objects and a node whose ladder fades between a box and full paint. Zoom across the rung threshold. lod.pick returns the old and new rung plus blend progress, but the flat loop paints only the new rung, or immediately skips when that rung is none. The hierarchy branch blends the two representations over the configured time.",
+   "size": "function",
+   "cause": "flat paint ignores the fade carried by the rung choice",
+   "confidence": "sure",
+   "fix": [
+    "packages/core/src/canvas/buildSceneLayer.ts",
+    "packages/core/src/canvas/buildSceneTree.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D134",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.views",
+     "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+     "id": "D43",
+     "sightings": [
+      43,
+      46
+     ]
+    }
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Rebuilding a tiled scene layer with a new post-processor keeps old pixels",
+   "where": "packages/core/src/canvas/buildSceneLayer.ts:277 (buildSceneLayers)",
+   "severity": "medium",
+   "scenario": "Bake a tiled layer, then rebuild the same layer with a postProcess callback that colors its output differently. Keep the same scene, tile settings and collapse threshold. The tiles keep their previous pixels because the tile dependency key only records the collapse threshold and the scene damage feed has no change to report.",
+   "size": "line",
+   "cause": "tile invalidation omits postProcess",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D138",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.views",
+     "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+     "id": "D52",
+     "sightings": [
+      45
+     ]
+    }
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Mutating an empty over-children result contaminates later draws",
+   "where": "packages/core/src/canvas/sceneSlot/overChildren.ts:58 (splitOverChildren)",
+   "severity": "high",
+   "scenario": "A consumer uses the exported splitter to append a badge to the returned `over` array for a plain command list. The next unrelated scene node with no over-children commands inherits the badge, because both calls receive the same writable array. Even a node whose painter was skipped can emit that badge.",
+   "size": "function",
+   "cause": "shared mutable empty result",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Splitting a large over-children command throws",
+   "where": "packages/core/src/canvas/sceneSlot/overChildren.ts:63 (splitOverChildren)",
+   "severity": "high",
+   "scenario": "A painter returns one `overChildren` group with a few hundred thousand generated commands. Passing its children as individual arguments to `push` exceeds the engine's argument limit, so the node's frame fails instead of drawing the array.",
+   "size": "line",
+   "cause": "unbounded array spread into function arguments",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Scene wiring drops the slot's per-node alpha",
+   "where": "packages/core/src/canvas/sceneSlot/sceneSlotWiring.ts:88 (wireSceneSlotToScene)",
+   "severity": "medium",
+   "scenario": "Give a SceneCanvas scene slot an `alphaFor` returning 0.25 for a node, with no canvas-level alpha function or preview override. The wired slot paints it fully opaque even though the slot's declared multiplier is 0.25.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/useSceneSlotLayers.ts",
+    "packages/core/src/canvas/SceneCanvas/useScenePicking.ts"
+   ],
+   "size": "design",
+   "cause": "scene wiring replaces the slot callback with the canvas callback",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Child-specific adapter frames are ignored during painting",
+   "where": "packages/core/src/canvas/sceneSlot/buildSceneTree.ts:292 (visitBelow)",
+   "severity": "medium",
+   "scenario": "A composing adapter uses `childFrame(parent, world, child)` to offset one child and returns the unmodified frame when no child is named. The paint walk gives both siblings the unmodified frame, while the world-pose fold supplies the child ID and offsets the intended child. The visible child and its world geometry disagree.",
+   "size": "design",
+   "cause": "one frame is computed for the whole sibling list without a child ID",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A composing bare adapter can paint a derived outline differently from its clip",
+   "where": "packages/core/src/canvas/sceneSlot/sceneSlotWalk.ts:68 (withAdapterDerivedPaths)",
+   "severity": "medium",
+   "scenario": "Put a derived node with an asymmetric path and an outline-clipped child inside a rotated parent. The painter receives the derived path with inherited rotation removed before the slot's pose wrap applies the composed rotation. The default clip instead receives the raw path and applies the composed rotation to it, so the child is clipped to a differently turned outline.",
+   "size": "function",
+   "cause": "the fallback clip lookup bypasses the path conversion used for paint",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A custom tile overlay suppresses proposed nodes elsewhere on the same layer",
+   "where": "packages/core/src/canvas/sceneSlot/buildSceneLayer.ts:297 (buildSceneLayers)",
+   "severity": "medium",
+   "scenario": "A SceneCanvas tiled layer uses `TileOptions.over` to keep one region live. Another view proposes inserting a visible node elsewhere on that layer. Its area stays tiled, and the bake excludes the proposal, so the insertion preview disappears there. The live regions need to cover both requests.",
+   "size": "function",
+   "cause": "caller-supplied live regions replace the built-in proposal regions",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A custom tile plane bypasses the cross-plane fallback",
+   "where": "packages/core/src/canvas/sceneSlot/buildSceneLayer.ts:300 (buildSceneLayers)",
+   "severity": "medium",
+   "scenario": "Supply a tile plane callback returning a view for a tiled parallax layer. Put a node on it below a clipping container on another plane. The custom callback bypasses the crossing check, so the layer bakes with plane mapping disabled and keeps a fixed clip as the camera pans. The layer should draw live while the clip crosses planes.",
+   "size": "function",
+   "cause": "the safety check only runs in the default plane callback",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A null parent pose skips composition even when the adapter defines it",
+   "where": "packages/core/src/canvas/sceneSlot/buildSceneTree.ts:330 (visit)",
+   "severity": "medium",
+   "scenario": "A scene uses a custom pose type of `number | null`, with `null` denoting a frame that doubles the child's local coordinate. A child at 5 under that frame paints at 5. The world-pose fold invokes the composition and gets 10.",
+   "size": "function",
+   "cause": "a valid pose is also the sentinel for no parent frame",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Culling a full-detail stand-in can remove its visible copies",
+   "where": "packages/core/src/canvas/sceneSlot/buildSceneTree.ts:345 (visit)",
+   "severity": "medium",
+   "scenario": "Enable culling and use a custom `full` rung with `children: 'skip'` on a container. Its stand-in is offscreen at the authored location, but a `copiesFromPose` translation puts a copy onscreen. The cull skips the painter at the original pose, leaving the copy with no commands.",
+   "size": "function",
+   "cause": "the per-node cull tests the source before accounting for stand-in copies",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A collapsed container's copies interleave pieces of their paint",
+   "where": "packages/core/src/canvas/sceneSlot/buildSceneTree.ts:358 (visit)",
+   "severity": "medium",
+   "scenario": "A collapsed container has a solid body, a badge painted through `overChildren`, and two overlapping translated copies. The later copy's body should cover the earlier copy's badge in the overlap. Both bodies are emitted before either badge, so the earlier badge shows through the later copy.",
+   "size": "function",
+   "cause": "stand-in copies are emitted separately for the under and over passes",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A deeply nested valid scene can overflow the paint walk",
+   "where": "packages/core/src/canvas/sceneSlot/buildSceneTree.ts:298 (visitBelow)",
+   "severity": "high",
+   "scenario": "Construct a long single-child chain using scene edits, with each container visible. Painting alternates between `visit` and `visitBelow` for every level, so a sufficiently deep chain exhausts the JavaScript stack and the frame fails. The snapshot decoder's depth limit does not apply to a tree built through edits.",
+   "size": "design",
+   "cause": "recursive traversal uses the call stack for scene depth",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A kept proposal writes its committed parent's pixel-picking ID",
+   "where": "packages/core/src/canvas/sceneSlot/buildSceneTree.ts:353 (visit)",
+   "severity": "medium",
+   "scenario": "Propose a child under a committed group whose active stand-in rung keeps that child, for example with a `keeps` callback that returns all supplied children. The proposal adapter returns no pick ID for the child, but the walk uses the stand-in's inherited ID before consulting the adapter. The proposal's pixels can be read as a hit on the committed group, though proposed nodes are meant to pass through the ID frame.",
+   "fix": [
+    "packages/core/src/canvas/sceneSlot/proposedWalk.ts"
+   ],
+   "size": "design",
+   "cause": "inherited pick ID overrides proposal exclusion",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Tiled layers retain the wrong source pixels when ghosting starts or stops",
+   "where": "packages/core/src/canvas/sceneSlot/buildSceneLayer.ts:290 (buildSceneLayers)",
+   "severity": "high",
+   "scenario": "Start a gesture whose handle returns an existing node from `previewIds` alone, so the ghost draws at the effective pose with its ghost alpha and the publisher writes no override. A warm tile keeps the opaque source visible under the ghost because the change in `hideIds` appears in neither tile dependencies nor the damage feed. A tile baked during the gesture can keep the node missing after cancellation. The ghost mask should apply only while the gesture owns the source.",
+   "size": "design",
+   "cause": "gesture-local mask baked into a persistent tile without invalidation",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Tile baking culls source paint before a post-processor can move it",
+   "where": "packages/core/src/canvas/sceneSlot/buildSceneLayer.ts:168 (buildSceneLayer)",
+   "severity": "medium",
+   "scenario": "Use a stable `postProcess` that translates the commands by several tile widths, give the tiled layer explicit destination bounds, and leave `cull` off. An untiled draw emits the translated paint. The destination tile bake forces the pre-paint cull against its own rectangle and drops the node at its source position, leaving no paint for the post-processor to translate.",
+   "size": "function",
+   "cause": "pre-paint cull uses bounds from before the post-processor",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A tiled layer changes which children a parent on another zoom plane shows",
+   "where": "packages/core/src/canvas/sceneSlot/buildSceneLayer.ts:221 (buildSceneLayer)",
+   "severity": "medium",
+   "scenario": "Put a group on a parallax layer with `zoom: 0`, give it a size-dependent rung that skips children, and put its child on a tiled camera-following layer. The live tree picks the group's rung at its fixed scale. Both the tile bake and the tile's in-plane live draw use the child's layer scale for the group, so zooming the camera can make the child appear or disappear even though its parent's screen size stays fixed. There is no cross-plane clip or copy to trigger the existing live fallback.",
+   "fix": [
+    "packages/core/src/canvas/reach/planeCrossings.ts"
+   ],
+   "size": "design",
+   "cause": "a single layer's view used for ancestor rung selection",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "SceneCanvas discards the scene slot's clip callback",
+   "where": "packages/core/src/canvas/sceneSlot/sceneSlotWiring.ts:87 (wireSceneSlotToScene)",
+   "severity": "medium",
+   "scenario": "Supply `layers.scene.clipOf` to a SceneCanvas to clip a group's children through a custom path, and give the group no stored clip. The config accepts the callback, but scene wiring replaces it with the built-in clip reader. That reader returns null and the children paint outside the supplied path.",
+   "size": "design",
+   "cause": "unconditional replacement of a declared slot option",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Flat scene slots reorder over-child markers even though they have no children",
+   "where": "packages/core/src/canvas/sceneSlot/wrapNodeOutput.ts:24 (wrapNodeOutput)",
+   "severity": "medium",
+   "scenario": "A flat slot with `objects` returns `[overChildren([background]), foreground]` from an unrotated, opaque object's painter. The wrapper removes the marked group and appends it after the foreground, so the background can cover the foreground. The marker's contract outside a tree walk is to paint like a group where it sits.",
+   "fix": [
+    "packages/core/src/canvas/sceneSlot/buildSceneLayer.ts",
+    "packages/core/src/canvas/sceneSlot/sceneSlotWalk.ts"
+   ],
+   "size": "function",
+   "cause": "tree-specific partitioning also runs in the flat path",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Tile preview coverage misses proposed paint moved by post-processing",
+   "where": "packages/core/src/canvas/sceneSlot/buildSceneLayer.ts:297 (buildSceneLayers)",
+   "severity": "medium",
+   "scenario": "On a tiled slot, use a stable `postProcess` callback that translates the layer's world commands by more than a tile. Propose a node with both its original and translated locations in view and covered by existing tiles. The default overlay measures the original location through `proposedBoxes`, but the live pass draws the translated paint. The overlay clips that paint away and the destination tile has no proposal baked into it.",
+   "size": "function",
+   "cause": "overlay coverage measured before post-processing",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A bare tiled scene slot draws cross-plane clips in the wrong coordinates",
+   "where": "packages/core/src/canvas/sceneSlot/buildSceneLayer.ts:304 (buildSceneLayers)",
+   "severity": "medium",
+   "scenario": "Use a bare Canvas adapter with a stationary layer and a parallax layer, and tile the layer of a child whose parent clips it from the other layer. With no scene-provided tile source, the default plane resolver accepts the layer. The tile walk disables the camera and applies the clip as if both layers shared a plane. Panning reveals clipped pixels in the wrong place instead of drawing this layer live as the slot contract specifies.",
+   "size": "design",
+   "cause": "Cross-plane detection relies on a tile source that a bare adapter does not install.",
+   "confidence": "sure",
+   "reach": "rare",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Replacing a bare tiled slot's painter can leave old tiles visible",
+   "where": "packages/core/src/canvas/sceneSlot/buildSceneLayer.ts:290 (buildSceneLayers)",
+   "severity": "high",
+   "scenario": "In a bare Canvas adapter slot with tiles and no damage feed, keep the adapter, layer ID, and tile options fixed. Replace `drawOne` with a new callback that fills the same objects blue instead of red. The tile host receives identical dependencies and can keep the red tiles indefinitely. Changing the painter should invalidate the tiles it produced.",
+   "size": "line",
+   "cause": "Bake dependencies omit the source painter, and bare slots have no scene damage source whose identity represents it.",
+   "confidence": "sure",
+   "reach": "occasional",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "carried": {
+  "area": "core.canvas.views",
+  "commit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+  "reviewAt": "0612902756e6c6858928e7c10742cb9a50f2cef8",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/01-claude.md",
+    "costUsd": 1.0648875999999998,
+    "minutes": 1.5880166666666666,
+    "at": "2026-11-30T06:51:05.681Z",
+    "findings": 3
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 0.5707892,
+    "minutes": 1.34755,
+    "at": "2026-11-30T06:52:26.734Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.1896074,
+    "minutes": 3.3781166666666667,
+    "at": "2026-11-30T06:55:49.629Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 0.6590212,
+    "minutes": 1.8135666666666665,
+    "at": "2026-11-30T06:57:38.651Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 0.7783536,
+    "minutes": 2.1125499999999997,
+    "at": "2026-11-30T06:59:45.633Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 0.7576959999999999,
+    "minutes": 2.22125,
+    "at": "2026-11-30T07:01:59.111Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 0.6168049999999999,
+    "minutes": 1.5174833333333333,
+    "at": "2026-11-30T07:03:30.375Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 0.5982886000000001,
+    "minutes": 1.6168500000000001,
+    "at": "2026-11-30T07:05:07.618Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 0.8262571999999999,
+    "minutes": 2.350166666666667,
+    "at": "2026-11-30T07:07:28.827Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 0.5902188,
+    "minutes": 1.5633833333333333,
+    "at": "2026-11-30T07:09:02.852Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 0.566868,
+    "minutes": 1.5115333333333334,
+    "at": "2026-11-30T07:10:33.749Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 0.5156656,
+    "minutes": 1.3271166666666667,
+    "at": "2026-11-30T07:11:53.586Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 0.7053276,
+    "minutes": 1.8869500000000001,
+    "at": "2026-11-30T07:13:47.014Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 14,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/14-claude.md",
+    "costUsd": 0.7018772,
+    "minutes": 2.18385,
+    "at": "2026-11-30T07:15:58.238Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 15,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/15-claude.md",
+    "costUsd": 0.481743,
+    "minutes": 1.2055333333333333,
+    "at": "2026-11-30T07:17:10.804Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 16,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/16-claude.md",
+    "costUsd": 0.5001777999999999,
+    "minutes": 1.4756,
+    "at": "2026-11-30T07:18:39.557Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 17,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/17-claude.md",
+    "costUsd": 0.5908274,
+    "minutes": 1.5400833333333335,
+    "at": "2026-11-30T07:20:12.167Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 18,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/18-claude.md",
+    "costUsd": 0.7145434,
+    "minutes": 1.93095,
+    "at": "2026-11-30T07:22:08.267Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 19,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/19-claude.md",
+    "costUsd": 0.8294250000000001,
+    "minutes": 2.5176666666666665,
+    "at": "2026-11-30T07:24:39.634Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 20,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/20-claude.md",
+    "costUsd": 0.7167851999999999,
+    "minutes": 1.7734833333333333,
+    "at": "2026-11-30T07:26:26.246Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 21,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/21-claude.md",
+    "costUsd": 0.8029492,
+    "minutes": 2.0146333333333333,
+    "at": "2026-11-30T07:28:27.363Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 22,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/22-claude.md",
+    "costUsd": 0.543892,
+    "minutes": 1.5564333333333333,
+    "at": "2026-11-30T07:30:00.968Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 23,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/23-claude.md",
+    "costUsd": 0.723998,
+    "minutes": 2.187533333333333,
+    "at": "2026-11-30T07:32:12.431Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 24,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/24-claude.md",
+    "costUsd": 0.6024828000000001,
+    "minutes": 1.69305,
+    "at": "2026-11-30T07:33:54.338Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 25,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/25-claude.md",
+    "costUsd": 0.6152314000000001,
+    "minutes": 1.4509666666666667,
+    "at": "2026-11-30T07:35:21.727Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 26,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/26-claude.md",
+    "costUsd": 0.490332,
+    "minutes": 1.2659333333333334,
+    "at": "2026-11-30T07:36:37.892Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 27,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/27-claude.md",
+    "costUsd": 0.5474546,
+    "minutes": 1.4956833333333333,
+    "at": "2026-11-30T07:38:07.891Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 28,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/28-claude.md",
+    "costUsd": 0.5924583999999999,
+    "minutes": 1.7656666666666665,
+    "at": "2026-11-30T07:39:54.048Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 29,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/29-claude.md",
+    "costUsd": 0.6372331999999999,
+    "minutes": 1.5857666666666665,
+    "at": "2026-11-30T07:41:29.426Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 30,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/30-claude.md",
+    "costUsd": 0.7032086000000001,
+    "minutes": 1.7777833333333335,
+    "at": "2026-11-30T07:43:16.320Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 31,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/31-claude.md",
+    "costUsd": 1.0953760000000001,
+    "minutes": 2.54595,
+    "at": "2026-11-30T07:45:49.311Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 32,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/32-claude.md",
+    "costUsd": 0.981328,
+    "minutes": 2.741816666666667,
+    "at": "2026-11-30T07:48:34.029Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 33,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/33-claude.md",
+    "costUsd": 1.0447373999999998,
+    "minutes": 2.7652,
+    "at": "2026-11-30T07:51:20.151Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 34,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/34-claude.md",
+    "costUsd": 0.6587008000000001,
+    "minutes": 1.4891166666666669,
+    "at": "2026-11-30T07:52:49.720Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 35,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/35-claude.md",
+    "costUsd": 0.9491768,
+    "minutes": 2.2595333333333336,
+    "at": "2026-11-30T07:55:05.497Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 36,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/36-claude.md",
+    "costUsd": 0.6925436,
+    "minutes": 1.65375,
+    "at": "2026-11-30T07:56:44.930Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 37,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/37-claude.md",
+    "costUsd": 0.6944192,
+    "minutes": 1.9764833333333331,
+    "at": "2026-11-30T07:58:43.739Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 38,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/38-claude.md",
+    "costUsd": 0.7452882000000001,
+    "minutes": 1.9379166666666665,
+    "at": "2026-11-30T08:00:40.206Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 39,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/39-claude.md",
+    "costUsd": 0.6442582000000001,
+    "minutes": 1.6269,
+    "at": "2026-11-30T08:02:18.058Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 40,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/40-claude.md",
+    "costUsd": 0.8751652000000001,
+    "minutes": 2.7262666666666666,
+    "at": "2026-11-30T08:05:01.894Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 41,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/41-codex.md",
+    "costUsd": 0.23907979999999998,
+    "minutes": 0.12718333333333334,
+    "at": "2026-12-04T04:45:38.802Z",
+    "matcher": "claude-opus-5-5",
+    "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+    "findings": 1
+   },
+   {
+    "n": 42,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/42-codex.md",
+    "costUsd": 0.1892452,
+    "minutes": 0.23236666666666667,
+    "at": "2026-12-27T22:20:52.578Z",
+    "matcher": "claude-opus-5-6",
+    "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "findings": 3
+   },
+   {
+    "n": 43,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/43-codex.md",
+    "costUsd": 0.8043243999999999,
+    "minutes": 3.5300333333333334,
+    "at": "2026-12-27T22:24:32.807Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 11
+   },
+   {
+    "n": 44,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/44-codex.md",
+    "costUsd": 0.6525379,
+    "minutes": 2.7744,
+    "at": "2026-12-27T22:27:28.338Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 45,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/45-codex.md",
+    "costUsd": 0.583821,
+    "minutes": 2.4640833333333334,
+    "at": "2026-12-27T22:30:04.083Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 11
+   },
+   {
+    "n": 46,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/46-codex.md",
+    "costUsd": 0.6217108,
+    "minutes": 2.6341666666666663,
+    "at": "2026-12-27T22:32:54.389Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 9
+   }
+  ],
+  "after": 46,
+  "lines": 2629
+ },
+ "reviewAt": "f001f95f1b72d64af03ed7ba0b841c1b395caac3",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "d603428c8d62a5e4708cad20b1e77985eca27e01",
+   "to": "f001f95f1b72d64af03ed7ba0b841c1b395caac3",
+   "kept": 0.944
+  }
+ ],
+ "lines": 1149
+}
