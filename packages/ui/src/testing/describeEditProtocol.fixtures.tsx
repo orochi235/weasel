@@ -87,11 +87,11 @@ function mount<V>(subject: EditSubject<V>, caller: Caller) {
       else expect(log).toHaveLength(1);
     },
     /** The edit so far ended in one commit, with nothing after it, and the last value sent to `onInput` was the same. */
-    expectCommitted() {
+    expectCommitted(from: V = subject.value) {
       expect(log.filter(([kind]) => kind !== 'input')).toHaveLength(1);
       const last = log.at(-1)!;
       expect(last[0]).toBe('change');
-      expect(last[1]).not.toEqual(subject.value);
+      expect(last[1]).not.toEqual(from);
       if (echoes) expect(log.at(-2)).toEqual(['input', last[1]]);
       else expect(log.slice(0, -1)).toEqual(listens && subject.drafts === 'told at commit' ? [['input', last[1]]] : []);
     },
@@ -201,7 +201,7 @@ function releaseCases<V>(subject: EditSubject<V>, setup: Setup<V>): void {
   });
 
   if (elsewhere) it.each(['commit', 'cancel'])("keeps an owner's change to the rest of the value through a %s", (how) => {
-    const { log, write, value, pointer, expectCanceled } = setup();
+    const { write, value, pointer, expectCanceled, expectCommitted } = setup();
     pointer.press();
     pointer.move(pointer.to);
     write(elsewhere);
@@ -210,7 +210,7 @@ function releaseCases<V>(subject: EditSubject<V>, setup: Setup<V>): void {
       expectCanceled(elsewhere(subject.value));
     } else {
       pointer.release(pointer.past);
-      expect(log.at(-1)![0]).toBe('change');
+      expectCommitted(elsewhere(subject.value));
       expect(elsewhere(value())).toEqual(value());
     }
     expect(value()).not.toEqual(subject.value);
@@ -382,12 +382,13 @@ export function describeEditProtocol<V>(name: string, subject: EditSubject<V>): 
     if (entry) describe('entered', () => entryCases(subject, () => mount(subject, caller)));
 
     if (key) it('commits each key step as an edit of its own', () => {
-      const { log, expectCommitted } = mount(subject, caller);
+      const { log, value, expectCommitted } = mount(subject, caller);
       expect(pressKey(subject)).toBe(true);
       expectCommitted();
       log.length = 0;
+      const from = value();
       pressKey(subject);
-      expectCommitted();
+      expectCommitted(from);
     });
   });
 }
