@@ -56,7 +56,7 @@ describe('createScrollOffsets', () => {
 });
 
 it.each([0, Math.PI / 2])('draws and picks a fixed child in its unscrolled frame at rotation %s', (rotation) => {
-  const scene = sceneWith();
+  const { scene } = sceneWith();
   const parent = scene.add({ kind: 'mark', layer: 'main', pose: box(20, 30, 100, 80, rotation), data: {} });
   const fixed = scene.add({ kind: 'mark', layer: 'main', parent, pose: box(10, 5), data: {}, scrollWithParent: false });
   const moving = scene.add({ kind: 'mark', layer: 'main', parent, pose: box(20, 30), data: {} });
