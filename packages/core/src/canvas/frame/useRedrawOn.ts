@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import type { RedrawSource } from '../../core/layers/render';
 import { subscribeToSources } from '../../core/layers/redrawSource';
 import { sameList } from '@weasel-js/registry';
@@ -7,7 +7,7 @@ import { sameList } from '@weasel-js/registry';
  *  holding the same sources does not resubscribe. */
 export function useRedrawOn(sources: readonly RedrawSource[] | undefined, requestRedraw: () => void): void {
   const kept = useSameElements(sources);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const redraw = (): void => { requestRedraw(); };
     return subscribeToSources(kept ?? [])(redraw);
   }, [kept, requestRedraw]);

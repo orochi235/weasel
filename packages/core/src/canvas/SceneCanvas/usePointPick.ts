@@ -6,6 +6,7 @@ import type { View } from 'core/viewport/view';
 import type { Scene } from 'core/scene/types';
 import { asNodeId } from 'core/scene/types';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
+import { composeAlphaFor } from '../sceneSlot/sceneSlotWiring';
 import { scenePointQuery } from './scenePointQuery';
 import type { SceneCanvasGeometry } from './geometryProps';
 import type { WorldPoint } from '@weasel-js/routing';
@@ -13,6 +14,8 @@ import { pixelPickEvery } from '../pixelReads/pixelPick';
 import { scenePickIds } from '../pixelReads/scenePickIds';
 import type { ViewRegistry } from '../subviews/viewRegistry';
 import type { PickView, UseScenePickersArgs } from './useScenePickers';
+
+const noHits = (): string[] => [];
 
 /** A pick view that names a whole camera, or null. */
 export function cameraOf(v: Pick<PickView, 'scale' | 'x' | 'y'> | null): View | null {
@@ -25,6 +28,7 @@ export function cameraOf(v: Pick<PickView, 'scale' | 'x' | 'y'> | null): View | 
  *  walk, less whatever `isPointerInteractive` rejects. */
 export function usePointPick<TData, TLayer extends string, TPose>(args: {
   scene: Scene<TData, TLayer, TPose>;
+  sceneSlotEnabled: boolean;
   d: PoseDescriptor<TPose>;
   pickEveryProp: SceneCanvasGeometry['pickEvery'];
   shapePicking: boolean;
@@ -39,7 +43,7 @@ export function usePointPick<TData, TLayer extends string, TPose>(args: {
   viewRegistry: Pick<ViewRegistry, 'get'> | null;
 }): (world: WorldPoint, view?: PickView | null) => string[] {
   const {
-    scene, d, pickEveryProp, shapePicking, pickTolerancePx, getView,
+    scene, sceneSlotEnabled, d, pickEveryProp, shapePicking, pickTolerancePx, getView,
     alphaOf, layerIsPainted, layerRanks, isPointerInteractive, readIds, lod, viewRegistry,
   } = args;
   // Default pickEvery: walk renderOrder() forward (back-to-front) and collect
@@ -50,6 +54,7 @@ export function usePointPick<TData, TLayer extends string, TPose>(args: {
   // `pose.rotation` directly (the kit's one rotation convention), so rotated
   // shapes pick against their rendered, rotated body without a per-demo override.
   const walk = useMemo(() => {
+    const overrideAlpha = pickEveryProp ? composeAlphaFor(scene) : undefined;
     return (world: WorldPoint, view?: PickView | null): string[] => {
       if (pickEveryProp) {
         const gate = view?.layerIsPainted ?? layerIsPainted;
@@ -63,7 +68,7 @@ export function usePointPick<TData, TLayer extends string, TPose>(args: {
         if (r == null) return [];
         const hits = Array.isArray(r) ? r : [r];
         // The caller is handed the layer gate but not the alpha gate, so that one is applied here.
-        const alpha = view?.alphaOf ?? alphaOf;
+        const alpha = view?.alphaOf ?? alphaOf ?? overrideAlpha;
         return alpha ? hits.filter((id) => alpha(id) > 0) : hits;
       }
       const own = getView?.() ?? null;
@@ -83,9 +88,7 @@ export function usePointPick<TData, TLayer extends string, TPose>(args: {
       const viewLayers = view?.layerIsPainted ?? layerIsPainted;
       const viewRanks = view?.layerRanks ?? layerRanks;
       const camera = cameraOf(asked);
-      // A view reads what it drew itself: this canvas's own, or one declared on it.
-      const inner = view?.viewId != null && viewRegistry?.get(view.viewId) ? view.viewId : null;
-      const rungs = inner !== null || (own && askedOwnView(view, own, viewRegistry)) ? lod?.(inner) : undefined;
+      const rungs = pickLod(view, own, viewRegistry, lod);
       // No `getPose`: the scene's painted poses are the adapter's world poses
       // (`useScenePickers.index.test.tsx`), and they let the index serve the walk.
       const src = scenePickSource<TData, TLayer, TPose>(scene, {
@@ -106,7 +109,7 @@ export function usePointPick<TData, TLayer extends string, TPose>(args: {
     return (world: WorldPoint, view?: PickView | null): string[] =>
       walk(world, view).filter((id) => isPointerInteractive(id) !== false);
   }, [walk, isPointerInteractive]);
-  return wiredHitBody;
+  return sceneSlotEnabled ? wiredHitBody : noHits;
 }
 
 /** `hits` less what the shape walk passes over and an id frame cannot know: a locked node, one
@@ -122,6 +125,14 @@ function reachableHits<TData, TLayer extends string, TPose>(
     const node = scene.get(asNodeId(id));
     return node !== undefined && passesPickGates(src, node as unknown as PickCandidate<TPose>);
   });
+}
+
+export function pickLod(
+  view: PickView | null | undefined, own: PickView | null,
+  registry: Pick<ViewRegistry, 'get'> | null, lod: UseScenePickersArgs<unknown, string, unknown>['lod'],
+) {
+  const inner = view?.viewId != null && registry?.get(view.viewId) ? view.viewId : null;
+  return inner !== null || (own && askedOwnView(view, own, registry)) ? lod?.(inner) : undefined;
 }
 
 /** Whether a pick asked with `view` is asked for the surface's own camera and gates, which

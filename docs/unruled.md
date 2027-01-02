@@ -13110,3 +13110,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   solid paint. Token reports undetermined when the topmost paint is generated because it cannot
   resolve a pseudo-element's declaration. Generated text and image content are undetermined
   (`forge.shell.loupe.lenses` D57).
+
+## Tile damage on scene layers
+
+- 2027-01-01 (the ruling’s direction, scour fix 2699): A scene layer’s custom damage feed adds
+  to its scene-owned damage. The host drains each feed once and keeps each feed’s reach.

@@ -25,7 +25,7 @@ import type { CanvasExtensionApi } from '../extension/canvasExtension';
 import { useOptionalViewRegistry, type ViewRegistry } from '../subviews/viewRegistry';
 import { useChromeBoxes } from './useChromeBoxes';
 import { gateSnapshot } from '../sceneView/sceneLayerPaint';
-import { cameraOf, usePointPick } from './usePointPick';
+import { cameraOf, pickLod, usePointPick } from './usePointPick';
 
 /**
  * Default grab slop around a shape's outline, in screen pixels.
@@ -100,6 +100,7 @@ export interface UseScenePickersArgs<TData, TLayer extends string, TPose> {
   /** `<SceneCanvas isPointerInteractive>`: a node it rejects is left out of every hit, so
    *  whatever is beneath it answers instead. */
   isPointerInteractive?: (id: string) => boolean;
+  sceneSlotEnabled?: boolean;
   /** The surface's id frames, which `geometry.picking: 'pixels'` reads. Where
    *  they cannot be read at once (WebGPU), the pick walks the shapes instead. */
   readIds?: () => CanvasExtensionApi['readIdsSync'] | null;
@@ -175,7 +176,7 @@ export function useScenePickers<TData, TLayer extends string, TPose>(
     scene, d, pickEveryProp, shapePicking, pickTolerancePx, getView,
     alphaOf, layerIsPainted, layerRanks, isPointerInteractive,
     readIds: picking === 'pixels' ? readIds : undefined,
-    lod, viewRegistry,
+    lod, viewRegistry, sceneSlotEnabled: args.sceneSlotEnabled !== false,
   });
 
   // Read through a ref: what is keyed on these would otherwise be rebuilt every render by an inline `getView`.
@@ -190,17 +191,19 @@ export function useScenePickers<TData, TLayer extends string, TPose>(
 
   const between = useCallback((from: string, to: string, viewId?: string | null) => {
     const view = askedBy(viewId);
-    const asking = view ?? getViewRef.current?.() ?? null;
+    const own = getViewRef.current?.() ?? null;
+    const asking = view ?? own;
+    const rungs = pickLod(view, own, viewRegistry, lod);
     const camera = cameraOf(asking);
     const source = scenePickSource<TData, TLayer, TPose>(scene, {
       alphaOf: view?.alphaOf ?? alphaOf,
       layerIsPainted: view?.layerIsPainted ?? layerIsPainted,
       layerRanks: view?.layerRanks ?? layerRanks,
       ...(camera ? { camera } : {}),
+      ...(rungs ? { lod: rungs } : {}),
     });
-    const ids = centersAmong(() => source, d, asking ? meanScale(asking.scale) : undefined)(from, to);
-    return isPointerInteractive ? ids.filter((id) => isPointerInteractive(id) !== false) : ids;
-  }, [scene, d, alphaOf, layerIsPainted, layerRanks, isPointerInteractive, getViewRef, askedBy]);
+    return centersAmong(() => source, d, asking ? meanScale(asking.scale) : undefined, isPointerInteractive)(from, to);
+  }, [scene, d, alphaOf, layerIsPainted, layerRanks, isPointerInteractive, getViewRef, askedBy, viewRegistry, lod]);
   const selectRange = useMemo<SelectRangeDep>(() => ({
     at: (level, viewId) => rangeAmong((from, to) => between(from, to, viewId), adapter, level),
   }), [between, adapter]);
