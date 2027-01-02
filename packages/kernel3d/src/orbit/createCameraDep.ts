@@ -40,9 +40,19 @@ export function createCameraDep<TData, TLayer extends string>(
   let pending: Camera3d[] = [];
   const reconcile = (): Camera3d => {
     const shown = vp().camera;
-    const identity = pending.indexOf(shown);
-    const at = identity >= 0 && identity === pending.lastIndexOf(shown)
-      ? identity : pending.findIndex((camera) => sameCamera(camera, shown));
+    let oldest = -1;
+    let identity = -1;
+    for (let i = 0; i < pending.length; i++) {
+      const candidate = pending[i];
+      if (oldest < 0 && sameCamera(candidate, shown)) oldest = i;
+      if (candidate !== shown) continue;
+      if (identity >= 0) {
+        identity = -1;
+        break;
+      }
+      identity = i;
+    }
+    const at = identity >= 0 ? identity : oldest;
     if (at < 0) pending = [];
     else if (at > 0) pending.splice(0, at);
     // The write itself rather than the viewport's copy of it: a drag knows its own writes by identity.
