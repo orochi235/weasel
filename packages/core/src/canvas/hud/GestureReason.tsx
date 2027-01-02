@@ -31,6 +31,7 @@ export interface GestureReasonProps {
    *  publishing: the surface's or a `<CanvasView>`'s. */
   canvasApi?: (Pick<CanvasExtensionApi, 'subscribeFrame'> & Partial<Pick<CanvasExtensionApi, 'surface' | 'getSurfaceRect'>>) | null;
   worldToClient?: CanvasProps['worldToClient'];
+  detached?: boolean;
 }
 
 /** The pointer's client point, and what to say there. */
@@ -41,16 +42,17 @@ interface Source { dispatcher: Dispatcher; toClient: (canvas: HTMLElement, x: nu
 
 /** The first `reason` overlay of the in-flight gestures, shown beside the pointer: the surface's, then each
  *  `<CanvasView>`'s, each placed through the camera of the view it runs in. */
-export function GestureReason({ dispatcher, canvasRef, viewRef, canvasApi, worldToClient }: GestureReasonProps) {
+export function GestureReason({ dispatcher, canvasRef, viewRef, canvasApi, worldToClient, detached }: GestureReasonProps) {
   const [shown, setShown] = useState<Shown | null>(null);
   const registry = useOptionalViewRegistry();
   const views = useSyncExternalStore(registry?.subscribe ?? NO_SUBSCRIBE, registry?.getVersion ?? NO_VERSION);
   useEffect(() => {
     const sources: Source[] = [];
+    const attached = detached ? null : canvasApi;
     if (dispatcher) {
       sources.push({
         dispatcher,
-        toClient: (canvas, x, y) => surfaceWorldToClient(canvas, viewRef.current, x, y, worldToClient, canvasApi),
+        toClient: (canvas, x, y) => surfaceWorldToClient(canvas, viewRef.current, x, y, worldToClient, attached),
       });
     }
     for (const r of registry?.list() ?? []) {
@@ -58,7 +60,7 @@ export function GestureReason({ dispatcher, canvasRef, viewRef, canvasApi, world
         dispatcher: r.target.dispatcher,
         toClient: (canvas, x, y) => {
           const at = r.worldToCanvas(x, y);
-          if (!worldToClient) return surfaceCanvasToClient(canvas, at.x, at.y, canvasApi);
+          if (!worldToClient) return surfaceCanvasToClient(canvas, at.x, at.y, attached);
           const world = viewScreenToWorld(viewRef.current, at);
           return worldToClient(canvas, world.x, world.y);
         },
@@ -90,7 +92,7 @@ export function GestureReason({ dispatcher, canvasRef, viewRef, canvasApi, world
       for (const off of offs) off();
       setShown(null);
     };
-  }, [dispatcher, canvasRef, viewRef, registry, views, canvasApi, worldToClient]);
+  }, [dispatcher, canvasRef, viewRef, registry, views, canvasApi, worldToClient, detached]);
   const tagRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (tagRef.current && shown) placeFixedAt(tagRef.current, shown.x, shown.y);
