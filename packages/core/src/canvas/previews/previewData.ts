@@ -63,7 +63,7 @@ export function previewDataAsShown<TData, TLayer extends string, TPose>(
 }
 
 const sameField = (a: Fields, b: Fields, key: string): boolean =>
-  Object.hasOwn(a, key) === Object.hasOwn(b, key) && getOwn(a, key) === getOwn(b, key);
+  Object.hasOwn(a, key) === Object.hasOwn(b, key) && Object.is(getOwn(a, key), getOwn(b, key));
 
 /** `key` of `out` as `from` holds it, or gone where `from` has none. */
 function takeField(out: Fields, from: Fields, key: string): void {
