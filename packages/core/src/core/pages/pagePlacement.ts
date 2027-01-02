@@ -111,7 +111,7 @@ export function rehomedFollowers<TData, TLayer extends string, TPose>(
   const skip = (id: NodeId) => landed.has(id);
   const followers = followersIn(scene, [run], skip);
   for (const root of landed.keys()) {
-    followers.push(...followersIn(scene, scene.childrenOf(root as NodeId), skip));
+    for (const follower of followersIn(scene, scene.childrenOf(root as NodeId), skip)) followers.push(follower);
   }
   return planFollowerHomes(scene, landed, followers);
 }
