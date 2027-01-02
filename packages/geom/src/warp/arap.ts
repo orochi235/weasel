@@ -145,12 +145,12 @@ export function createArapSolver(mesh: ArapMesh, pinned: readonly number[]): Ara
     pins.flatMap(([v]) => [rest[2 * v], rest[2 * v + 1]]),
     pins.flatMap(([, k]) => [targets[2 * k], targets[2 * k + 1]]),
   );
-  const solved: Piece[] = [];
+  const solved: (Piece & { fallbackPins?: readonly Pin[] })[] = [];
   const carried: { verts: number[]; pins: Pin[] }[] = [];
   for (const p of piecesOf(mesh)) {
     const pins = pinsAmong(p.verts);
     const piece = pins.length >= 2 ? buildPiece(mesh, p.verts, p.tris, pinAt, local) : null;
-    if (piece) solved.push(piece);
+    if (piece) solved.push(piece.step1 ? piece : Object.assign(piece, { fallbackPins: pins }));
     else carried.push({ verts: p.verts, pins });
   }
   return {
@@ -168,7 +168,7 @@ export function createArapSolver(mesh: ArapMesh, pinned: readonly number[]): Ara
       const pos = solved.map((piece) => {
         const initial = similaritySolve(piece, targets);
         if (initial) return initial;
-        const fit = fitTo(pinsAmong(piece.verts), targets);
+        const fit = fitTo(piece.fallbackPins!, targets);
         const start = new Float64Array(piece.rest.length);
         piece.pinOf.forEach((pin, i) => {
           const at = 2 * i;
