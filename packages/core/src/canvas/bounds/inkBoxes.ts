@@ -1,7 +1,6 @@
 import { createLayerPlaneLookup } from 'canvas/picking/scenePickSource';
-import { drawnBoundsOf, inkExtentsOf, type ReaderOptions, type DrawnBoundsScene } from 'canvas/bounds/drawnBounds';
+import { drawnAabbReader, drawnBoundsOf, inkExtentsOf, type ReaderOptions, type DrawnBoundsScene } from 'canvas/bounds/drawnBounds';
 import { drawnBoundsScene } from 'canvas/nodeDraw/derivedPath';
-import { axisAlignedBounds } from 'core/geometry/unionBounds';
 import { documentOf } from 'core/scene/saving/documentOf';
 import type { NodeId } from 'core/scene/types';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
@@ -31,9 +30,10 @@ export const inkBoxes: DrawnBoxesSource = (deps, frame) => {
   };
   const framed = (id: NodeId | string, pose: unknown): Bounds =>
     drawnBoundsOf(scene, id as NodeId, pose, opts);
+  const upright = drawnAabbReader(scene, opts);
   return {
     framed,
-    aabb: (id, pose) => axisAlignedBounds(framed(id, pose)),
+    aabb: (id, pose) => upright(id as NodeId, pose),
     extents: (id, pose) => inkExtentsOf(scene, id as NodeId, pose, opts),
   };
 };

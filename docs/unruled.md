@@ -13289,3 +13289,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-02 (scour fix 2746, core.canvas.bounds D8): Insert overlays carry outermost-first copy levels
   so one placement can share the nested content. Bounds enumerate up to 4,096 placements, then carry
   an enclosure through one level at a time.
+
+## World bounds of a container
+
+- 2027-01-02 (scour fix 2746, core.canvas.bounds D19): Upright bounds enclose a container's own paint and its
+  members in world coordinates, including when the container frame is singular. Oriented selection bounds can
+  include only the member geometry that can be expressed in the container's frame.

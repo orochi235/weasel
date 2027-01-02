@@ -6,7 +6,7 @@ import { outsetBox } from 'core/geometry/inkExtents';
 import { createScene } from 'core/scene/scene';
 import { asNodeId, type RectPose } from 'core/scene/types';
 import { polylineFromPoints, type Path } from '@weasel-js/geom';
-import { drawnBoundsOf, contentBoxes, inkExtentsOf, scaleInPlane } from './drawnBounds';
+import { drawnAabbOf, drawnBoundsOf, contentBoxes, inkExtentsOf, scaleInPlane } from './drawnBounds';
 import { drawnBoundsScene } from '../nodeDraw/derivedPath';
 
 const RED = { kind: 'solid', color: '#f00' } as const;
@@ -126,6 +126,23 @@ it.each([undefined, Math.PI / 4])('omits members without a pose (rotation: %s)',
   const boxes = contentBoxes(scene, (id) => id === invalid ? undefined : scene.get(id)?.pose);
   expect(boxes.boxOf(group)).toEqual(withoutInvalid.boxOf(group));
   expect(boxes.childrenBoxOf(group)).toEqual(validPose);
+});
+
+it.each([false, true])('includes world-space children of a singular container (nested: %s)', (nested) => {
+  const singular = { ...BOX, transform: [0, 0, 0, 1] as const };
+  const child = { ...BOX, x: 200 };
+  const group = asNodeId('group');
+  const scene = sceneWith([
+    ...(nested ? [{ id: 'outer', kind: 'group' as const, data: {}, pose: BOX }] : []),
+    { id: group, kind: 'group', data: {}, pose: singular, parent: nested ? 'outer' : undefined },
+    { id: 'child', parent: group, data: { shape: 'rect' }, pose: child },
+  ]);
+  const root = asNodeId(nested ? 'outer' : group);
+  const expected = { ...BOX, x: nested ? 0 : 50, width: nested ? 300 : 250 };
+  expect(drawnAabbOf(scene, root, scene.get(root)!.pose)).toEqual(expected);
+  const boxes = contentBoxes(scene, (id) => scene.get(id)?.pose);
+  expect(boxes.boxOf(root)).toEqual(expected);
+  expect(boxes.childrenBoxOf(group)).toEqual(child);
 });
 
 describe('drawnBoundsOf, a { px } stroke on screen', () => {

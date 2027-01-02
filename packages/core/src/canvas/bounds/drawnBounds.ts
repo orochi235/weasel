@@ -4,6 +4,7 @@
  * store geometry (a group's derived pose, booleans, export) keep reading the
  * pose box through `framedBounds`.
  */
+import { worldBoxReader } from './worldBounds';
 import { inkCtx, withInherited } from './boundsInkContext';
 import { framedBounds, poseDescriptorForNode, type PoseDescriptor } from 'core/geometry/poseDescriptor';
 import {
@@ -69,7 +70,8 @@ export interface DrawnBoundsOptions {
  * stroke, a painter that declares no {@link NodeShapeEntry.drawnBounds}, or
  * `includeStroke: false` answers the framed pose or computed path without ink. A group's box
  * reaches as far as its members' boxes and its own border do; a mark's, as far as its own ink and its
- * children's do. A node showing a derived path is
+ * children's do wherever their corners can map back into the frame. A singular frame cannot enclose world-space
+ * children in its own axes. A node showing a derived path is
  * boxed around that path, and its placeholder pose plays no part.
  */
 export function drawnBoundsOf(
@@ -226,17 +228,14 @@ function membersExtents(
 ): InkExtents {
   const xf = targetTransformOf(own);
   const worldPoseOf = opts.worldPoseOf ?? ((m: NodeId) => scene.get(m)?.pose);
-  const { childrenBoxes, planeOf } = opts as ReaderOptions;
+  const { planeOf } = opts as ReaderOptions;
   const parentLayer = planeOf ? scene.get(id)?.layer : undefined;
   const parentPlane = parentLayer === undefined ? null : planeOf?.(parentLayer) ?? null;
-  // Where the parent is turned, its members' corners in world are not those in its frame.
-  const turned: Bounds[] | null = childrenBoxes !== undefined && !xf.identity ? [] : null;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   member: for (const m of members) {
     const pose = worldPoseOf(m);
     if (pose == null) continue;
-    const box = childrenBoxes === undefined ? drawnBoundsOf(scene, m, pose, opts) : contentBoxAt(scene, m, pose, opts);
-    if (box === null) continue;
+    const box = drawnBoundsOf(scene, m, pose, opts);
     const memberLayer = planeOf ? scene.get(m)?.layer : undefined;
     const map = memberLayer === undefined ? null : planeToPlane(planeOf?.(memberLayer) ?? null, parentPlane);
     let left = x0, top = y0, right = x1, bottom = y1;
@@ -250,10 +249,8 @@ function membersExtents(
       right = Math.max(right, p.x); bottom = Math.max(bottom, p.y);
     }
     x0 = left; y0 = top; x1 = right; y1 = bottom;
-    turned?.push(box);
   }
   const reached = x0 === Infinity ? null : { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
-  childrenBoxes?.set(id, turned === null ? reached : unionAabb(turned));
   return reached === null ? NO_INK_EXTENTS : inkExtentsBetween(own, reached);
 }
 
@@ -264,7 +261,15 @@ export function drawnAabbOf(
   pose: unknown,
   opts: DrawnBoundsOptions = {},
 ): Bounds {
-  return axisAlignedBounds(drawnBoundsOf(scene, id, pose, opts));
+  return drawnAabbReader(scene, opts)(id, pose);
+}
+
+/** Reuse one upright bounds reader across nodes in the same drawing state. */
+export function drawnAabbReader(scene: DrawnBoundsScene, opts: DrawnBoundsOptions): (id: NodeId, pose: unknown) => Bounds {
+  const alone: ReaderOptions = { ...opts, alone: true };
+  const ownBox = (id: NodeId, pose: unknown) => drawnBoundsOf(scene, id, pose, alone);
+  const read = worldBoxReader(scene, opts, paintedMembers, ownBox);
+  return (id, pose) => read(id, pose) ?? axisAlignedBounds(ownBox(id, pose));
 }
 
 /** Whether `node` at `pose` paints anything itself, as the kit paints it: a mark is taken to, and a group paints its box
@@ -307,9 +312,7 @@ function contentBoxAt(
   const paint = node.kind === 'group' ? groupBoxDrawnBounds(node, pose, ctx)
     : findShapeDrawnBounds(node, pose, { ...withInherited(scene, node, ctx), derivedPath: null });
   const label = opts.includeLabels === false ? null : defaultLabelBounds(node, pose, scene.shapes);
-  if (opts.alone) return unionAabb([paint, label]);
-  paintedMemberExtents(scene, node, frame, opts);
-  return unionAabb([paint, label, opts.childrenBoxes?.get(id)]);
+  return unionAabb([paint, label]);
 }
 
 /** Whether a node drawn at a pose paints anything itself; see {@link paintsOwn}. */
@@ -342,12 +345,12 @@ export function contentBoxes(
 ): ContentBoxes {
   const childrenBoxes = new Map<NodeId, Bounds | null>();
   const read: ContentReaderOptions = { ...opts, worldPoseOf: poseOf, childrenBoxes, includeLabels: opts.paints === undefined };
-  let alone: ContentReaderOptions | null = null;
+  const alone: ContentReaderOptions = { ...read, alone: true };
+  const worldBox = worldBoxReader(scene, read, paintedMembers, (id, pose) => contentBoxAt(scene, id, pose, alone));
   const boxOf = (id: NodeId): Bounds | null => {
     const pose = poseOf(id);
     if (pose == null) return null;
-    const bounds = contentBoxAt(scene, id, pose, read);
-    return bounds === null ? null : axisAlignedBounds(bounds);
+    return worldBox(id, pose);
   };
   return {
     boxOf,
@@ -357,7 +360,7 @@ export function contentBoxes(
     },
     ownBoxOf(id, clips) {
       const pose = poseOf(id);
-      const own = pose === null || pose === undefined ? null : boundsAlone(scene, id, pose, clips, alone ??= { ...read, alone: true }, opts.paints ?? paintsOwn);
+      const own = pose === null || pose === undefined ? null : boundsAlone(scene, id, pose, clips, alone, opts.paints ?? paintsOwn);
       return own === null ? null : axisAlignedBounds(own);
     },
   };
