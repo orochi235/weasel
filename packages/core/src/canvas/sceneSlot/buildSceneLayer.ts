@@ -24,7 +24,7 @@ import { sceneSlotWalk, slotTreeGeometry, type SceneSlotWalk } from './sceneSlot
 import { createLodWalk, type LadderNode, type LodOptions } from '../lod/lodWalk';
 import { paintAtRung } from '../lod/fade';
 import type { LodState } from '../lod/lodState';
-import type { TileDamage, TileOptions } from 'core/layers/tiles';
+import { SCENE_TILE_DAMAGE, type TileDamage, TileOptions } from 'core/layers/tiles';
 import type { TileBox } from '@weasel-js/tiles';
 
 /** Scene slot config — describes how to draw one object with its effective pose. */
@@ -290,7 +290,7 @@ export function buildSceneLayers<TNode extends { id: string }, TPose>(
       layer.tiles = {
         ...opts,
         ...(opts.bounds ?? source ? { bounds: opts.bounds ?? (() => source!.bounds()) } : {}),
-        ...(opts.damage ?? source ? { damage: opts.damage ?? source!.damage } : {}),
+        ...(source ? { [SCENE_TILE_DAMAGE]: source.damage } : {}),
         ...(opts.over ?? cfg.proposed ? { over: opts.over ?? ((view, dims) => proposedBoxes(cfg, walk, id, hideIds(), view, dims)) } : {}),
         // While a debug sink records each node as it is painted, which kept tiles would skip, the frame draws it live.
         live: (data) => opts.live?.(data) === true || debugRecordsNodes(data),

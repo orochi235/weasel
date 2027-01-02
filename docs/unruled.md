@@ -13073,3 +13073,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   its children. Screen-sized marker outlines that use the line's paint carry their original numeric
   widths through that group, using the placement resolved for the marker. Resolving their widths again
   as independent screen lengths was the alternative.
+
+## Tile damage on scene layers
+
+- 2027-01-01 (the ruling’s direction, scour fix 2699): A scene layer’s custom damage feed adds
+  to its scene-owned damage. The host drains each feed once and keeps each feed’s reach.
