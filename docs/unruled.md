@@ -13107,3 +13107,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   object when there is one, otherwise the oldest pending value it equals (kernel3d.orbit D4).
 - 2027-01-01 (the ruling's direction): a camera setter may return its accepted camera or refuse a write with
   false. A viewport that does neither can fall at most 256 camera samples behind (kernel3d.orbit D5).
+- 2027-01-01 (the ruling's direction): perspective horizon checks use the outline the warp samples, with
+  corners expanded only when requested. Open moves alone do not affect the check, and points at or beyond the
+  horizon map bilinearly. A saved corner-preserving warp whose bare anchors cross the horizon may read as stale
+  (geom.warp D23, D28).

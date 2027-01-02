@@ -9,7 +9,7 @@ import { resolveCorners } from '../paths/corners';
 import { cubicPointAt, type Point } from '../paths/cubicMath';
 import { polynomialRoots01 } from '../polyRoots';
 import { meshGridFrom, meshGridOver, bicubicMesh, coonsMesh, type MeshGrid } from './mesh';
-import { bilinearQuad, projectiveQuad, squareToQuadHomography, type Quad, type UvMap } from './quad';
+import { bilinearQuad, squareToQuadHomography, type Quad, type UvMap } from './quad';
 import type { Rect } from '../box';
 
 /** An axis-aligned box: the area a plane warp or a cloth warp was laid over. */
@@ -111,13 +111,9 @@ function staysPositive(w: (p: Point) => number, a: PenAnchor, b: PenAnchor): boo
 
 /** Whether all of `source`'s drawn outline lies on the near side of the horizon of the projective map from `box`
  *  onto `corners`, where that map divides by zero. */
-function shortOfHorizon({ box, corners }: PlaneWarp, source: PolygonPath): boolean {
-  const m = squareToQuadHomography(corners);
-  if (!m) return false;
-  const uv = boxUv(box, (u, v) => ({ x: m[6] * u + m[7] * v + 1, y: 0 }));
-  const w = (p: Point) => uv(p).x;
-  const { anchors, closed } = pathToAnchors(resolveCorners(source));
-  return anchors.every((sub, s) => sub.every((a, i) => {
+function shortOfHorizon(w: (p: Point) => number, source: PolygonPath): boolean {
+  const { anchors, closed } = pathToAnchors(source);
+  return anchors.every((sub, s) => (sub.length === 1 && !closed[s]) || sub.every((a, i) => {
     const next = sub[i + 1] ?? (closed[s] ? sub[0] : undefined);
     return next ? staysPositive(w, a, next) : w(a) > 0;
   }));
@@ -131,10 +127,23 @@ function shortOfHorizon({ box, corners }: PlaneWarp, source: PolygonPath): boole
  * hold it is the bilinear one. `pathWarpMap`, in `@weasel-js/geom/warp/pins`,
  * takes a pin warp too.
  */
-export function boxWarpMap(warp: BoxWarp, source: PolygonPath): (p: Point) => Point {
+export function boxWarpMap(warp: BoxWarp, source: PolygonPath, { expandCorners = false }: { expandCorners?: boolean } = {}): (p: Point) => Point {
   if (warp.kind === 'cloth') return boxUv(warp.box, clothUvMap(warp));
-  const projective = warp.mode === 'perspective' && shortOfHorizon(warp, source) ? projectiveQuad(warp.corners) : null;
-  return boxUv(warp.box, projective ?? bilinearQuad(warp.corners));
+  const free = bilinearQuad(warp.corners);
+  const m = warp.mode === 'perspective' ? squareToQuadHomography(warp.corners) : null;
+  if (!m) return boxUv(warp.box, free);
+  const [a, b, c, d, e, f, g, h] = m;
+  const weight = (u: number, v: number) => g * u + h * v + 1;
+  const { box } = warp;
+  const sx = box.width === 0 ? 0 : 1 / box.width;
+  const sy = box.height === 0 ? 0 : 1 / box.height;
+  if (!shortOfHorizon((p) => weight((p.x - box.x) * sx, (p.y - box.y) * sy), expandCorners ? resolveCorners(source) : source)) {
+    return boxUv(box, free);
+  }
+  return boxUv(box, (u, v) => {
+    const w = weight(u, v);
+    return w > 0 ? { x: (a * u + b * v + c) / w, y: (d * u + e * v + f) / w } : free(u, v);
+  });
 }
 
 /** The points a user drags to change `warp`: a plane warp's corners, a

@@ -213,3 +213,13 @@ it('keeps the stored corner on an isolated anchor', () => {
   const warped = warpPath(path, ({ x, y }) => ({ x: x + 1, y }));
   expect(pathToAnchors(warped).anchors[0][0]).toMatchObject({ x: 2, y: 2, corner });
 });
+
+it('ignores an undrawn move on the perspective horizon', () => {
+  const warp = planeOver({ x: 0, y: 0, width: 100, height: 100 }, 'perspective');
+  warp.corners = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 50 }, { x: 0, y: 100 }];
+  const drawn = new PathBuilder().moveTo(0, 0).lineTo(100, 100).build();
+  const withMove = new PathBuilder().moveTo(0, 0).lineTo(100, 100).moveTo(-100, 0).build();
+  const point = { x: 50, y: 50 };
+  close(pathWarpMap(warp, withMove)(point), pathWarpMap(warp, drawn)(point));
+  expect(Number.isFinite(pathWarpMap(warp, withMove)({ x: -100, y: 0 }).x)).toBe(true);
+});
