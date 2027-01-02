@@ -13,11 +13,12 @@
  * the entry says how many it covers and why.
  */
 
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { judgeUses, matchLines, sourceFiles } from './lib/allowlisted-uses.mjs';
 import { cli } from './lib/help.mjs';
+import { packageDirs } from './lib/package-dirs.mjs';
 
 /** Paths that may build a `Set` of functions, and why. `[why, uses]` covers more than one use. */
 const ALLOWED = new Map([
@@ -72,9 +73,8 @@ export const listenerSetLines = (source) => matchLines(source, LISTENER_COLLECTI
 /** Each kit package's `src` and each app, under `root`. */
 function sourceRoots(root) {
   const roots = [];
-  const packages = join(root, 'packages');
-  for (const pkg of readdirSync(packages)) {
-    const src = join(packages, pkg, 'src');
+  for (const { dir } of packageDirs(root)) {
+    const src = join(dir, 'src');
     try {
       if (statSync(src).isDirectory()) roots.push(src);
     } catch {

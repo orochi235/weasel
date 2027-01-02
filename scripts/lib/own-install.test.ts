@@ -1,8 +1,8 @@
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
-import { assertOwnInstall, ownInstallProblem } from './own-install.mjs';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { assertOwnInstall, assertPackageBuild, ownInstallProblem } from './own-install.mjs';
 
 describe('ownInstallProblem', () => {
   let base: string;
@@ -33,5 +33,19 @@ describe('ownInstallProblem', () => {
     const { worktree } = setup();
     mkdirSync(join(worktree, 'node_modules', '.cache'), { recursive: true });
     expect(() => assertOwnInstall(worktree)).toThrow(/npm ci/);
+  });
+
+  it("finds the checkout from a package's build config, in a family or not", () => {
+    const { main } = setup();
+    writeFileSync(join(main, 'package.json'), '{}');
+    vi.stubEnv('VITEST', '');
+    try {
+      for (const path of ['packages/ui', 'packages/prefs/prefs-editor']) {
+        mkdirSync(join(main, path), { recursive: true });
+        expect(() => assertPackageBuild(join(main, path))).not.toThrow();
+      }
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

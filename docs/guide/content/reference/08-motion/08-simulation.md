@@ -231,4 +231,4 @@ pause, rate, and visibility gating govern the simulation.
 In `packages/simulation`: `package.json`, `README.md`, and in `src/`: `index.ts`, `react.ts`, `types.ts`,
 `createSimulation.ts`, `clockSteps.ts`, `useSimulation.ts`, and `useSteps.ts`. Beside them: the commit lines of
 `apps/site/demos/ForceGraphDemo.tsx` and `apps/site/demos/forceGraph/overrides.ts`, and the `force` layout's tick
-in `packages/diagram/src/force.ts` (2026-12-13).
+in `packages/diagram/diagram/src/force.ts` (2026-12-13).

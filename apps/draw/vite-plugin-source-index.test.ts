@@ -12,7 +12,7 @@ describe('buildSourceIndex', () => {
 
   it("finds the kit's exports where they are declared, not only draw's", () => {
     expect(index.useRectTool?.path).toBe('/packages/editing/src/tools/rect/useRectTool.ts');
-    expect(index.createInsertOp?.path).toMatch(/^\/packages\/[^/]+\/src\//);
+    expect(index.createInsertOp?.path).toMatch(/^\/packages\/(?:[^/]+\/){1,2}src\//);
     expect(index.createInsertOp?.path).not.toMatch(/index\.ts$|barrel/);
   });
 

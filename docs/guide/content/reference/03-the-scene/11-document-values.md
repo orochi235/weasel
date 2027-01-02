@@ -122,6 +122,6 @@ it owns passes one.
 `packages/core/src/core/scene/`: `docValues.ts`, `declaredFieldSetters.ts`, `statedFields.ts`, `owned.ts`,
 `outputGrid.ts` (the key and `outputGridOf`), `useSceneOptions.ts`, `serializedTypes.ts`, and `scene.ts`
 (`loadState`); `packages/core/src/core/pages/pageNodes.ts` and `legacyPages.ts` for `PAGES_DOC_KEY`; the key
-constants in `packages/diagram/src/theme/types.ts`, `diagramTypes/types.ts`, and `hops/types.ts`, and
+constants in `packages/diagram/diagram/src/theme/types.ts`, `diagramTypes/types.ts`, and `hops/types.ts`, and
 `packages/labkit/src/annotations/markModel/markContent.ts`; and `packages/core/src/barrel/scene.ts` and
 `import-shims/engine.ts` for the exports (2026-12-12).

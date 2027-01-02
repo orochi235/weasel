@@ -9,9 +9,9 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { cli } from './lib/help.mjs';
 import { SOURCE, reexportedNames, writtenNames } from './lib/imports.mjs';
+import { packageDirs } from './lib/package-dirs.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const PACKAGES = join(ROOT, 'packages');
 
 /** Packages whose import does more than the names it passes on: prefs-schema registers weasel's pref kinds and types the
  *  fields prefs-kernel leaves open, so taking a name from the kernel instead would lose both. */
@@ -53,14 +53,11 @@ function walk(dir, out = []) {
 
 function main() {
   const manifests = new Map();
-  for (const name of readdirSync(PACKAGES)) {
-    const path = join(PACKAGES, name, 'package.json');
-    if (existsSync(path)) manifests.set(name, JSON.parse(readFileSync(path, 'utf8')));
-  }
+  for (const { dir } of packageDirs(ROOT)) manifests.set(dir, JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')));
   const siblings = new Set([...manifests.values()].map((m) => m.name));
   const reexports = new Map();
   for (const [dir, manifest] of manifests) {
-    const entry = join(PACKAGES, dir, 'src', 'index.ts');
+    const entry = join(dir, 'src', 'index.ts');
     if (!existsSync(entry) || ADDS_BY_IMPORT.has(manifest.name)) continue;
     const from = reexportedNames(readFileSync(entry, 'utf8'), entry);
     for (const spec of from.keys()) if (!siblings.has(spec)) from.delete(spec);
@@ -71,7 +68,7 @@ function main() {
   for (const [dir, manifest] of [...manifests].sort()) {
     const declared = new Set(['dependencies', 'peerDependencies', 'devDependencies'].flatMap((k) => Object.keys(manifest[k] ?? {})));
     const uses = new Map();
-    const src = join(PACKAGES, dir, 'src');
+    const src = join(dir, 'src');
     if (!existsSync(src)) continue;
     for (const file of walk(src)) {
       for (const [spec, names] of writtenNames(readFileSync(file, 'utf8'), file)) {

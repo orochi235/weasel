@@ -436,7 +436,7 @@ condition's rows and flow. It has no React and no DOM. It is [§12.5](05-editing
 
 ## Read from
 
-`packages/prefs/package.json`, `README.md`, `src/index.ts`, `src/react.ts`, and `src/open.ts`, `store.ts`,
+`packages/prefs/prefs/package.json`, `README.md`, `src/index.ts`, `src/react.ts`, and `src/open.ts`, `store.ts`,
 `storeWrites.ts`, `snapshot.ts`, `merge.ts`, `repairedOverrides.ts`, `migrate.ts`, `stamp.ts`, `autoReset.ts`,
 `defaultsSource.ts`, `sources/prefsSource.ts`, `sources/policy.ts`, `sources/valuesSource.ts`,
 `sources/selectionSource.ts`, `blend.ts`, `weightAxes.ts`, `scopedUnit.ts`, `pair.ts`, `aliasTargets.ts`, `hooks.ts`,

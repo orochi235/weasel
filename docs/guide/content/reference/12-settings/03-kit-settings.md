@@ -234,7 +234,7 @@ The `--wzl-kit-` prefix keeps kit settings clear of theme tokens, which are `--w
 and the reads in `interactions/dispatcher/useGestureDispatcher.tsx`, `interactions/dispatcher/channels/pointer.ts`,
 and `interactions/dispatcher/surface/longPressState.ts`; `packages/gestures/src/recognizer/thresholds.ts` and
 `ui/dragThreshold.ts`; the `kitSettings.ts` of `ui`, `path-tools`, `rig`, `kernel3d`, and `labkit`, each package's
-`src/index.ts` export line, and `packages/ui/package.json`; `packages/prefs/src/KitSettingsFromPrefs.tsx`, `kitCss.ts`,
+`src/index.ts` export line, and `packages/ui/package.json`; `packages/prefs/prefs/src/KitSettingsFromPrefs.tsx`, `kitCss.ts`,
 and `merge.ts`; `apps/site/demos/KitSettingsDemo.tsx` (2026-12-13).
 
 Not yet covered here, and still to be read from the source: every leaf of ui's areas with its default and range

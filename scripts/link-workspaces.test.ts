@@ -55,6 +55,25 @@ it('relinks a package node_modules an earlier run linked whole', () => {
   expect(isLink(join(nested, 'opentype.js'))).toBe(true);
 });
 
+it('borrows for a package the worktree moved into a family, and relinks it from its old directory', () => {
+  link();
+  expect(realpathSync(join(wt, 'node_modules', 'a'))).toBe(join(wt, 'packages', 'a'));
+  // The move: the old directory stays, as the family's or as what git left of it.
+  const moved = join(wt, 'packages', 'a', 'a');
+  mkdirSync(moved);
+  renameSync(join(wt, 'packages', 'a', 'package.json'), join(moved, 'package.json'));
+  writeFileSync(join(wt, 'package.json'), JSON.stringify({ workspaces: ['packages/*', 'packages/a/*'] }));
+  writeFileSync(join(wt, 'package-lock.json'), JSON.stringify({ packages: { 'packages/a/a/node_modules/opentype.js': { version: '2.0.0' } } }));
+  link();
+  expect(realpathSync(join(wt, 'node_modules', 'a'))).toBe(moved);
+  expect(realpathSync(join(moved, 'node_modules', 'opentype.js'))).toBe(join(host, 'packages', 'a', 'node_modules', 'opentype.js'));
+});
+
+it('refuses a worktree whose package installs another version', () => {
+  writeFileSync(join(wt, 'package-lock.json'), JSON.stringify({ packages: { 'packages/a/node_modules/opentype.js': { version: '3.0.0' } } }));
+  expect(() => link()).toThrow(/installs different dependencies/);
+});
+
 it("links every package of the main checkout's into a worktree outside it, but no workspace package it lacks", () => {
   for (const pkg of ['oxc-parser', '@babel/core']) mkdirSync(join(host, 'node_modules', pkg), { recursive: true });
   mkdirSync(join(host, 'packages', 'gone'));

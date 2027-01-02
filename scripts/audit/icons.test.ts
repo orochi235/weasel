@@ -37,6 +37,7 @@ describe("weasel's area icons", () => {
     root = mkdtempSync(join(tmpdir(), 'skulkr-icons-'));
     table('apps/site', 'site', { core: '<circle cx="10" cy="10" r="4"/>' });
     table('packages/editing/src', 'editing', { select: '<path d="M 4 4 L 16 16"/>' });
+    writeFileSync(join(root, 'packages/editing/package.json'), '{}');
     writeFileSync(join(root, 'apps/site/releaseIcons.ts'), RELEASE_ICONS);
     const spec = icons({ root });
     expect(spec.packageOf('packages/editing/src/tools/a.ts')).toBe('editing');

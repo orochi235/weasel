@@ -97,8 +97,8 @@ const VITE_SERVER_TESTS = [
   'packages/forge/src/vite/watchRecovery.test.ts',
   'packages/labkit/src/vite/labRoutes.vite.test.ts',
   'packages/labkit/src/vite/labStale.vite.test.ts',
-  'packages/prefs/src/vite.app.vite.test.ts',
-  'packages/prefs/src/vite.test.ts',
+  'packages/prefs/prefs/src/vite.app.vite.test.ts',
+  'packages/prefs/prefs/src/vite.test.ts',
   'scripts/vite-prebundle.vite.test.ts',
   'scripts/vite-runner-lazy.vite.test.ts',
   'scripts/vite-wake.vite.test.ts',
@@ -112,7 +112,7 @@ const VITE_SERVER_TESTS = [
 ];
 
 // Files of tests on real files, whose watchers and child processes are Node's own.
-const NODE_TESTS = [...VITE_SERVER_TESTS, 'packages/prefs/src/layers.reproductions.test.ts', 'packages/prefs/src/{handEdited,prefsFile}*.test.ts'];
+const NODE_TESTS = [...VITE_SERVER_TESTS, 'packages/prefs/prefs/src/layers.reproductions.test.ts', 'packages/prefs/prefs/src/{handEdited,prefsFile}*.test.ts'];
 
 // A branch's fleet run seeds vitest's `related` with what the branch changes, so only the test files
 // importing it run. Every path seeded counts as affected, which is how the gate project always runs;

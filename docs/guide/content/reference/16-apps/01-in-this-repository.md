@@ -6,7 +6,7 @@ packages: [editor, labkit, forge, devtools]
 
 The weasel repository holds its apps under `apps/`, beside the packages they are built on. Each is a Vite app served
 from source: none is a workspace and none has a `package.json` of its own (the root's `workspaces` names
-`packages/*` only), so an app takes no versions. It reaches a package through `weaselAliases` in
+`packages/*` and its families only), so an app takes no versions. It reaches a package through `weaselAliases` in
 `scripts/vite-aliases.ts`, which maps every specifier a package's `exports` map publishes to the source file that
 entry is built from. A subpath no `exports` map publishes gets no alias, and fails to resolve in an app the way it
 would for a consumer. The packages each section lists are the ones that app's source imports.

@@ -12,19 +12,14 @@ import { pathToFileURL } from 'node:url';
 import { camel, checkMark, element, fillElement } from './lib/emit.mjs';
 import { emitConsumerGen, emitGen, emitTableModule } from './lib/modules.mjs';
 import { cli } from '../../../scripts/lib/help.mjs';
+import { packageDirs } from '../../../scripts/lib/package-dirs.mjs';
 
 const REPO = join(import.meta.dirname, '../../..');
 
 /** Every directory that owns icons: a package or an app with an icons/ directory. */
 export function discover() {
-  const roots = [];
-  for (const parent of ['packages', 'apps']) {
-    for (const name of readdirSync(join(REPO, parent))) {
-      const dir = join(REPO, parent, name);
-      if (existsSync(join(dir, 'icons'))) roots.push(dir);
-    }
-  }
-  return roots;
+  const apps = readdirSync(join(REPO, 'apps')).map((name) => join(REPO, 'apps', name));
+  return [...packageDirs(REPO).map(({ dir }) => dir), ...apps].filter((dir) => existsSync(join(dir, 'icons')));
 }
 
 async function readPackage(root) {

@@ -22,9 +22,9 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { cli } from './lib/help.mjs';
 import { SOURCE, importSpecifiers, isBare, namedSpecifiers, packageOf } from './lib/imports.mjs';
+import { packageDirs } from './lib/package-dirs.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const PACKAGES = join(ROOT, 'packages');
 
 const NOT_SHIPPED = /(\.(test|stories|story|fixtures?|bench)\.|\.d\.ts$|\/__tests__\/|\/testing\/|\/test\/|\/test-utils\/|\/fixtures\/|test-setup\.)/;
 // Helpers only test files import, whose names do not say so. Each must exist.
@@ -186,12 +186,12 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
 
   const siblings = new Map();
   const siblingPeers = new Map();
-  for (const name of readdirSync(PACKAGES)) {
-    const path = join(PACKAGES, name, 'package.json');
+  for (const { dir } of packageDirs(ROOT)) {
+    const path = join(dir, 'package.json');
     if (existsSync(path)) {
       const manifest = JSON.parse(readFileSync(path, 'utf8'));
       siblings.set(manifest.name, manifest);
-      siblingPeers.set(manifest.name, optionalPeersBySubpath(join(PACKAGES, name), manifest));
+      siblingPeers.set(manifest.name, optionalPeersBySubpath(dir, manifest));
     }
   }
 
@@ -200,8 +200,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const reaches = [];
   let checked = 0;
 
-  for (const name of readdirSync(PACKAGES).sort()) {
-    const dir = join(PACKAGES, name);
+  for (const { dir } of packageDirs(ROOT)) {
     const manifestPath = join(dir, 'package.json');
     if (!existsSync(manifestPath) || !existsSync(join(dir, 'src'))) continue;
     const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));

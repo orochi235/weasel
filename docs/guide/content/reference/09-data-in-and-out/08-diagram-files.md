@@ -247,7 +247,7 @@ instructions, not at the extension.
 - **Pages.** A page named `Page N` in place N reads as unnamed, since that is the name it is written with. `pageWidth`
   and `pageHeight` are its size. An id an earlier page used is prefixed with its page's id.
 - **Warned and dropped.** Layers merge into one; hidden shapes, connectors, and layers are left out.
-- **Outlines** are read and written from one table, `packages/diagram-formats/src/drawXml/mapping.ts`: the basic
+- **Outlines** are read and written from one table, `packages/diagram/diagram-formats/src/drawXml/mapping.ts`: the basic
   shapes, cylinders, documents, notes, UML start, end, and bar, BPMN events and gateways, and network devices. A style
   with `rounded=1` and an arc size of 50 or more is a stadium.
 
@@ -292,7 +292,7 @@ theme's colors once (`classDef default`, `linkStyle default`) and each item's ow
 `readMermaidXychart(text)` and `writeMermaidXychart(page)` are exported on their own: the first reads onto one 800 by 500
 plot page, the second writes a plot page holding an `xychart` and throws on another kind of chart.
 
-The README, `packages/diagram-formats/README.md`, tables what each kind reads and writes, line by line.
+The README, `packages/diagram/diagram-formats/README.md`, tables what each kind reads and writes, line by line.
 
 ### Graphviz DOT
 
@@ -399,7 +399,7 @@ the format's `write`, and enables each format's menu item with `formatFitsKinds(
 
 ## Read from
 
-`packages/diagram-formats/package.json` and `README.md`; in `packages/diagram-formats/src/`: `index.ts`, `document.ts`,
+`packages/diagram/diagram-formats/package.json` and `README.md`; in `packages/diagram/diagram-formats/src/`: `index.ts`, `document.ts`,
 `formats.ts`, `pageKinds.ts`, `pageRoots.ts`, `pageLayout.ts`, `graphPageMeta.ts`, `toScene.ts`, `fromScene.ts`,
 `sceneReaders.ts`, `embeds.ts`, `exportPage.ts`, `plotPages.ts`, `sequencePage.ts`, `pageSvg.ts`, `jsonFormat.ts`,
 `lineError.ts`, `graphRead.ts`, `graphWrite.ts`; `drawXml/format.ts`, `read.ts`, `write.ts`, `mapping.ts`, and

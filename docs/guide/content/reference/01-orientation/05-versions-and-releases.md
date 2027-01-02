@@ -175,5 +175,5 @@ release land?".
 `packages/core/src/canvas/SceneCanvas/useContributionRoles.ts` (`versionCheck`),
 `packages/core/src/core/scene/saving/serializedTypes.ts`, `serialization.ts`, `historyForm.ts`, and `sceneRegistry.ts`
 (`NodeUpgrade`), `packages/core/src/core/persistence/sceneDocument.ts`,
-`packages/prefs/src/open.ts`, `migrate.ts`, and `stamp.ts`, `scripts/check-published-versions.mjs`, and the
+`packages/prefs/prefs/src/open.ts`, `migrate.ts`, and `stamp.ts`, `scripts/check-published-versions.mjs`, and the
 repository's `CLAUDE.md` ("Releases") (2026-12-12).

@@ -27,6 +27,7 @@ let load: (id: string) => string | null;
 beforeAll(() => {
   root = mkdtempSync(join(tmpdir(), 'changelogs-'));
   mkdirSync(join(root, 'packages', 'core'), { recursive: true });
+  writeFileSync(join(root, 'packages', 'core', 'package.json'), '{}');
   writeFileSync(join(root, 'packages', 'core', 'CHANGELOG.md'), CHANGELOG);
   const plugin = changelogs({ root }) as Plugin;
   load = (id) => (plugin.load as (id: string) => string | null)(`\0${id}`);

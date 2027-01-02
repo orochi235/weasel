@@ -10,7 +10,7 @@
  *   npm run typecheck:packages -- routing ui   # the ones named
  */
 import { spawn } from 'node:child_process';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { availableParallelism } from 'node:os';
 import { join, relative } from 'node:path';
@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { exitUnlessOwnInstall } from './lib/own-install.mjs';
 import { cli } from './lib/help.mjs';
 import { tscArgv } from './lib/tsc.mjs';
+import { packageDir, packageDirs } from './lib/package-dirs.mjs';
 
 const { positionals: named } = cli(import.meta.url, {
   summary:
@@ -30,8 +31,9 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 exitUnlessOwnInstall(ROOT);
 const require = createRequire(import.meta.url);
 const ts = require('typescript');
-const packages = readdirSync(join(ROOT, 'packages'))
-  .filter((name) => existsSync(join(ROOT, 'packages', name, 'tsconfig.json')))
+const packages = packageDirs(ROOT)
+  .filter(({ dir }) => existsSync(join(dir, 'tsconfig.json')))
+  .map(({ name }) => name)
   .filter((name) => named.length === 0 || named.includes(name))
   .sort();
 const missing = named.filter((name) => !packages.includes(name));
@@ -61,7 +63,7 @@ function programsOf(configPath, seen = new Set()) {
 }
 
 const programs = packages.flatMap((name) => {
-  const pkgConfig = join(ROOT, 'packages', name, 'tsconfig.json');
+  const pkgConfig = join(packageDir(name, ROOT), 'tsconfig.json');
   const found = programsOf(pkgConfig);
   return found.map(({ config, files }) => ({
     label: found.length === 1 && config === pkgConfig ? name : relative(join(ROOT, 'packages'), config),

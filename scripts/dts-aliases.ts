@@ -5,8 +5,9 @@
  * vite and vitest, and wrong for `.d.ts` emission, which reads what the earlier build tiers have already emitted.
  */
 
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { packageDirs } from './lib/package-dirs.mjs';
 
 interface ExportTarget {
   types?: string;
@@ -27,16 +28,7 @@ interface Manifest {
 }
 
 function readManifests(repoRoot: string): { dir: string; pkg: Manifest }[] {
-  const packagesDir = join(repoRoot, 'packages');
-  const out: { dir: string; pkg: Manifest }[] = [];
-  for (const name of readdirSync(packagesDir)) {
-    const dir = join(packagesDir, name);
-    if (!statSync(dir).isDirectory()) continue;
-    try {
-      out.push({ dir, pkg: JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) });
-    } catch {}
-  }
-  return out;
+  return packageDirs(repoRoot).map(({ dir }) => ({ dir, pkg: JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) }));
 }
 
 /**

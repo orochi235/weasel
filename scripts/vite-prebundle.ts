@@ -6,6 +6,7 @@ import type { Plugin, ResolvedConfig, ViteDevServer } from 'vite';
 import { APP_SOURCES, TESTING, workspaceEntries } from './lib/packageEntries.mjs';
 import { isPathImport, pathImportsIn, reachByPath, resolvePath } from './vite-prebundle-reach.ts';
 import { sourcedStarsNamed } from './vite-prebundle-stars.ts';
+import { packageDirs } from './lib/package-dirs.mjs';
 
 const SPECIFIER = /(?:from|import)\s*\(?\s*'(@weasel-js\/[\w./-]+)'/g;
 const SOURCE_FILE = /\.(ts|tsx|js|jsx|mjs)$/;
@@ -67,12 +68,9 @@ export interface Workspace {
 function readWorkspace(repoRoot: string): Workspace {
   const dirs = new Map<string, string>();
   const deps = new Map<string, string[]>();
-  const packages = resolve(repoRoot, 'packages');
-  for (const name of readdirSync(packages)) {
-    const manifest = join(packages, name, 'package.json');
-    if (!existsSync(manifest)) continue;
-    const pkg = JSON.parse(readFileSync(manifest, 'utf8'));
-    dirs.set(pkg.name, join(packages, name));
+  for (const { dir } of packageDirs(repoRoot)) {
+    const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
+    dirs.set(pkg.name, dir);
     deps.set(pkg.name, Object.keys({ ...pkg.dependencies, ...pkg.peerDependencies }).filter((d) => d.startsWith('@weasel-js/')));
   }
   return { dirs, deps };

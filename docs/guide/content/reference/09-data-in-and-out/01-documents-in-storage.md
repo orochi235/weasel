@@ -232,7 +232,7 @@ in a snapshot or a stack. `EditorShell`'s `prefs` takes either an open store or 
 
 `packages/editor/src/useSessionPersistence.ts`, `useAutosave.ts`, `sessionStore.ts`, `openSessionRecords.ts`,
 `snapshot.ts`, `sessionSaveNotice.ts`, the exported types of `editorPrefs.tsx`, `index.ts`, and `package.json`;
-`packages/storage/src/index.ts`; `packages/prefs/src/open.ts`, `index.ts`, and `package.json`;
+`packages/storage/src/index.ts`; `packages/prefs/prefs/src/open.ts`, `index.ts`, and `package.json`;
 `packages/core/src/core/persistence/sceneDocument.ts`; `packages/history/src/restore.ts` (`HistoryRecovery`); and, for
 how an app wires them, `apps/draw/src/openSession.ts`, `useSessionPersistence.ts`, `sceneLoading.ts`, and
 `prefs.ts` (2026-12-13).

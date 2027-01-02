@@ -20,6 +20,7 @@ import { TOKEN_HOOKS, type TokenHook } from '../packages/theme/src/hooks';
 import { stanceSlotNames } from '../packages/theme/src/values/panel';
 import { stripComments } from './lib/cssBlocks.ts';
 import { cli } from './lib/help.mjs';
+import { workspaceOf } from './lib/package-dirs.mjs';
 
 /** Override hooks: read with a fallback, declared by no theme on purpose. */
 export const HOOKS = new Set(TOKEN_HOOKS.map((h) => `--wzl-${h.name}`));
@@ -47,7 +48,7 @@ const CSS_DECL = /(?<![\w(-])(--wzl-[\w-]+)\s*:/g;
 const JS_DECL = /['"`](--wzl-[\w-]+)['"`]\s*[:,)\]]/g;
 
 /** `packages/ui/src/x.css` → `packages/ui`: the scope a local declaration covers. */
-const scopeOf = (path: string) => path.split('/').slice(0, 2).join('/');
+const scopeOf = (path: string) => workspaceOf(path) ?? path.split('/').slice(0, 2).join('/');
 
 export function findUndeclaredReads(
   files: readonly SourceFile[],

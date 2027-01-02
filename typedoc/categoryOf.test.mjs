@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { RULES } from './categories.mjs';
 import { categoryOf } from './categoryOf.mjs';
+import { packagePath } from '../scripts/lib/package-dirs.mjs';
 
 const abs = (rel) => `/Users/x/weasel/${rel}`;
 
@@ -129,6 +130,6 @@ describe('the rule table', () => {
     }
     siblings.delete('routing');
     expect(siblings.size).toBeGreaterThan(5);
-    expect([...siblings].filter((name) => categoryOf(`packages/${name}/src/any.ts`, 'any') === null)).toEqual([]);
+    expect([...siblings].filter((name) => categoryOf(`${packagePath(name)}/src/any.ts`, 'any') === null)).toEqual([]);
   });
 });

@@ -283,7 +283,7 @@ readback), `renderSceneToPixelsTypes.ts` (`RasterImage`), `rasterReadback.ts`, `
 `pixelRenderRect.ts`, `rasterToPng.ts`, `timelineFrames.ts`, `renderDebugSnapshot.ts` (its signature),
 `renderWorker/stack/WorkerSceneView.tsx` (`WorkerCanvasHandle`), `import-shims/math.ts`, and `barrel/input.ts`;
 `packages/headless/src/index.ts`, `host.ts`, `protocol.ts`, `page.ts`, `package.json`, and `README.md`;
-`packages/diagram-formats/src/pageSvg.ts`; `packages/labkit/src/annotations/export/capture.ts`;
+`packages/diagram/diagram-formats/src/pageSvg.ts`; `packages/labkit/src/annotations/export/capture.ts`;
 `packages/svg/src/paint/bitmapHref.ts`; `packages/dither/src/ditherPixels.ts` (its signature); `packages/editing/src/clipboard/osClipboard.ts`; and, for the caller,
 `apps/draw/src/exportPage.ts` (2026-12-13).
 

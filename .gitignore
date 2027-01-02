@@ -47,7 +47,7 @@ dist-ui-lab
 __pycache__/
 
 # Written by typedoc/packageOptions.mjs each time the API reference builds
-packages/*/tsconfig.docs.json
+packages/**/tsconfig.docs.json
 !packages/icons-plugin/src/fixtures/**
 
 # Xcode wrapper the devtools extension's safari script generates

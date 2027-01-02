@@ -377,7 +377,7 @@ with no names, so every name it writes is qualified, such as `icon('core:bold')`
 `packages/ui/src/components/PanelCells/model.ts` (`effectiveSections`, `nodeLeafValue`, `sharedValue`,
 `kindBreakdown`) and `conditions.ts` (heads); `packages/ui/src/components/Prefs/schemaReads/hidden.tsx`, `commitPolicy.ts`, and
 `useParamsPolicy.ts` (heads); `packages/ui/src/components/Disabled/Disabled.tsx` (`HoldProps`);
-`packages/prefs/src/scopedUnit.ts` and `sources/prefsSource.ts` (`sharedReading`);
+`packages/prefs/prefs/src/scopedUnit.ts` and `sources/prefsSource.ts` (`sharedReading`);
 `packages/core/src/core/scene/nodeState/NodeProperties.ts`, `unitScopes.ts` (`sceneSharedUnitScopes`), and `nodeGates.ts`
 (`withoutPageStructure`); `packages/core/src/canvas/SceneCanvas/nodeTraits.ts` and `presetTraits.ts`;
 `packages/core/src/domains/paths/useAnchorFields.ts`; `packages/geom/src/paths/anchorFields.ts`; and

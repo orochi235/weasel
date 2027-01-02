@@ -14,6 +14,7 @@ import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 import { cli } from './lib/help.mjs';
+import { packagePathsAt } from './lib/package-dirs.mjs';
 
 const { values } = cli(import.meta.url, {
   summary: 'Time a prefs store with one and four layers, and with parents, at any git refs, round by round in processes of their own.',
@@ -84,12 +85,13 @@ async function measure(module) {
 
 /** `prefs` and every weasel package it depends on at `ref`, directly or not. */
 function packagesAt(ref) {
+  const paths = packagePathsAt(ref, root);
   const found = new Set(['prefs']);
   for (const pkg of found) {
-    const { dependencies, devDependencies } = JSON.parse(execFileSync('git', ['show', `${ref}:packages/${pkg}/package.json`], { cwd: root, encoding: 'utf8' }));
+    const { dependencies, devDependencies } = JSON.parse(execFileSync('git', ['show', `${ref}:${paths.get(pkg)}/package.json`], { cwd: root, encoding: 'utf8' }));
     for (const dep of Object.keys({ ...dependencies, ...devDependencies })) if (dep.startsWith('@weasel-js/')) found.add(dep.slice('@weasel-js/'.length));
   }
-  return [...found];
+  return new Map([...found].map((pkg) => [pkg, paths.get(pkg)]));
 }
 
 /** Bundles `ref`'s prefs, reading every weasel package from that ref's own source. */
@@ -97,15 +99,16 @@ async function bundleOf(ref, name) {
   const tree = join(root, '.bench', `prefs-weights-${name}`);
   rmSync(tree, { recursive: true, force: true });
   mkdirSync(tree, { recursive: true });
-  execFileSync('tar', ['-x', '-C', tree], { input: execFileSync('git', ['archive', ref, ...packagesAt(ref).map((pkg) => `packages/${pkg}/src`)], { cwd: root, maxBuffer: 2 ** 30 }) });
+  const at = packagesAt(ref);
+  execFileSync('tar', ['-x', '-C', tree], { input: execFileSync('git', ['archive', ref, ...[...at.values()].map((path) => `${path}/src`)], { cwd: root, maxBuffer: 2 ** 30 }) });
   const fromTree = {
     name: 'from-tree',
     setup(b) {
       b.onResolve({ filter: /^@weasel-js\// }, ({ path }) => {
         const [, pkg, ...sub] = path.split('/');
-        const at = join(tree, 'packages', pkg, 'src', sub.join('/') || 'index');
-        const file = [`${at}.ts`, `${at}.tsx`, `${at}/index.ts`].find(existsSync);
-        if (!file) throw new Error(`bench-prefs-weights: ${path} has no ${at}.ts at ${ref}`);
+        const stem = join(tree, at.get(pkg), 'src', sub.join('/') || 'index');
+        const file = [`${stem}.ts`, `${stem}.tsx`, `${stem}/index.ts`].find(existsSync);
+        if (!file) throw new Error(`bench-prefs-weights: ${path} has no ${stem}.ts at ${ref}`);
         return { path: file, sideEffects: false };
       });
     },

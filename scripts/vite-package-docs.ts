@@ -9,6 +9,7 @@ import { namedSpecifiers, packageOf } from './lib/imports.mjs';
 import { type DocumentAddresses, blocksOf, splitTitle } from './lib/markdownBlocks.ts';
 import { publishableWorkspaces } from './lib/workspaces.mjs';
 import { tabsFor } from './vite-demo-sources.ts';
+import { packageDir, workspaceOf } from './lib/package-dirs.mjs';
 
 const SCOPE = '@weasel-js/';
 /** Where a package keeps its guides, relative to the package. One Markdown file each. */
@@ -63,7 +64,7 @@ export function packageDocs(opts: { root?: string } = {}): PluginOption {
       // A README, a changelog, a guide, a manifest, or a demo's imports: any of them changes what these modules say.
       server.watcher.on('all', (_event, file) => {
         const rel = relative(root, file).replace(/\\/g, '/');
-        const pkg = /^packages\/([^/]+)\/(?:README\.md|CHANGELOG\.md|package\.json|docs\/guides\/)/.exec(rel)?.[1];
+        const pkg = packageFile(rel, /^(?:README\.md|CHANGELOG\.md|package\.json|docs\/guides\/)/)?.pkg;
         if (!pkg && !rel.startsWith(`${DEMOS_DIR}/`)) return;
         const ids = pkg ? [RESOLVED_INDEX, RESOLVED_DOC_PREFIX + pkg + DOC_SUFFIX] : [RESOLVED_INDEX];
         for (const modId of ids) {
@@ -110,7 +111,7 @@ export function packageInfos(root: string): PackageInfo[] {
 
 /** One package's README and guides, rendered, their links and headings addressed as the site shows them. */
 export function packageDoc(root: string, name: string): PackageDoc {
-  const dir = resolve(root, 'packages', name);
+  const dir = packageDir(name, root);
   const readme = join(dir, 'README.md');
   // The page's own headings are the package (h2) and, over a guide, the guide's title (h3).
   const body = (file: string, under: 2 | 3, section: (slug: string) => string) =>
@@ -126,8 +127,15 @@ export function packageDoc(root: string, name: string): PackageDoc {
 
 /** A URL with a scheme (`https:`, `mailto:`) or a host (`//cdn`): it means the same wherever it is shown. */
 const ABSOLUTE = /^(?:[a-z][a-z\d+.-]*:|\/\/)/i;
-const PACKAGE_README = /^packages\/([^/]+)\/README\.md$/;
-const PACKAGE_GUIDE = new RegExp(`^packages/([^/]+)/${GUIDES_DIR}/([^/]+\\.md)$`);
+const PACKAGE_README = /^README\.md$/;
+const PACKAGE_GUIDE = new RegExp(`^${GUIDES_DIR}/([^/]+\\.md)$`);
+
+/** The package a repo path is in, and `within`'s match on the path inside it; undefined where either is missing. */
+function packageFile(path: string, within: RegExp): { pkg: string; match: RegExpExecArray } | undefined {
+  const at = path.startsWith('packages/') ? workspaceOf(path) : undefined;
+  const match = at === undefined ? null : within.exec(path.slice(at.length + 1));
+  return at === undefined || !match ? undefined : { pkg: at.slice(at.lastIndexOf('/') + 1), match };
+}
 
 /**
  * Where a README's or a guide's links go on the site. The file was written to be read beside its
@@ -159,10 +167,10 @@ export function documentAddresses(root: string, file: string, section: (slug: st
       const target = local.startsWith('/') ? join(root, local) : resolve(dirname(file), local);
       const rel = relative(root, target).replace(/\\/g, '/');
       if (rel.startsWith('../')) return href;
-      const readme = PACKAGE_README.exec(rel);
-      if (readme && isPublished(root, readme[1]!)) return `#${packageRoute(readme[1]!, 'overview', '', fragment)}`;
-      const guide = PACKAGE_GUIDE.exec(rel);
-      if (guide && isPublished(root, guide[1]!)) return `#${packageRoute(guide[1]!, 'guides', guideSlug(guide[2]!), fragment)}`;
+      const readme = packageFile(rel, PACKAGE_README);
+      if (readme && isPublished(root, readme.pkg)) return `#${packageRoute(readme.pkg, 'overview', '', fragment)}`;
+      const guide = packageFile(rel, PACKAGE_GUIDE);
+      if (guide && isPublished(root, guide.pkg)) return `#${packageRoute(guide.pkg, 'guides', guideSlug(guide.match[1]!), fragment)}`;
       return `${repositoryBlob()}${rel.split('/').map(encodeURIComponent).join('/')}${hashAt === -1 ? '' : href.slice(hashAt)}`;
     },
   };
@@ -179,7 +187,7 @@ function decodeEscapes(fragment: string): string {
 
 /** True when `packages/<name>` is a workspace the site gives a page: one that is published. */
 function isPublished(root: string, name: string): boolean {
-  const manifest = join(root, 'packages', name, 'package.json');
+  const manifest = join(packageDir(name, root), 'package.json');
   return existsSync(manifest) && JSON.parse(readFileSync(manifest, 'utf8')).private !== true;
 }
 

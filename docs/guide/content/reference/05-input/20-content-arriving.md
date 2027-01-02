@@ -351,7 +351,7 @@ canvasRef.current?.ingest(files);
 `gestureDispatcherOptions.ts`; `packages/editing/src/ingest/kitHandlers.ts`, `imageHandler.ts`,
 `svgHandler.ts`, `weaselJsonHandler.ts`, and `ghost.ts`; `packages/editing/src/actions/edit/ingest.ts`;
 `packages/editing/src/actions/clipboard/action.ts`; `packages/editing/src/presets/ingest.ts` and `edit.ts`;
-`packages/text-tools/src/ingest/textHandler.ts`; `packages/diagram/src/itemDrop.ts`;
+`packages/text-tools/src/ingest/textHandler.ts`; `packages/diagram/diagram/src/itemDrop.ts`;
 `packages/ui/src/components/ToolPalette/ToolPalette.tsx` and `useToolCarry.tsx`;
 `packages/labkit/src/dragdrop/DragDropRuntime.tsx` (2026-12-12).
 

@@ -12,6 +12,7 @@ import { createHash } from 'node:crypto';
 import { matchesGlob } from 'node:path';
 import { isTestFile, SCOPED, TRIGGERS } from './fleet-triggers.mjs';
 import { externalHash } from './module-cache.mjs';
+import { workspaceOf } from './package-dirs.mjs';
 
 /** Bumped when what a fingerprint covers changes, so every pass recorded before it stops counting. */
 export const FINGERPRINT_VERSION = 1;
@@ -24,7 +25,6 @@ const matcherFor = (globs) => {
 };
 const isScoped = matcherFor(SCOPED);
 const isTrigger = matcherFor(TRIGGERS);
-const workspaceOf = (path) => (/^(packages|apps)\/[^/]+\//.test(path) ? path.split('/').slice(0, 2).join('/') : undefined);
 
 /**
  * The fingerprint of each test in `tests`, from `files` (path → blob id), `depsOf(test)` (its
@@ -36,7 +36,7 @@ export const fingerprintsFor = ({ files, tests, depsOf, lock }) => {
   for (const [path, blob] of files) {
     if (path === LOCKFILE || isTestFile(path)) continue;
     if (isScoped(path)) {
-      const ws = path.split('/').slice(0, 2).join('/');
+      const ws = workspaceOf(path);
       if (!scoped.has(ws)) scoped.set(ws, []);
       scoped.get(ws).push(`${path}:${blob}`);
     } else if (isTrigger(path)) global.push(`${path}:${blob}`);

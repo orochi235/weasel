@@ -50,15 +50,35 @@ if (!host) {
   console.error(`neither an ancestor of ${root} nor its main checkout has an install to borrow; run \`npm ci\` there instead.`);
   process.exit(1);
 }
+/** The workspace packages of the checkout at `at`: each one's directory from there, and its name. */
+const workspaces = (at) =>
+  JSON.parse(read(join(at, 'package.json'))).workspaces.flatMap((pattern) => {
+    const base = pattern.replace(/\/\*$/, '');
+    const dirs = pattern.endsWith('/*') ? (existsSync(join(at, base)) ? readdirSync(join(at, base)) : []).map((d) => join(base, d)) : [base];
+    return dirs
+      .filter((dir) => existsSync(join(at, dir, 'package.json')))
+      .map((dir) => ({ dir, name: JSON.parse(read(join(at, dir, 'package.json'))).name }));
+  });
+const ours = workspaces(root);
+const theirs = workspaces(host);
+
 // What the host installed: every lockfile entry under a `node_modules` that is not a workspace link.
-// A branch adding a dependency on a sibling package changes only entries this leaves out.
-const installed = (dir) => {
+// A branch adding a dependency on a sibling package changes only entries this leaves out. One in a package's own
+// `node_modules` goes by the package's name, so a branch that moves the package can still borrow.
+const installed = (dir, packagesThere) => {
+  const nameOf = new Map(packagesThere.map((w) => [w.dir, w.name]));
   const { packages } = JSON.parse(read(join(dir, 'package-lock.json')));
   return JSON.stringify(
-    Object.entries(packages).filter(([path, entry]) => path.includes('node_modules/') && !entry.link),
+    Object.entries(packages)
+      .filter(([path, entry]) => path.includes('node_modules/') && !entry.link)
+      .map(([path, entry]) => {
+        const owner = path.slice(0, path.indexOf('node_modules/')).replace(/\/$/, '');
+        return [`${nameOf.get(owner) ?? owner}:${path.slice(path.indexOf('node_modules/'))}`, entry];
+      })
+      .sort(([a], [b]) => (a < b ? -1 : 1)),
   );
 };
-if (installed(root) !== installed(host)) {
+if (installed(root, ours) !== installed(host, theirs)) {
   console.error(`${root} installs different dependencies from ${host}, so they cannot be borrowed; run \`npm ci\`.`);
   process.exit(1);
 }
@@ -84,26 +104,23 @@ const linkPackages = (from, to, skip = () => false) => {
 
 let linked = 0;
 let nestedLinked = 0;
-for (const pattern of JSON.parse(read(join(root, 'package.json'))).workspaces) {
-  const base = pattern.replace(/\/\*$/, '');
-  const dirs = pattern.endsWith('/*') ? readdirSync(join(root, base)).map((d) => join(base, d)) : [base];
-  for (const dir of dirs) {
-    const manifest = join(root, dir, 'package.json');
-    if (!existsSync(manifest)) continue;
-    const nested = join(root, dir, 'node_modules');
-    // A worktree this linked before linked the whole directory; relink it package by package.
-    if (isLink(nested)) unlinkSync(nested);
-    if (!existsSync(nested) && existsSync(join(host, dir, 'node_modules'))) {
-      linkPackages(join(host, dir, 'node_modules'), nested);
-      nestedLinked++;
-    }
-    const { name } = JSON.parse(read(manifest));
-    const at = name && join(root, 'node_modules', name);
-    if (!at || existsSync(at)) continue;
-    mkdirSync(dirname(at), { recursive: true });
-    symlinkSync(join(root, dir), at, 'dir');
-    linked++;
+for (const { dir, name } of ours) {
+  const nested = join(root, dir, 'node_modules');
+  // A worktree this linked before linked the whole directory; relink it package by package.
+  if (isLink(nested)) unlinkSync(nested);
+  const lent = join(host, theirs.find((w) => w.name === name)?.dir ?? dir, 'node_modules');
+  if (!existsSync(nested) && existsSync(lent)) {
+    linkPackages(lent, nested);
+    nestedLinked++;
   }
+  if (!name) continue;
+  const at = join(root, 'node_modules', name);
+  // A link from before the package moved leads to its old directory, which may still exist.
+  if (isLink(at) && !(existsSync(at) && realpathSync(at) === realpathSync(join(root, dir)))) unlinkSync(at);
+  if (existsSync(at)) continue;
+  mkdirSync(dirname(at), { recursive: true });
+  symlinkSync(join(root, dir), at, 'dir');
+  linked++;
 }
 // alpo writes a link's type paths into its own installed copy (`dist/tsconfig.json`), which tsconfig.json extends,
 // so a borrowed copy would carry this worktree's links into the host's. Give the worktree a copy of its own.
