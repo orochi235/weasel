@@ -7,6 +7,7 @@ import { parsesAsColor } from '@weasel-js/paint';
 import { domToRuns } from '../domText/domRuns';
 import { charRangeToDomPositions } from '../domText/domOffsets';
 import { docOf, selectionIn, shadowOf } from '../ownDocument';
+import { sourceText } from '../domText/overlayLines';
 import { editTextLength, selectOffsets } from '../domText/overlaySelection';
 import type { TextEditSelection } from '../textEditTypes';
 
@@ -69,8 +70,15 @@ function cssFaceLoading(doc: Document, face: ReturnType<typeof resolveRunFace>, 
 export function openingRange(overlay: HTMLElement, caret: number | 'all' | 'end' | TextEditSelection): Range {
   const range = docOf(overlay).createRange();
   const limit = editTextLength(overlay);
-  const [start, end] = caret === 'all' ? [0, limit]
-    : caret === 'end' ? [limit, limit]
+  if (caret === 'all') {
+    range.selectNodeContents(overlay);
+    if (limit < sourceText(overlay).length) {
+      const [, last] = charRangeToDomPositions(overlay, 0, limit);
+      range.setEnd(last.node, last.offset);
+    }
+    return range;
+  }
+  const [start, end] = caret === 'end' ? [limit, limit]
     : typeof caret === 'object' ? [Math.min(caret.start, limit), Math.min(caret.end, limit)]
     : snapToCodePoints(domToRuns(overlay), Math.min(caret, limit), Math.min(caret, limit));
   const [a, b] = charRangeToDomPositions(overlay, start, end);
