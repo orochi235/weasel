@@ -231,3 +231,11 @@ it('keeps independent samples when a warp reuses its result', () => {
   const anchors = pathToAnchors(warpPath(path, map)).anchors[0];
   expect(anchors.map(({ x }) => x)).toEqual([10, 110]);
 });
+
+it('preserves ordered travel through a collinear reversal', () => {
+  const builder = () => new PathBuilder().moveTo(0, 0).curveTo(130, 0, -30, 0, 100, 0);
+  for (const path of [builder().build(), builder().close().build()]) {
+    const { anchors } = pathToAnchors(warpPath(path, (p) => p));
+    expect(anchors[0].some((a, i, run) => i > 0 && a.x < run[i - 1].x)).toBe(true);
+  }
+});

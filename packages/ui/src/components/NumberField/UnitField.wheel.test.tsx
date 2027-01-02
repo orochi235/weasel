@@ -179,3 +179,14 @@ describe('UnitField wheel', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 });
+
+it('drops partial travel when the page cannot yield the next wheel event', () => {
+  const onChange = vi.fn();
+  render(<UnitField value={5} onChange={onChange} aria-label="Width" />);
+  const field = screen.getByRole('spinbutton', { name: 'Width' });
+  field.focus();
+  fireEvent.wheel(field, { deltaY: 40, cancelable: true });
+  fireEvent.wheel(field, { deltaY: 48, cancelable: false });
+  fireEvent.wheel(field, { deltaY: 8, cancelable: true });
+  expect(onChange).not.toHaveBeenCalled();
+});

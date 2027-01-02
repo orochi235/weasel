@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Form } from 'react-aria-components';
 import { describe, expect, it } from 'vitest';
 import { fireEvent, render } from '@testing-library/react';
 import { NumberField } from './NumberField';
@@ -109,4 +110,18 @@ it('prefers the explicit reset default of a controlled NumberField', async () =>
   fireEvent.reset(container.querySelector('form')!);
   await Promise.resolve();
   expect(inputOf(container).value).toBe('5');
+});
+
+it('shows named form validation errors until the number is edited', () => {
+  const { container } = render(
+    <Form validationErrors={{ width: 'Width is unavailable' }}>
+      <NumberField aria-label="Width" name="width" defaultValue={5} />
+    </Form>,
+  );
+  const input = inputOf(container);
+  expect(input).toHaveAttribute('aria-invalid', 'true');
+  expect(input.validationMessage).toBe('Width is unavailable');
+  expect(new FormData(input.form!).getAll('width')).toEqual(['5']);
+  type(input, '7');
+  expect(input).not.toHaveAttribute('aria-invalid', 'true');
 });
