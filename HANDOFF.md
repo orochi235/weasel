@@ -6,7 +6,7 @@ For the session picking this up: what is in flight and what has no other home. O
 
 ## In flight: package families (2027-01-01, msb account)
 
-Branch `package-families`, worktree `.worktrees/package-families`, stacked on `prefs-boundary` (the `BRINGS` check, ready and unmerged; it
+Branch `package-families`, worktree `.worktrees/package-families`, stacked on `prefs-boundary` (unmerged; it
 merges with this branch). Ledger: kouhai t-1762 #nest-package-families.
 
 Mike, 2027-01-01, in order: "i also want to talk about possibly extracting the prefs engine into a completely separate repo"; "i mainly just want
@@ -22,23 +22,17 @@ Asked whether to do all three steps below, for prefs and then `diagram`: "yes".
 - No package build cache: in 10 of the last 12 batches with timings the tests finished after the postbuild, so it would save no waiting.
 - Nesting does not cut tests, which follow imports. Mike has been told.
 
-**Step 1, done:** `scripts/lib/package-dirs.mjs` lists packages, every script that listed them itself asks it, and its test fails on one that
-does not. Its fleet job passed every gate check (`checks:gate`, 36) and failed 8 tests in 4 files, since fixed; each of the 4 files then
-passed alone. Nothing is left to check on step 1 before the batch.
+**Built, all three steps:** `packages/prefs/` and `packages/diagram/` hold their packages, every script that lists packages asks
+`scripts/lib/package-dirs.mjs`, and `FAMILIES` (`scripts/lib/package-tiers.mjs`) replaces `BRINGS`. `CLAUDE.md` says what a family is.
+Seen: scour's 475 areas keep their ids and files; the changelog dates are unchanged; `check:listener-sets`, `check:frame-loops` and
+`check:timers` each fail on a violation planted in a nested package. Fleet logs are in `~/.local/state/weasel-families/`.
 
-**Step 2, next: move prefs.**
-- The trial is on `prefs-family` (not for merge). Its edits are in `~/.local/state/weasel-families/move.py`, run after the `git mv`s: explicit
-  paths, `../../` in the packages' own configs, the `packages/prefs/*` workspace glob, and the lockfile. The `TREE_READERS` paths move too.
-- It does not cover `tsconfig.json`'s `include` (`packages/*/src`), `packages/tsconfig.json`, the vitest and forge globs, or docs and README links.
-- `link-workspaces.mjs` refused the moved tree as installing different dependencies, because a package's own `node_modules` has a new lockfile
-  path. It has to accept a move, or every worktree and landing stops until the main checkout runs `npm install`.
-- `.scour/config.mjs`: add the family to `roots`, fix `splitDirs`, `lintOf`, `blameLint` and `blameStep`, and have `areaId` give the same area names as now.
-- Rewrite the paths in `.scour/defects/` only as the branch merges: landing fixes append to those files. Whether scour follows a moved file is unchecked.
-- Changelog dating reads both paths of a moved package (`scripts/release/changelogs.ts`), untested on a real move.
-- Plant a violation in a nested package and see `check:listener-sets` and `check:frame-loops` fail: both passed one in the trial.
-
-**Then** `diagram`, once no scour fix on it is in flight (2703, `diagram.sequence`, was running). **Step 3:** replace `BRINGS`
-(`scripts/lib/package-tiers.mjs`) with a dependency list per family, and say in `CLAUDE.md` what a family is. Then a batch.
+**As it merges, in the batch's worktree:**
+- Run `python3 ~/.local/state/weasel-families/record.py` and commit: it points `.scour/defects/` and `.scour/partition.json` at the new paths. Not
+  before, since landing fixes append to those files. Scour finds a moved file through git's renames by itself (`src/successors.mjs` there).
+- Look for files left at the old paths (`git ls-files packages/prefs packages/diagram | grep -E '^packages/(prefs|diagram)/src'`): a fix that
+  landed meanwhile can add one.
+- Run `npm install` in the main checkout after `main` moves. Worktrees borrow its install either way.
 
 ## Landing other sessions' branches (2026-12-31, msb account)
 
