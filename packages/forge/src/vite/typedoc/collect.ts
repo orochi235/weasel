@@ -94,20 +94,20 @@ function expandAlias(index: TdIndex, type: TdType, declared = inProject(index, t
  * `RefAttributes<H>`, whose `H` is the ref's handle, and `Omit` and `Pick`, which drop or take their keys. Where two
  * parts declare one name, the first is kept.
  */
-export function collect(index: TdIndex, type: TdType | undefined, props: Map<string, TdReflection>, handle: TdType[], seen: Set<number>) {
-  if (!type) return;
+export function collect(index: TdIndex, type: TdType | undefined, props: Map<string, TdReflection>, handle: TdType[], depth = 0) {
+  if (!type || depth > 32) return;
   if (type.type === 'intersection' || type.type === 'union') {
-    for (const part of type.types ?? []) collect(index, part, props, handle, seen);
+    for (const part of type.types ?? []) collect(index, part, props, handle, depth + 1);
   } else if (type.type === 'indexedAccess') {
-    for (const part of indexedParts(index, type, seen)) collect(index, part, props, handle, seen);
+    for (const part of indexedParts(index, type, depth)) collect(index, part, props, handle, depth + 1);
   } else if (type.type === 'mapped') {
-    collectMapped(index, type, props, handle, seen);
+    collectMapped(index, type, props, handle, depth);
   } else if (type.type === 'reflection') {
     const { children, signatures } = type.declaration ?? {};
     for (const child of children ?? []) if (!props.has(child.name)) props.set(child.name, child);
     // A lone call signature is a function component, as `memo`'s argument is: its props are its first parameter.
     const [call] = signatures ?? [];
-    if (!children?.length && signatures?.length === 1) collect(index, call?.parameters?.[0]?.type, props, handle, seen);
+    if (!children?.length && signatures?.length === 1) collect(index, call?.parameters?.[0]?.type, props, handle, depth + 1);
   } else if (type.type === 'reference') {
     const declared = inProject(index, type);
     if (!declared) {
@@ -116,18 +116,16 @@ export function collect(index: TdIndex, type: TdType | undefined, props: Map<str
       else if ((type.name === 'Omit' || type.name === 'Pick') && base && keyType) {
         const keys = keysOf(index, keyType);
         // Which keys it keeps is unknown, so none of its docs can be laid on a prop safely.
-        if (keys) collectKept(index, base, (name) => keys.has(name) === (type.name === 'Pick'), props, handle, seen);
-      } else for (const argument of type.typeArguments ?? []) collect(index, argument, props, handle, seen);
+        if (keys) collectKept(index, base, (name) => keys.has(name) === (type.name === 'Pick'), props, handle, depth);
+      } else for (const argument of type.typeArguments ?? []) collect(index, argument, props, handle, depth + 1);
       return;
     }
-    if (seen.has(declared.id)) return;
-    seen.add(declared.id);
-    if (declared.kind === Kind.TypeAlias) collect(index, expandAlias(index, type, declared), props, handle, seen);
-    else {
+    if (declared.kind === Kind.TypeAlias) {
+      collect(index, expandAlias(index, type, declared), props, handle, depth + 1);
+    } else {
       const bound = parametersOf(index, declared, type.typeArguments ?? []);
       for (const child of declared.children ?? []) if (!props.has(child.name)) props.set(child.name, bound.size ? boundReflection(index, child, bound) : child);
     }
-    seen.delete(declared.id);
   }
 }
 
@@ -138,11 +136,11 @@ function collectKept(
   kept: (name: string) => boolean,
   props: Map<string, TdReflection>,
   handle: TdType[],
-  seen: Set<number>,
+  depth: number,
 ) {
   const taken = new Map<string, TdReflection>();
   const handles: TdType[] = [];
-  collect(index, base, taken, handles, new Set(seen));
+  collect(index, base, taken, handles, depth + 1);
   for (const [name, child] of taken) if (kept(name) && !props.has(name)) props.set(name, child);
   if (kept('ref')) handle.push(...handles);
 }
@@ -195,9 +193,9 @@ export function handleOf(index: TdIndex, type: TdType, depth = 0): TdType | unde
   return undefined;
 }
 
-export function membersOf(index: TdIndex, type: TdType | undefined, members: Map<string, TdReflection>, seen: Set<number>) {
+export function membersOf(index: TdIndex, type: TdType | undefined, members: Map<string, TdReflection>) {
   const ignored: TdType[] = [];
-  collect(index, type, members, ignored, seen);
+  collect(index, type, members, ignored);
 }
 
 /** The names of the members a project interface, class or object type declares; undefined for any other type. */
@@ -226,7 +224,7 @@ export function aliased(index: TdIndex, type: TdType | undefined, depth = 0): Td
 /**
  * The types an indexed access names, with a mapped type's template bound to each selected key.
  */
-function indexedParts(index: TdIndex, type: TdType, seen: Set<number>): TdType[] {
+function indexedParts(index: TdIndex, type: TdType, depth: number): TdType[] {
   const object = aliased(index, type.objectType);
   const keys = type.indexType && keysOf(index, type.indexType);
   if (!object) return [];
@@ -239,7 +237,7 @@ function indexedParts(index: TdIndex, type: TdType, seen: Set<number>): TdType[]
   }
   if (!keys) return [];
   const members = new Map<string, TdReflection>();
-  collect(index, object, members, [], new Set(seen));
+  collect(index, object, members, [], depth + 1);
   return [...keys].flatMap((key) => members.get(key)?.type ?? []);
 }
 
@@ -248,21 +246,21 @@ function indexedParts(index: TdIndex, type: TdType, seen: Set<number>): TdType[]
  * names is a prop's. One whose template is `T[K]` over its own parameter takes `T`'s members under the keys it maps;
  * any other is read through its template, as one mapped over a union is.
  */
-function collectMapped(index: TdIndex, type: TdType, props: Map<string, TdReflection>, handle: TdType[], seen: Set<number>) {
+function collectMapped(index: TdIndex, type: TdType, props: Map<string, TdReflection>, handle: TdType[], depth: number) {
   if (type.nameType) return;
   const template = type.templateType;
   const { objectType, indexType } = template?.type === 'indexedAccess' ? template : {};
   if (!objectType || indexType?.type !== 'reference' || indexType.name !== type.parameter) {
-    collect(index, template, props, handle, seen);
+    collect(index, template, props, handle, depth + 1);
     return;
   }
   const over = type.parameterType;
   if (over?.type === 'typeOperator' && over.operator === 'keyof' && sameType(index, over.target as TdType | undefined, objectType)) {
-    collect(index, objectType, props, handle, seen);
+    collect(index, objectType, props, handle, depth + 1);
     return;
   }
   const keys = over && keysOf(index, over);
-  if (keys) collectKept(index, objectType, (name) => keys.has(name), props, handle, seen);
+  if (keys) collectKept(index, objectType, (name) => keys.has(name), props, handle, depth);
 }
 
 /** Whether `a` and `b` are one type: one alias's, or a reference to one project declaration with no type arguments. */

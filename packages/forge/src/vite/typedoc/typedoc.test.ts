@@ -262,6 +262,13 @@ describe('readTypedoc on the shapes a component and its props are declared in', 
     expect([...readTypedoc(project(pick, fn(300, props)), 0).component('Thing', FILE)!.props.keys()]).toEqual(['label', 'onClick']);
   });
 
+  it('expands a generic alias nested inside a different instantiation of itself', () => {
+    const same = alias(250, 'Same', paramType('T'), [parameter(251, 'T')]);
+    const use = (type: TdType): TdType => ({ ...to(250, 'Same'), typeArguments: [type] });
+    const props = use(use(to(100, 'ButtonProps')));
+    expect(readTypedoc(project(same, fn(300, props)), 0).component('Thing', FILE)?.props.get('label')?.description).toBe('The text.');
+  });
+
   it('resolves class base defaults through earlier parameters', () => {
     const base: TdReflection = {
       id: 250, name: 'Base', variant: 'declaration', kind: Kind.Class, sources,

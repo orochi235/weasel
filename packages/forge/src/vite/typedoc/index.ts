@@ -46,7 +46,7 @@ export function readTypedoc(project: unknown, mtime: number, href?: TypedocHref)
       if (!found) return null;
       const props = new Map<string, TdReflection>();
       const handle: TdType[] = [];
-      collect(index, propsTypeOf(index, found), props, handle, new Set());
+      collect(index, propsTypeOf(index, found), props, handle);
       // A class component's ref holds its instance.
       if (found.kind === Kind.Class) handle.push({ type: 'reference', target: found.id, name: found.name });
       const ref = props.get('ref');
@@ -54,7 +54,7 @@ export function readTypedoc(project: unknown, mtime: number, href?: TypedocHref)
       props.delete('ref');
       props.delete('key');
       const members = new Map<string, TdReflection>();
-      for (const type of handle) membersOf(index, handleOf(index, type), members, new Set());
+      for (const type of handle) membersOf(index, handleOf(index, type), members);
       const target = index.exportOf.get(found.id);
       const page = target && href?.(target);
       return {
