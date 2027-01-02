@@ -9,6 +9,11 @@ import './inlineDirection.module.css';
 
 const FLOW = 'data-weasel-inline-flow';
 
+/** Whether a direction change can start the signal's transition: jsdom parses the logical colors but runs no transitions. */
+function runsFlowSignal(win: (Window & typeof globalThis) | null): boolean {
+  return win?.TransitionEvent !== undefined && win.CSS?.supports('border-inline-start-color', 'red');
+}
+
 /**
  * `root`'s computed `direction`, `'ltr'` until it has mounted. Read after every commit, before the paint, and again
  * whenever the generated flow signal sees the browser change direction.
@@ -22,7 +27,7 @@ export function useInlineDirection(root: RefObject<HTMLElement | null>): RovingD
   });
   useListenOn(root, (el) => {
     const read = (): void => setDirection(inlineDirection(el));
-    if (!el.ownerDocument.defaultView?.CSS?.supports('border-inline-start-color', 'red')) return watchStyled(el, read);
+    if (!runsFlowSignal(el.ownerDocument.defaultView)) return watchStyled(el, read);
     el.setAttribute(FLOW, '');
     const stop = listenForFlowSignal(el, read, '::before');
     return () => {
