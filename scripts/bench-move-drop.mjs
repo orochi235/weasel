@@ -12,6 +12,7 @@ import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 import { cli } from './lib/help.mjs';
+import { packagePathsAt } from './lib/package-dirs.mjs';
 
 const { values } = cli(import.meta.url, {
   summary: 'Time the move action over laid-out containers, for this tree and at any git refs, round by round in processes of their own.',
@@ -222,7 +223,7 @@ async function bundle(ref, path) {
     from = `${path}.src`;
     rmSync(from, { recursive: true, force: true });
     mkdirSync(from, { recursive: true });
-    const tar = execFileSync('git', ['archive', ref, 'tsconfig.base.json', ':(glob)packages/*/src/**', ':(glob)packages/*/package.json'], { cwd: root, maxBuffer: 2 ** 30 });
+    const tar = execFileSync('git', ['archive', ref, 'tsconfig.base.json', ...[...packagePathsAt(ref).values()].flatMap((path) => [`${path}/src`, `${path}/package.json`])], { cwd: root, maxBuffer: 2 ** 30 });
     execFileSync('tar', ['-x', '-C', from], { input: tar });
   }
   await build({

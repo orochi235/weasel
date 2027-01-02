@@ -70,8 +70,9 @@ it('finds the same packages in a commit as on disk there', () => {
 describe('scripts', () => {
   const LISTS = /readdir(?:Sync)?\(\s*(?:packages|PACKAGES|packagesDir|PACKAGES_DIR|(?:join|resolve)\([^()]*['"](?:\.\.\/)*packages['"]\))/;
   const ONE_DEEP = /\^(?:\\\/)?\(?packages\\\/\(?\[\^\/\]\+\)?\\\//;
-  const files = execFileSync('git', ['ls-files', 'scripts', 'typedoc', 'typedoc.config.mjs', 'apps/*/*.ts', 'apps/site/__tests__'], { cwd: REPO, encoding: 'utf8' })
-    .split('\n').filter((f) => /\.(mjs|ts)$/.test(f) && !f.startsWith('scripts/lib/package-dirs.'));
+  // Only the files that name the directory: reading every source in the repo outlasts the timeout on a loaded machine.
+  const files = execFileSync('git', ['grep', '-lIE', '(readdir.*|\\^.*)(packages|PACKAGES)', '--', 'scripts', 'typedoc', 'typedoc.config.mjs', 'apps', 'packages', 'tests/perf/*.mjs'], { cwd: REPO, encoding: 'utf8' })
+    .split('\n').filter((f) => /\.(mjs|tsx?)$/.test(f) && !f.startsWith('scripts/lib/package-dirs.'));
 
   it('ask package-dirs where the packages are, rather than listing packages/ one level deep', () => {
     const own = files.filter((f) => {
