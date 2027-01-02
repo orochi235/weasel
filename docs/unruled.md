@@ -13118,3 +13118,6 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-01 (the ruling's direction): if a caller refuses the only value of a required number field during
   submit settlement, block the submit unless validation is bypassed. Other fields on the same root still settle
   (ui.components.NumberField.components D48).
+- 2027-01-01 (the ruling's direction): a UnitField discards its draft and composition on form reset and
+  restores its mount value through onChange or onClear. Held and mixed fields do not report a value change
+  (ui.components.NumberField.components D51).

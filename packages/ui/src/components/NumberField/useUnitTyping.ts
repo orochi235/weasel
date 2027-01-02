@@ -112,6 +112,11 @@ export function useUnitTyping({ value, read, readOffset, bounds, disabled, mixed
     : base;
   return {
     draft, spin, settle, pending,
+    cancel: () => {
+      idle.stop();
+      composition.end();
+      take().edit?.cancel();
+    },
     spokenValue: draft === null ? value : result.kind === 'commit' && composition.rendered === null ? result.number : Number.NaN,
     /** Whether `key` has nowhere left to step to, as it has nowhere while the field refuses input: that ends a hold. */
     spent: (key: string, carry = false): boolean => next(key, carry) === null,

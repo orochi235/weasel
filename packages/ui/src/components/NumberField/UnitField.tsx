@@ -1,4 +1,4 @@
-import { type FocusEventHandler, forwardRef, type ReactNode, type Ref, type RefObject, useEffect, useImperativeHandle } from 'react';
+import { type FocusEventHandler, forwardRef, type ReactNode, type Ref, type RefObject, useEffect, useImperativeHandle, useState } from 'react';
 import { useLatest } from '@weasel-js/react';
 import { useObjectRef } from 'react-aria';
 import { decimal, entryScale, parseAs, parseNumber, qty, type Display, type Endless, type UnitTable } from '@weasel-js/quantity';
@@ -220,7 +220,13 @@ function UnitFieldBody({
   const spoken = typing.draft === null ? shown?.spoken
     : Number.isNaN(typing.spokenValue) ? undefined : qty(typing.spokenValue, display, locale).spoken;
   useImperativeHandle(settleRef, () => typing.settle);
-  useSettleOnSubmit(input, typing.settle);
+  const [baseline] = useState(valueProp);
+  useSettleOnSubmit(input, typing.settle, () => {
+    typing.cancel();
+    if (disabled || mixed || Object.is(baseline, valueProp)) return;
+    if (Number.isNaN(baseline)) onClear?.();
+    else onChange(baseline);
+  });
 
   const { 'aria-label': ariaLabel, 'aria-labelledby': ids } = field;
   const labelledBy = useLabelledByResolves(input, steppers ? ids : undefined) ? ids : undefined;

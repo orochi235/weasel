@@ -223,3 +223,17 @@ it('announces a readable draft as the spinbutton value', () => {
   fireEvent.change(input(), { target: { value: '30' } });
   expect(input()).toHaveAttribute('aria-valuenow', '30');
 });
+
+it.each([false, true])('discards a draft on reset (composing: %s)', async (composing) => {
+  render(<Form onSent={() => {}} />);
+  act(() => input().focus());
+  if (composing) fireEvent.compositionStart(input());
+  fireEvent.change(input(), { target: { value: '30' } });
+  await act(async () => {
+    formOf().reset();
+    await new Promise((done) => setTimeout(done, 0));
+  });
+  expect(input()).toHaveValue('20');
+  fireEvent.blur(input());
+  expect(new FormData(formOf()).get('w')).toBe('20');
+});
