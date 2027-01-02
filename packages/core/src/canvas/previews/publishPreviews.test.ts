@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { OngoingHandle } from '@weasel-js/routing';
+import { previewLookup } from './previewLookup';
 import { publishPreviews } from './publishPreviews';
 import { resolvePreviews } from 'interactions/actions/previews/resolvePreviews';
 import { nodeAsShown } from 'core/scene/nodeState/nodeAsShown';
@@ -92,3 +93,14 @@ describe('publishPreviews', () => {
   });
 });
 
+
+it('retains the membership of each lookup when a gesture reuses its set', () => {
+  const ids = new Set(['a']);
+  const source = { previewIds: () => ids, previewPose: (id: string) => id };
+  const first = previewLookup([source]);
+  ids.delete('a');
+  ids.add('b');
+  const second = previewLookup([source]);
+  expect([first.pose('a'), first.pose('b')]).toEqual(['a', null]);
+  expect([second.pose('a'), second.pose('b')]).toEqual([null, 'b']);
+});

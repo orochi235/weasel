@@ -69,7 +69,7 @@ function readIn(
 ): unknown {
   for (const source of sources) {
     const ids = source.previewIds?.();
-    if (!ids || !(ids instanceof Set ? ids.has(id) : ids.includes(id))) continue;
+    if (!ids || !(ids instanceof Set ? ids.has(id) : Array.isArray(ids) ? ids.includes(id) : new Set(ids).has(id))) continue;
     const value = read(source, id);
     if (answers(value)) return value;
   }
