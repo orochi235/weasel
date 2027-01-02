@@ -753,6 +753,11 @@ describe('static story metadata', () => {
     expect(stories.map(({ name }) => name)).toEqual(['Second']);
   });
 
+  it('reads an uninitialized var before its first initializer', () => {
+    const stories = entries(csf + "const name = label; var label = 'Later'; export const Primary = { name };");
+    expect(stories[0]?.name).toBe('Primary');
+  });
+
   it('uses the single reachable arm of conditional and short-circuit expressions', () => {
     const conditional = entries(native + "const yes = true; export const Primary = story(yes ? {isolate:'Own frame'} : {});");
     expect(conditional[0]?.isolate).toBe('Own frame');
