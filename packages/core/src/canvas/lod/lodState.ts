@@ -233,7 +233,8 @@ function lodStateWith(owed: Emitter): LodState {
           else (unboxed ??= new Map()).set(id, commands);
         },
         end: () => {
-          if (moved || next.size !== (before?.size ?? 0)) generation = nextLodGeneration();
+          const replaced = walks.get(key);
+          if (moved || replaced !== before || next.size !== (replaced?.size ?? 0)) generation = nextLodGeneration();
           if (fading === null) fades.delete(key);
           else fades.set(key, fading);
           if (over === null) overs.delete(key);
