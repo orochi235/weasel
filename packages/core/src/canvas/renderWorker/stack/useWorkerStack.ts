@@ -14,7 +14,7 @@ import { leaseCanvasRenderer, type CanvasRendererLease } from '../../backend/can
 import { layerRuns, runsKey, type LayerRun } from './layerRuns';
 import { holdRenderWorker, type AnyRenderWorker } from '../page/liveClients';
 import { createStatusRelay } from '../page/statusRelay';
-import { joinLodSkips } from '../../lod/lodSkips';
+import { createLodSkipsJoiner } from '../../lod/lodSkips';
 import type { WorkerAnimationHandle, WorkerAnimator } from '../animations/workerAnimator';
 import { oneStamp } from '../animations/animationStamp';
 import {
@@ -119,6 +119,7 @@ export function useWorkerStack(
   const canvases = useRef(new Map<number, HTMLCanvasElement>());
   const leases = useRef(new Map<number, CanvasRendererLease>());
   const restoredOff = useRef(new Map<number, () => void>());
+  const joinLodSkips = useMemo(createLodSkipsJoiner, []);
   const clients = useRef(new Map<number, AnyRenderWorker>());
   const memory = useRef<StackMemory>({ frames: new Map(), warnedGroups: new Set() });
   const surfaceRef = useLatest(surface);

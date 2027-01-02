@@ -69,9 +69,30 @@ export function joinLodSkips(parts: readonly (LodSkips | null)[]): LodSkips | nu
   if (parts.length === 1) return parts[0]!;
   const all = parts as readonly LodSkips[];
   const owner = (id: string) => all.find((p) => p.rungOf(id) !== undefined);
+  let generations: number[] = [];
+  let generation = nextLodGeneration();
   return {
     rungOf: (id) => owner(id)?.rungOf(id),
     skips: (id) => owner(id)?.skips(id) === true,
-    generation: () => Math.max(...all.map((p) => p.generation())),
+    generation() {
+      if (generations.length !== all.length || all.some((part, i) => part.generation() !== generations[i])) {
+        generations = all.map((part) => part.generation());
+        generation = nextLodGeneration();
+      }
+      return generation;
+    },
+  };
+}
+
+/** Keep the joined record while the same workers paint the same ordered parts. */
+export function createLodSkipsJoiner(): typeof joinLodSkips {
+  let previous: readonly (LodSkips | null)[] = [];
+  let joined: LodSkips | null = null;
+  return (parts) => {
+    if (parts.length !== previous.length || parts.some((part, i) => part !== previous[i])) {
+      previous = parts;
+      joined = joinLodSkips(parts);
+    }
+    return joined;
   };
 }
