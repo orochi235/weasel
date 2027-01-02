@@ -7,6 +7,8 @@
 import { useMemo, type RefObject } from 'react';
 import { useDepSource } from '@weasel-js/routing/react';
 import { contentBoxOf } from '@weasel-js/routing';
+import type { CanvasExtensionApi } from '../extension/canvasExtension';
+import { surfacePaintSize } from './surface';
 import { useLatest } from '@weasel-js/react';
 import type { ClipboardIngestCtx, IngestionDep, SvgIngestOptions } from 'interactions/actions/depTypes/depSchema';
 import type { ContentHandlerEntry } from 'domains/ingestion/contentHandlers';
@@ -20,6 +22,7 @@ export function useIngestionDepSource(
   svg?: SvgIngestOptions,
   clipboard?: ClipboardIngestCtx,
   handlers?: readonly ContentHandlerEntry[],
+  apiRef?: RefObject<CanvasExtensionApi | null>,
 ): void {
   const getViewRef = useLatest(getView);
   const resolveSrcRef = useLatest(resolveSrc);
@@ -32,7 +35,7 @@ export function useIngestionDepSource(
     viewportWorldRect() {
       const canvas = canvasRef.current;
       if (!canvas) return { x: 0, y: 0, width: 0, height: 0 };
-      return viewportWorldRect(getViewRef.current(), contentBoxOf(canvas));
+      return viewportWorldRect(getViewRef.current(), surfacePaintSize(canvas, apiRef?.current) ?? contentBoxOf(canvas));
     },
     worldPerPx: () => worldPerPxOf(getViewRef.current()),
     get resolveSrc() {
@@ -47,6 +50,6 @@ export function useIngestionDepSource(
     get handlers() {
       return handlersRef.current;
     },
-  }), [canvasRef, getViewRef, resolveSrcRef, svgRef, clipboardRef, handlersRef]);
+  }), [canvasRef, apiRef, getViewRef, resolveSrcRef, svgRef, clipboardRef, handlersRef]);
   useDepSource('ingestion', () => dep);
 }

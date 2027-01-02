@@ -13295,3 +13295,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-02 (scour fix 2746, core.canvas.bounds D19): Upright bounds enclose a container's own paint and its
   members in world coordinates, including when the container frame is singular. Oriented selection bounds can
   include only the member geometry that can be expressed in the container's frame.
+
+## Coordinates on CSS-stretched canvases
+
+- 2027-01-02 (scour fix 2746, core.canvas.surface D10): An attached canvas maps client positions into the
+  frame it paints, including when CSS stretches it to different proportions. Detached panes keep their
+  input element's coordinate scale.

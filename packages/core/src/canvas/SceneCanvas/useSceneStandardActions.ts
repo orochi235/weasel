@@ -170,7 +170,7 @@ export function useSceneStandardActions(inputs: SceneStandardActionsInputs): voi
     viewFor: (id: string | null) => id === null ? view : viewRegistry?.get(id)?.target.deps?.().view,
   }), [view, viewRegistry]);
   useDepSource('rootView', () => rootView);
-  useSurfaceDepSources(canvasRef, currentViewRef, props.worldToClient);
+  useSurfaceDepSources(canvasRef, currentViewRef, props.worldToClient, canvasApiRef);
   useDepSource('actionParams', () => registry?.paramsOf);
 
   // viewport.pan / viewport.zoom are SceneCanvas-coupled (need the `view` dep
@@ -215,7 +215,7 @@ export function useSceneStandardActions(inputs: SceneStandardActionsInputs): voi
   useDebugDepSource(canvasApiRef);
   usePreviewPathsDepSource(canvasApiRef);
   useDepChangeNotices(editAnchorsExternalState, props.modes, props.pathEdit);
-  useIngestionDepSource(canvasRef, () => currentViewRef.current, ingestion?.resolveSrc, ingestion?.svg, ingestionClipboard, ingestionHandlers);
+  useIngestionDepSource(canvasRef, () => currentViewRef.current, ingestion?.resolveSrc, ingestion?.svg, ingestionClipboard, ingestionHandlers, canvasApiRef);
   useEditAnchorsDepSource(scene, selection, adapter, editAnchorsExternalState, tune);
   useSelectionSnapshotDepSource();
   useDispatcherDepSource(dispatcher);

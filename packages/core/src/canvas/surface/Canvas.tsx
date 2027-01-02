@@ -107,7 +107,7 @@ function CanvasInner<TPose>(
     adoptControlled, announceControlled, clearSubscribers,
   } = viewState;
 
-  const toWorld = useClientToWorld(canvasRef, props.clientToWorld, viewRef);
+  const toWorld = useClientToWorld(canvasRef, props.clientToWorld, viewRef, detached ? undefined : dimsRef);
 
   useMountedCanvas(canvasRef, getView);
 

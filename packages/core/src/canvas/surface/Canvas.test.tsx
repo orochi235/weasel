@@ -41,6 +41,15 @@ describe('<Canvas>', () => {
   // modifier hand-through — is covered directly in
   // `@weasel-js/editing`'s `tools/select/useSelectTool.*.test.tsx`.
 
+  it('maps input into the painted frame when CSS stretches the canvas', () => {
+    const ref = createRef<CanvasExtensionApi>();
+    const { container } = render(<Canvas ref={ref} width={400} height={200} layers={{}}
+      style={{ width: 200, height: 300 }} />);
+    const canvas = container.querySelector('canvas')!;
+    vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(new DOMRect(20, 30, 200, 300));
+    expect(ref.current!.clientToWorld(120, 180)).toEqual([200, 100]);
+  });
+
   it('passes className and style through', () => {
     const { container } = render(
       <Canvas width={10} height={10} layers={{}} className="x" style={{ display: 'block' }} />,

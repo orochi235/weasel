@@ -11,5 +11,5 @@ export type {
 export { keySpecKeycaps } from './interactions/actions/actionShortcuts';
 export { routedEntries } from './contributions/routedEntries';
 export type { EntrySlot, EntrySources } from './contributions/routedEntries';
-export { insetOf } from './viewport/clientToCanvas';
+export { insetOf, pointFromBox } from './viewport/clientToCanvas';
 export { landedNestedIn, pressedNestedIn } from './interactions/dispatcher/dispatchCore';

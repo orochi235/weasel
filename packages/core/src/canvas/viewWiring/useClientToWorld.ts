@@ -1,7 +1,9 @@
 import { useCallback } from 'react';
 import { useLatest } from '@weasel-js/react';
 import type { View } from 'core/viewport/view';
-import { contentBoxOf, drawnRectOf } from '@weasel-js/routing';
+import { drawnRectOf } from '@weasel-js/routing';
+import { surfaceClientBox } from 'core/viewport/surfaceClientBox';
+import type { CanvasSize } from 'core/viewport/clampView';
 import { clientToWorld as clientToWorldHelper } from 'core/viewport/clientToWorld';
 import type { CanvasProps } from '../surface/canvasProps';
 import type { CanvasExtensionApi } from '../extension/canvasExtension';
@@ -16,6 +18,7 @@ export function useClientToWorld(
   elementRef: { readonly current: HTMLElement | null },
   clientToWorld: CanvasProps<unknown>['clientToWorld'],
   viewRef: { readonly current: View },
+  paintedSize?: { readonly current: CanvasSize },
 ): CanvasExtensionApi['clientToWorld'] {
   const clientToWorldRef = useLatest(clientToWorld);
   return useCallback((clientX: number, clientY: number, record?: Parameters<CanvasExtensionApi['clientToWorld']>[2]) => {
@@ -29,7 +32,7 @@ export function useClientToWorld(
       record?.(OVERRIDE_MAPPING);
       return override(el, clientX, clientY);
     }
-    const box = contentBoxOf(el);
+    const box = surfaceClientBox(el, paintedSize?.current);
     const view = viewRef.current;
     const result = clientToWorldHelper(clientX, clientY, box, view);
     record?.({
@@ -37,5 +40,5 @@ export function useClientToWorld(
       view: { x: view.x, y: view.y, scaleX: view.scale.x, scaleY: view.scale.y },
     });
     return result;
-  }, [elementRef, clientToWorldRef, viewRef]);
+  }, [elementRef, clientToWorldRef, viewRef, paintedSize]);
 }

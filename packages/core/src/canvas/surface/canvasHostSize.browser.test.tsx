@@ -4,11 +4,14 @@
  * `<MinimapCanvas>` renders a `<SceneViewCanvas>`, so that case covers it.
  */
 import { describe, it, expect, afterEach, beforeEach } from 'vitest';
-import { createElement, type ReactElement } from 'react';
+import { createElement, createRef, type ReactElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { Canvas } from '@weasel-js/core/testing/BareCanvas';
 import { DrawCanvas, SceneViewCanvas, createScene, defaultDrawOne } from '@weasel-js/core';
+
+import type { CanvasExtensionApi } from '../extension/canvasExtension';
+import { surfaceWorldToClient } from '../deps/surface';
 
 const W = 120;
 const H = 60;
@@ -81,4 +84,20 @@ describe.each(Object.keys(hosts))('<%s> element size', (name) => {
     expect(cssSize(canvas)).toEqual([300, 90]);
     expect([canvas.width, canvas.height]).toEqual([W * DPR, H * DPR]);
   });
+});
+
+it('round trips painted coordinates through CSS stretching and an ancestor transform', async () => {
+  const ref = createRef<CanvasExtensionApi>();
+  const canvas = await mount(createElement(Canvas, { ref, width: W, height: H, layers: {}, className: CONSUMER_CLASS }));
+  host!.style.transformOrigin = 'top left';
+  host!.style.transform = 'matrix(1.25, 0.3, -0.2, 0.75, 50, 30)';
+  const box = canvas.getBoundingClientRect();
+  const client = [box.left + box.width / 2, box.top + box.height / 2] as const;
+  const api = ref.current!;
+  const world = api.clientToWorld(...client)!;
+  expect(world[0]).toBeCloseTo(W / 2);
+  expect(world[1]).toBeCloseTo(H / 2);
+  const inverse = surfaceWorldToClient(canvas, view, W / 2, H / 2, undefined, api)!;
+  expect(inverse[0]).toBeCloseTo(client[0]);
+  expect(inverse[1]).toBeCloseTo(client[1]);
 });
