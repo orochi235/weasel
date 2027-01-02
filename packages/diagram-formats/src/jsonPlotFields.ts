@@ -64,7 +64,7 @@ export const JSON_SEQUENCE: SequenceCoverage = {
     activate: MARK, deactivate: MARK, create: MARK, destroy: MARK,
     fragment: { id: 'kept', type: 'kept', sections: 'kept', colors: 'kept' },
   },
-  section: { label: 'kept', steps: 'kept' },
+  section: { id: 'kept', label: 'kept', steps: 'kept' },
   box: { id: 'kept', label: 'kept', members: 'kept', colors: 'kept' },
   boxColors: COLORS,
   regionColors: COLORS,
