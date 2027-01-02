@@ -29,8 +29,11 @@ export function useStepRepeat(
   const delayMs = useLatest(useKitSetting('numberField.repeatDelayMs') ?? REPEAT_DELAY_MS);
   const everyMs = useLatest(useKitSetting('numberField.repeatEveryMs') ?? REPEAT_EVERY_MS);
   const [hold] = useState(() => {
-    let held: { key: StepKey; pointerId: number; button: HTMLButtonElement; unlisten: () => void } | null = null;
+    let held: { key: StepKey; pointerId: number; button: HTMLButtonElement; touch: boolean; unlisten: () => void } | null = null;
+    let touchDelay: ReturnType<typeof setTimeout> | undefined;
     const end = (): void => {
+      clearTimeout(touchDelay);
+      touchDelay = undefined;
       held?.unlisten();
       held = null;
       repeat.stop();
@@ -40,7 +43,7 @@ export function useStepRepeat(
       if (over) end();
       return over;
     }, {
-      get delayMs() { return delayMs.current; },
+      get delayMs() { return held?.touch ? everyMs.current : delayMs.current; },
       get everyMs() { return everyMs.current; },
     });
     return {
@@ -53,8 +56,22 @@ export function useStepRepeat(
         if (held !== null && held.pointerId !== pointerId) return;
         end();
         if (button.matches(':disabled') || spent.current(key)) return;
-        held = { key, pointerId, button, unlisten: onPointerEnd(down, end) };
-        repeat.start(key);
+        const touch = down.pointerType === 'touch';
+        held = { key, pointerId, button, touch, unlisten: onPointerEnd(down, (event) => {
+          const tap = touchDelay !== undefined && event?.type === 'pointerup'
+            && event.composedPath().includes(button) && !button.matches(':disabled') && !spent.current(key);
+          end();
+          if (tap) spin.current(key);
+        }) };
+        if (!touch) {
+          repeat.start(key);
+          return;
+        }
+        touchDelay = setTimeout(() => {
+          touchDelay = undefined;
+          if (button.matches(':disabled') || spent.current(key)) end();
+          else repeat.start(key);
+        }, delayMs.current);
       },
       leave: (pointerId: number): void => {
         if (held?.pointerId === pointerId) end();

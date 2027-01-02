@@ -13097,3 +13097,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-01 (the ruling's direction, scour fix 2696, guides.guides D47): A mixed-plane group contributes the union
   of its painted members in the camera's world, with each stroke measured on its own plane. A common plane keeps the
   group's existing bounds calculation.
+
+## Audit scour fix 2704
+
+- 2027-01-01 (the ruling's direction): a touch press on a UnitField stepper acts on release over the button, or
+  begins stepping after the repeat delay. A pan that cancels the press before the delay leaves the value alone
+  (ui.components.NumberField.components D40).
