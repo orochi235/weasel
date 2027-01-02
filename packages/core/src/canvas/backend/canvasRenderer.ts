@@ -289,9 +289,7 @@ export function leaseCanvasRenderer(defaults: { backend?: () => CanvasBackend } 
       if (!set) { set = new Set(); TENANTS.set(canvas, set); }
       set.add(renderer);
     } else {
-      // React writes the element's `width` and `height` attributes in CSS
-      // pixels on every size change, so a size that went away and came back
-      // matches the record while the buffer does not.
+      // A caller can resize its own canvas between binds.
       const drawn = held.renderer.dpr;
       const stale = !shared
         && (canvas.width !== Math.round(width * drawn) || canvas.height !== Math.round(height * drawn));

@@ -13,10 +13,18 @@ describe('<Canvas>', () => {
     const { container } = render(<Canvas width={123} height={45} layers={{}} />);
     const canvas = container.querySelector('canvas');
     expect(canvas).not.toBeNull();
-    // jsdom reports the bare attribute, dpr-multiplied isn't asserted here
-    expect(canvas!.getAttribute('width')).toBe('123');
-    expect(canvas!.getAttribute('height')).toBe('45');
+    expect(canvas!.style.getPropertyValue('--wzl-surface-width')).toBe('123px');
+    expect(canvas!.style.getPropertyValue('--wzl-surface-height')).toBe('45px');
     expect(canvas!.getAttribute('tabindex')).toBe('0');
+  });
+
+  it('leaves drawing buffer dimensions to the renderer when a size starts filling', () => {
+    const { container, rerender } = render(<Canvas width={200} height={100} layers={{}} />);
+    const canvas = container.querySelector('canvas')!;
+    canvas.width = 400;
+    canvas.height = 200;
+    rerender(<Canvas height={100} layers={{}} />);
+    expect([canvas.width, canvas.height]).toEqual([400, 200]);
   });
 
   it('forwards a ref exposing CanvasExtensionApi', () => {

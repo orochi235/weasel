@@ -78,6 +78,26 @@ describe.each(Object.keys(hosts))('a SceneCanvas %s', (name) => {
   });
 });
 
+it('keeps the last frame when an explicit canvas axis fills at the same size', async () => {
+  parent = document.createElement('div');
+  parent.style.width = '200px';
+  parent.style.height = '120px';
+  document.body.append(parent);
+  root = createRoot(parent);
+  const current = scene();
+  const draw = (width?: number) => createElement(SceneCanvas, {
+    scene: current, width, backgroundFill: GREEN,
+  });
+  flushSync(() => root!.render(draw(200)));
+  for (let i = 0; i < 3; i++) await frame();
+  const canvas = parent.querySelector('canvas')!;
+  expect(pixelAt(canvas, 10, 10).slice(0, 3)).toEqual([0, 255, 0]);
+
+  flushSync(() => root!.render(draw()));
+  expect(canvas.getBoundingClientRect().width).toBe(200);
+  expect(pixelAt(canvas, 10, 10).slice(0, 3)).toEqual([0, 255, 0]);
+});
+
 /** Watches `el` as a component outside the host would, and resolves once it has seen `width`. */
 function watch(el: Element, width: number): Promise<void> {
   return new Promise((resolve) => {

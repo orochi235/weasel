@@ -150,7 +150,6 @@ function WorkerSceneSurface(props: WorkerSceneViewProps<unknown, string, unknown
       height={props.height}
       className={className}
       input={props.input}
-      buffer="worker"
     />
   );
 }
