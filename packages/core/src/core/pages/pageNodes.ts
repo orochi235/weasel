@@ -214,7 +214,9 @@ function writePagePose(scene: AnyScene, id: NodeId, from: RectPose, to: RectPose
   if (composesFrames(scene.composition) || (dx === 0 && dy === 0)) return;
   const carried = carriedDescendants(sceneCarrySource(scene), id, (pose, child) =>
     translatePoseViaDescriptor(pose, dx, dy, poseDescriptorForNode(AUTO_POSE_DESCRIPTOR, scene.get(child)!)));
-  for (const [child, pose] of carried) scene.setPose(child, pose);
+  scene.unlocked(() => {
+    for (const [child, pose] of carried) scene.setPose(child, pose);
+  });
 }
 
 /** The `pageRun` field for `layout` and `pasteboard`: every stated setting but `origin`. */
