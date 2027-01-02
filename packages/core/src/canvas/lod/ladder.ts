@@ -12,8 +12,8 @@ export type { NodeLod, RungId };
  *  `none` draws nothing, and both draw in place of the node's children, which are not visited. */
 export const BUILT_IN_RUNGS = ['full', 'box', 'none'] as const;
 
-/** One representation in a {@link Ladder}. */
-interface RungFields<TData, TPose> {
+/** What every {@link Rung} declares, whichever way it treats the node's children. */
+export interface RungFields<TData, TPose> {
   /** The representation name. Its first declaration defines the paint and child policy at every threshold using it. */
   id: RungId;
   /** Shown while the node measures at least this many device pixels, up to the next rung's. */
@@ -32,15 +32,15 @@ interface RungFields<TData, TPose> {
 /** One representation in a {@link Ladder}. A rung that walks children cannot keep a subset of them. */
 export type Rung<TData = unknown, TPose = unknown> = RungFields<TData, TPose> & (
   | { children?: 'walk'; keeps?: never }
-  | { children: 'skip'; keeps?: Keeps<TData, TPose> }
-  | { id: 'box'; children?: 'skip' | 'walk'; keeps?: Keeps<TData, TPose>; paint?: never; bounds?: never }
+  | { children: 'skip'; keeps?: RungKeeps<TData, TPose> }
+  | { id: 'box'; children?: 'skip' | 'walk'; keeps?: RungKeeps<TData, TPose>; paint?: never; bounds?: never }
 );
 
 /** Under `'skip'`: which of the node's children this rung draws all the same, over its `paint`, as a container
-   *  drawn as its header keeps its title. Each draws at its own rung and is part of the node: it cannot be picked or
-   *  snapped to, and where it is drawn the node answers. Asked every frame, so one with many children names them
-   *  without reading them all, or holds its answer while `reads.childrenVersion` stands. Default none. */
-type Keeps<TData, TPose> = (node: Node<TData, string, TPose>, children: readonly string[], reads: KeepReads<TData, TPose>) => readonly string[];
+ *  drawn as its header keeps its title. Each draws at its own rung and is part of the node: it cannot be picked or
+ *  snapped to, and where it is drawn the node answers. Asked every frame, so one with many children names them
+ *  without reading them all, or holds its answer while `reads.childrenVersion` stands. Default none. */
+export type RungKeeps<TData = unknown, TPose = unknown> = (node: Node<TData, string, TPose>, children: readonly string[], reads: KeepReads<TData, TPose>) => readonly string[];
 
 /** What a rung deciding which children to keep can ask. */
 export interface KeepReads<TData = unknown, TPose = unknown> {

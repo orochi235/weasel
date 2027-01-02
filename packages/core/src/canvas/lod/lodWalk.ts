@@ -217,7 +217,8 @@ function anyLadderIn(shapes: NodeShapes = defaultNodeShapes): boolean {
   return ladderIn(evaluationOrder(effectiveShapes(shapes)));
 }
 
-interface LodWalkArgs<TNode, TPose> {
+/** What {@link createLodWalk} takes. */
+export interface LodWalkArgs<TNode, TPose> {
   shapes?: NodeShapes;
   dpr: number;
   state?: LodState;
@@ -233,8 +234,8 @@ interface LodWalkArgs<TNode, TPose> {
   clock?: LodClock;
 }
 
-type ScalePick<TNode, TPose> = (node: TNode, pose: TPose) => number;
-type ViewlessWalk<TNode, TPose> = Omit<LodWalk<TNode, TPose>, 'pick'> & {
+/** A walk given its own scale at each node (`pixelsPerUnitAt`), so its `pick` takes no view. */
+export type ViewlessLodWalk<TNode, TPose> = Omit<LodWalk<TNode, TPose>, 'pick'> & {
   pick(node: TNode, pose: TPose): LodPick | null;
 };
 
@@ -246,12 +247,12 @@ type ViewlessWalk<TNode, TPose> = Omit<LodWalk<TNode, TPose>, 'pick'> & {
  * have more than one rung and none declares its own.
  */
 export function createLodWalk<TNode extends LadderNode, TPose>(
-  args: LodWalkArgs<TNode, TPose> & { pixelsPerUnitAt: ScalePick<TNode, TPose> },
-): ViewlessWalk<TNode, TPose>;
+  args: LodWalkArgs<TNode, TPose> & { pixelsPerUnitAt: (node: TNode, pose: TPose) => number },
+): ViewlessLodWalk<TNode, TPose>;
 export function createLodWalk<TNode extends LadderNode, TPose>(args: LodWalkArgs<TNode, TPose>): LodWalk<TNode, TPose>;
 export function createLodWalk<TNode extends LadderNode, TPose>(
   args: LodWalkArgs<TNode, TPose>,
-): LodWalk<TNode, TPose> & ViewlessWalk<TNode, TPose> {
+): LodWalk<TNode, TPose> & ViewlessLodWalk<TNode, TPose> {
   const { shapes, dpr, state, options } = args;
   const collapse = options?.collapseBelowPx;
   const collapsed = collapse === undefined ? null : collapseRungs(collapse);
