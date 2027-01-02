@@ -97,6 +97,8 @@ const ladderRungs = createPart((ladder: Ladder): Resolved => {
 /** A node's `lod`, resolved once per ladder it is read against. */
 const nodeLodHeld = createPart((_lod: NodeLod) => new WeakMap<object, Resolved>());
 const NO_LADDER = {};
+const FULL_PICK: LodPick = { rung: 'full', skip: false };
+const plainFull = (pick: LodPick): boolean => pick.rung === 'full' && !pick.skip;
 
 /** `lod`'s thresholds over the rungs `ladder` and the built-ins name; a name neither knows draws `full`. */
 function nodeLodRungs(lod: NodeLod, ladder: Ladder | undefined): Resolved {
@@ -228,7 +230,7 @@ export function createLodWalk<TNode extends LadderNode, TPose>(args: {
   const rec = state?.begin(args.key ?? 'scene');
   const { clock } = args;
   let still: boolean | undefined;
-  const msOf = (r: Resolved): number => options?.fadeMs ?? (r.fadeMs > 0 && !(still ??= clock!.reducedMotion()) ? r.fadeMs : 0);
+  const msOf = (duration: number): number => options?.fadeMs ?? (duration > 0 && !(still ??= clock!.reducedMotion()) ? duration : 0);
   let lastView: View | undefined;
   let pxPerUnit = 0;
   return {
@@ -238,25 +240,27 @@ export function createLodWalk<TNode extends LadderNode, TPose>(args: {
       if (rec?.replay && before !== undefined) return paintedLodPick(before, rec.fadeOf?.(node.id));
       const own = node.lod;
       const group = collapse !== undefined && collapses(node);
-      if (own === undefined && !ladders && !group) return null;
+      if (before === undefined && own === undefined && !ladders && !group) return null;
       const ladder = ladders ? findNodeShape(node as never, shapes)?.ladder as Ladder | undefined : undefined;
       const r = own !== undefined ? nodeLodRungs(own, ladder)
         : ladder !== undefined ? ladderRungs(ladder)
         : group ? collapsed : null;
-      // One rung that is the painter's own paint over walked children draws as no ladder would.
-      if (r === null || r.picks.length === 0 || (r.picks.length === 1 && r.picks[0]!.rung === 'full' && !r.picks[0]!.skip)) return null;
-      const world = r.sizeOf ? r.sizeOf(node as never, pose) : args.sizeOf ? args.sizeOf(node, pose) : poseSizeOf(pose);
-      const finest = r.picks[r.picks.length - 1]!;
-      // Every node of a kind whose ladder is for some of them: in full, with no size to work out and nothing to record.
-      if (before === undefined && world === Infinity && finest.rung === 'full' && !finest.skip) return null;
-      if (args.pixelsPerUnitAt) pxPerUnit = args.pixelsPerUnitAt(node, pose);
-      else if (view && view !== lastView) { lastView = view; pxPerUnit = pixelScaleAt(view, dpr); }
-      const size = world * pxPerUnit;
-      const prev = before === undefined ? -1 : prevIndexIn(r, before, size);
-      // Infinity keeps the finest rung even where a zero scale would make its size NaN.
-      const i = Number.isNaN(world) || world === Infinity ? r.picks.length - 1 : rungIndexAt(r.from, size, prev, r.h);
-      const wanted = r.picks[i]!;
-      const ms = clock && rec?.recordFade ? msOf(r) : 0;
+      const implicit = r === null || r.picks.length === 0 || (r.picks.length === 1 && plainFull(r.picks[0]!));
+      if (implicit && before === undefined) return null;
+      let wanted = FULL_PICK;
+      if (!implicit) {
+        const world = r.sizeOf ? r.sizeOf(node as never, pose) : args.sizeOf ? args.sizeOf(node, pose) : poseSizeOf(pose);
+        if (Number.isNaN(world) || world === Infinity) {
+          wanted = r.picks[r.picks.length - 1]!;
+        } else {
+          if (args.pixelsPerUnitAt) pxPerUnit = args.pixelsPerUnitAt(node, pose);
+          else if (view && view !== lastView) { lastView = view; pxPerUnit = pixelScaleAt(view, dpr); }
+          const size = world * pxPerUnit;
+          const prev = before === undefined ? -1 : prevIndexIn(r, before, size);
+          wanted = r.picks[rungIndexAt(r.from, size, prev, r.h)]!;
+        }
+      }
+      const ms = clock && rec?.recordFade ? msOf(r?.fadeMs ?? ladder?.fadeMs ?? 0) : 0;
       let held = ms > 0 ? rec?.fadeOf?.(node.id) : undefined;
       if (held?.duration !== undefined && held.duration !== ms) {
         const now = clock!.now;
@@ -266,8 +270,9 @@ export function createLodWalk<TNode extends LadderNode, TPose>(args: {
       const active = held && clock!.now - held.since < ms ? held : undefined;
       // A third rung waits its turn so the visible pair never jumps.
       const pick = active && before && !samePick(active.from, wanted) ? before : wanted;
-      rec?.record(node.id, pick);
       const fade = ms > 0 ? fadeNow(active, before, pick, ms, clock!.now) : null;
+      if (implicit && fade === null) return null;
+      rec?.record(node.id, pick);
       if (fade === null) return pick;
       const t = Math.max(0, clock!.now - fade.since) / ms;
       rec!.recordFade!(node.id, fade.t === t ? fade : { ...fade, t });
