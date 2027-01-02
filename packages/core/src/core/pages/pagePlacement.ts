@@ -81,23 +81,45 @@ export function followerLandings(
   const byId = new Map(followers.map((f) => [f.id, f]));
   const out = new Map<string, string | null>();
   const visiting = new Set<string>();
-  const pageOf = (dep: NodeId): string | null => {
+  const siteOf = (dep: NodeId): NodeId | null => {
     for (let at: NodeId | null | undefined = dep; at != null; at = scene.get(at)?.parent) {
-      if (landed.has(at)) return landed.get(at)!;
-      if (byId.has(at)) return resolve(byId.get(at)!);
+      if (landed.has(at) || byId.has(at)) return at;
     }
-    return pageIdOf(scene, dep);
+    return null;
   };
-  const resolve = (f: FollowerOf): string | null => {
-    if (out.has(f.id)) return out.get(f.id)!;
-    if (visiting.has(f.id)) return null;
-    visiting.add(f.id);
-    const page = followedPage(scene, f, pageOf) ?? null;
-    visiting.delete(f.id);
-    out.set(f.id, page);
-    return page;
+  interface Frame {
+    follower: FollowerOf;
+    next: number;
+    page: string | null;
+  }
+  const stack: Frame[] = [];
+  const enter = (follower: FollowerOf): void => {
+    visiting.add(follower.id);
+    stack.push({ follower, next: 0, page: null });
   };
-  for (const f of followers) resolve(f);
+  for (const follower of followers) {
+    if (out.has(follower.id)) continue;
+    enter(follower);
+    while (stack.length > 0) {
+      const frame = stack[stack.length - 1]!;
+      const { id, dependsOn } = frame.follower;
+      if (frame.next === dependsOn.length) {
+        out.set(id, frame.page);
+        visiting.delete(id);
+        stack.pop();
+        continue;
+      }
+      const dep = dependsOn[frame.next] as NodeId;
+      const site = siteOf(dep);
+      if (site !== null && !landed.has(site) && !out.has(site) && !visiting.has(site)) {
+        enter(byId.get(site)!);
+        continue;
+      }
+      const page = site === null ? pageIdOf(scene, dep) : (landed.has(site) ? landed.get(site)! : out.get(site) ?? null);
+      frame.page = frame.next === 0 || page === frame.page ? page : null;
+      frame.next++;
+    }
+  }
   return out;
 }
 
