@@ -312,7 +312,13 @@ export function buildSceneLayers<TNode extends { id: string }, TPose>(
       // Its damage keeps a tiled layer; deps holding the zoom would stale every tile. What a bake reads besides the
       // scene does go in, by value: another collapse size draws every tile differently.
       const bakeDeps = [cfg.lod?.collapseBelowPx, cfg.postProcess, cfg.drawnPoseKey ?? cfg.drawnPose, cfg.shapes];
-      layer.deps = () => bakeDeps;
+      if (!source) {
+        bakeDeps.push(cfg.drawOne, cfg.toPose, cfg.alphaFor, cfg.derivedPathOf, cfg.clipOf, cfg.paintBounds, cfg.flagsOf, adapter);
+      }
+      layer.deps = source ? () => bakeDeps : () => {
+        const hidden = hideIds();
+        return hidden?.size ? [...bakeDeps, ...[...hidden].sort()] : bakeDeps;
+      };
       const unbounded = cfg.postProcess !== undefined;
       const sceneDamage = unbounded && source ? wholeLayerDamage(source.damage) : source?.damage;
       const bounds = opts.bounds ?? (source && !unbounded ? () => source.bounds() : undefined);

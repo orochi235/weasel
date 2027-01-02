@@ -40,6 +40,7 @@ export function useSceneSlotLayers<TData, TLayer extends string, TPose>(args: {
   /** Ids an in-flight gesture is ghosting; their committed paint is left out
    *  so the source does not show through the ghost. */
   previewIds: () => Iterable<string> | null;
+  previewChanges?: ((update: () => void) => () => void) | undefined;
   /** What the canvas drew each node as last frame, shared with its picking. */
   lodState?: LodState;
   /** `<SceneCanvas tiles>`, laid over the slot's own. */
@@ -69,6 +70,23 @@ export function useSceneSlotLayers<TData, TLayer extends string, TPose>(args: {
     [tiled, scene, drawOne, paintBounds, toPose, latestOverrides],
   );
   useTiledAlphas(scene, alphaFor, args.redrawOn, tileSources?.repaint);
+  useEffect(() => {
+    if (!tileSources || !args.previewChanges) return;
+    let previous = new Set<string>();
+    const update = () => {
+      const current = new Set(previewIds() ?? []);
+      const changed = [...previous].filter((id) => !current.has(id));
+      for (const id of current) if (!previous.has(id)) changed.push(id);
+      previous = current;
+      if (changed.length > 0) tileSources.repaint(changed);
+    };
+    const unsubscribe = args.previewChanges(update);
+    update();
+    return () => {
+      unsubscribe();
+      if (previous.size > 0) tileSources.repaint(previous);
+    };
+  }, [args.previewChanges, previewIds, tileSources]);
 
   const config = useMemo<BuiltSceneSlot<TData, TLayer, TPose>>(() => {
     if (!slot || isCustomEntry(slot)) return slot;

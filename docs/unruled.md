@@ -13243,3 +13243,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-02 (the ruling's direction, scour fix 2737): SceneCanvas takes clips, derived paths, shown-node flags,
   and painters from the scene. Its slot type rejects overrides of those readers so paint, picking, reach, and
   ghosts keep the same geometry. Bare canvas adapters can still supply their own readers.
+
+- 2027-01-02 (the ruling's direction, scour fix 2737): bare tiled slots use their painter and bake readers as
+  dependencies. An inline painter rebakes those tiles on a render, like a new painter on a wired scene. Ghost
+  membership on a wired scene reports damage only for the IDs that start or stop being hidden.

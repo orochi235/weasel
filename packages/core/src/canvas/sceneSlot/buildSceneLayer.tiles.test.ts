@@ -55,3 +55,17 @@ describe('scene tile post-processing', () => {
     else expect(overlay).toEqual([...boxes, [-1, -1, 11, 11]]);
   });
 });
+
+it('keys bare tiles by the painter and hidden membership', () => {
+  const hidden = new Set<string>();
+  const build = (cfg: typeof bareCfg) => buildSceneLayers(cfg, adapter, undefined, () => hidden)[0]!.layer;
+  const layer = build(bareCfg);
+  const changed = build({ ...bareCfg, drawOne: (node, pose) => drawOne(node, { ...pose, x: 10 }) });
+  const deps = (current: typeof layer) => current.deps?.(undefined, view, dims);
+  const before = deps(layer);
+  expect(deps(changed)).not.toEqual(before);
+  hidden.add(node.id);
+  expect(deps(layer)).not.toEqual(before);
+  hidden.clear();
+  expect(deps(layer)).toEqual(before);
+});

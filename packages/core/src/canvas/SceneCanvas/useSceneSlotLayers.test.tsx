@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { createScene } from 'core/scene/scene';
-import type { RectPose } from 'core/scene/types';
+import { asNodeId, type RectPose } from 'core/scene/types';
 import { useSceneAdapter } from '../sceneAdapter/useSceneAdapter';
 import { createLodState } from '../lod/lodState';
 import { mergeLayersWithDefaults } from './mergeLayers';
@@ -101,4 +101,26 @@ describe('useSceneSlotLayers', () => {
     expect(result.current.layers!.layers.map((l) => l.key)).toEqual(['scene:a']);
     expect(lodState.rungOf(id)).toBeUndefined();
   });
+});
+
+it('damages tiles when a gesture changes only its hidden source IDs', () => {
+  const scene = createScene<object, 'l', RectPose>({ systemLayers: [{ id: 'l' }] });
+  const id = asNodeId('mark');
+  scene.add({ id, kind: 'mark', layer: 'l', pose: { x: 0, y: 0, width: 10, height: 10 }, data: {} });
+  const slot = mergeLayersWithDefaults(undefined).scene;
+  const listeners = new Set<() => void>();
+  const subscribe = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; };
+  let hidden: string[] = [];
+  const previewIds = () => hidden;
+  const { result } = renderHook(() => useSceneSlotLayers({
+    slot, scene, adapter: useSceneAdapter(scene), alphaFor: undefined, paintOverrides: undefined,
+    boundsOf, previewIds, previewChanges: subscribe, tiles: { l: {} },
+  }));
+  const damage = result.current.layers!.layers[0]!.layer.tiles!.damage!;
+  damage.since();
+  for (const ids of [[id], []]) {
+    hidden = ids;
+    act(() => { for (const listener of listeners) listener(); });
+    expect(damage.since()).not.toEqual([]);
+  }
 });
