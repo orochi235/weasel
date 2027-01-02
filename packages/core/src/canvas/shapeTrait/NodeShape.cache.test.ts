@@ -332,3 +332,30 @@ it('retries a silhouette rebuild when its painter throws', () => {
   fail = false;
   expect(findShapeSilhouette(node, POSE, { shapes })).toEqual(next);
 });
+it.each([false, true])('rebuilds a preview silhouette after the winning painter changes (varying: %s)', (varying) => {
+  const shapes = createNodeShapes();
+  const node = makeNode({}, POSE);
+  const preview = { ...POSE, x: 50 };
+  const silhouette = { kind: 'rect' as const, x: 2, y: 2, width: 5, height: 5 };
+  shapes.register<unknown, RectPose>({
+    id: 'wide',
+    matches: (candidate) => candidate.pose.width >= 100,
+    paint: () => [],
+    silhouette: () => silhouette,
+    ...(varying ? { geometryGeneration: () => 0 } : {}),
+  }, { priority: 'high' });
+  if (varying) {
+    shapes.register({
+      id: 'other-varying',
+      matches: () => true,
+      paint: () => [],
+      geometryGeneration: () => 0,
+      silhouette: (_node, pose) => ({ kind: 'rect', ...(pose as RectPose) }),
+    }, { priority: 'high' });
+  }
+  expect(findShapeSilhouette(node, preview, { shapes })).toEqual(silhouette);
+  (node as { pose: RectPose }).pose = { ...POSE, width: 20 };
+  expect(findShapeSilhouette(node, preview, { shapes })).toEqual({ kind: 'rect', ...preview });
+  (node as { pose: RectPose }).pose = POSE;
+  expect(findShapeSilhouette(node, preview, { shapes })).toEqual(silhouette);
+});

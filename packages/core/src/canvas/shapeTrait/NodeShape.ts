@@ -154,14 +154,14 @@ export function findShapeSilhouette<TData, TPose>(
     const generation = entry.geometryGeneration?.() ?? 0;
     const key = entry.silhouetteKey?.(node, ctx) ?? 0;
     const held = nodeMemo(node as { data?: unknown }, slotFor(VARYING_SILHOUETTE_SLOT, shapes), pose,
-      (): VaryingSilhouette => ({ generation, key, path: build() }));
+      (): VaryingSilhouette => ({ generation, key, path: build() }), entry);
     if (held.generation !== generation || held.key !== key) {
       held.path = build();
       held.generation = generation; held.key = key;
     }
     return held.path;
   }
-  return nodeMemo(node as { data?: unknown }, slotFor(SILHOUETTE_SLOT, shapes), pose, build);
+  return nodeMemo(node as { data?: unknown }, slotFor(SILHOUETTE_SLOT, shapes), pose, build, entry);
 }
 
 /** The silhouette `node`'s painter returns, in the pose's local frame: what its stroke is drawn along. */
