@@ -34,7 +34,7 @@ function previewInsert(session: InsertSession, frame: InsertFrame, gesture: Inse
   const { bounds, extras, ends } = insertShape(resolved, frame, frame.points, gesture.userRotation, frame.site);
   const { scene } = session;
   const parent = session.place.parent();
-  const copies = scene ? copiesWithin(scene, parent, scenePaintedPoseOf(scene), session.planeOf) : [];
+  const copyLevels = scene ? copiesWithin(scene, parent, scenePaintedPoseOf(scene), session.planeOf) : [];
   const { lands } = landedBounds(session, { bounds, extras, ends });
   return {
     kind: 'insertPreview',
@@ -43,7 +43,7 @@ function previewInsert(session: InsertSession, frame: InsertFrame, gesture: Inse
     extras,
     ...(lands ? { lands } : {}),
     anchorPoint: { ...ends.start },
-    ...(copies.length > 0 ? { copies } : {}),
+    ...(copyLevels.length > 0 ? { copyLevels } : {}),
   };
 }
 

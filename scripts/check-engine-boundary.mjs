@@ -28,6 +28,7 @@ const OPS_ENTRY = 'import-shims/ops.ts';
 
 export const SEEDS = [
   'core/scene/scene.ts',
+  'core/geometry/copyBounds.ts',
   'core/scene/posing/composeFrame.ts',
   'core/selection/selectionContract.ts',
   'core/selection/useSeedSelection.ts',

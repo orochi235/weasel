@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createElement, useRef, useState, type ReactElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { flushSync } from 'react-dom';
-import { SceneCanvas, createScene, useCanvasSize } from '@weasel-js/core';
+import { DrawCanvas, SceneCanvas, createScene, useCanvasSize } from '@weasel-js/core';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
 
 const GREEN = { color: '#00ff00' };
@@ -76,6 +76,47 @@ describe.each(Object.keys(hosts))('a SceneCanvas %s', (name) => {
     expect([css, buffer]).toEqual([320, 320]);
     expect(edge.slice(0, 3)).toEqual([0, 255, 0]);
   });
+});
+
+it('keeps the last frame when an explicit canvas axis fills at the same size', async () => {
+  parent = document.createElement('div');
+  parent.style.width = '200px';
+  parent.style.height = '120px';
+  document.body.append(parent);
+  root = createRoot(parent);
+  const current = scene();
+  const draw = (width?: number) => createElement(SceneCanvas, {
+    scene: current, width, backgroundFill: GREEN,
+  });
+  flushSync(() => root!.render(draw(200)));
+  for (let i = 0; i < 3; i++) await frame();
+  const canvas = parent.querySelector('canvas')!;
+  expect(pixelAt(canvas, 10, 10).slice(0, 3)).toEqual([0, 255, 0]);
+
+  flushSync(() => root!.render(draw()));
+  expect(canvas.getBoundingClientRect().width).toBe(200);
+  expect(pixelAt(canvas, 10, 10).slice(0, 3)).toEqual([0, 255, 0]);
+});
+
+it('never paints or reports a mixed size when the filling axis changes', async () => {
+  parent = document.createElement('div');
+  parent.style.width = '300px';
+  parent.style.height = '200px';
+  document.body.append(parent);
+  root = createRoot(parent);
+  const painted: string[] = [];
+  const reported: string[] = [];
+  const draw = ({ width, height }: { width: number; height: number }) => {
+    painted.push(`${width}×${height}`);
+    return [];
+  };
+  const onResize = ({ width, height }: { width: number; height: number }) => reported.push(`${width}×${height}`);
+  for (const size of [{ width: 100 }, { height: 50 }, { width: 100 }]) {
+    flushSync(() => root!.render(createElement(DrawCanvas, { ...size, draw, onResize })));
+    for (let i = 0; i < 3; i++) await frame();
+  }
+  expect(reported).toEqual(['100×200', '300×50', '100×200']);
+  expect([...new Set(painted)]).toEqual(['100×200', '300×50']);
 });
 
 /** Watches `el` as a component outside the host would, and resolves once it has seen `width`. */

@@ -13282,3 +13282,39 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-02 (the ruling's direction, scour fix 2737): children shared by both rungs of a fade draw once at full
   strength, above both self paints and below both over-children paints. The incoming rung sets their picking IDs.
   A node's own retiring and incoming paint still blends by layering the two drawings.
+
+## ID coordinates on a shared canvas
+
+- 2027-01-02 (scour fix 2746, core.canvas.surface D21): ID reads take CSS coordinates relative to the
+  rectangle the canvas paints. Subtract the origin returned by `getSurfaceRect()` from shared-surface
+  coordinates before reading IDs.
+
+## Bounds of turned copies
+
+- 2027-01-02 (scour fix 2746, core.canvas.bounds D7 and D22): Copy bounds transform the corners of
+  each framed box before taking its upright bounds. Copies that mix axes carry member boxes separately
+  within the existing placement limit. Copies that preserve axes can carry their upright union.
+
+## Canvas placement props
+
+- 2027-01-02 (scour fix 2746, core.canvas.surface D8, D9, and D17): Coordinate overrides are declared together.
+  Detached panes declare both dimensions and the input prop. A target or input element can be `null` during mounting.
+  Worker painting requires an attached canvas and uses its own backend.
+
+## Copy levels in insertion previews
+
+- 2027-01-02 (scour fix 2746, core.canvas.bounds D8): Insert overlays carry outermost-first copy levels
+  so one placement can share the nested content. Bounds enumerate up to 4,096 placements, then carry
+  an enclosure through one level at a time.
+
+## World bounds of a container
+
+- 2027-01-02 (scour fix 2746, core.canvas.bounds D19): Upright bounds enclose a container's own paint and its
+  members in world coordinates, including when the container frame is singular. Oriented selection bounds can
+  include only the member geometry that can be expressed in the container's frame.
+
+## Coordinates on CSS-stretched canvases
+
+- 2027-01-02 (scour fix 2746, core.canvas.surface D10): An attached canvas maps client positions into the
+  frame it paints, including when CSS stretches it to different proportions. Detached panes keep their
+  input element's coordinate scale.

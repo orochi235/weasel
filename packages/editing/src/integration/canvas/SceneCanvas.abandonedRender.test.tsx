@@ -15,7 +15,7 @@ type D = { kind: string };
 type L = 'main';
 type P = { x: number; y: number; width: number; height: number };
 // The page-painted branch: a `Partial` of the worker one would leave `worker` optional.
-type Props = Extract<SceneCanvasProps<D, L, P>, { worker?: undefined }>;
+type Props = Extract<SceneCanvasProps<D, L, P>, { worker?: undefined; paintInto?: undefined; clientToWorld?: undefined }>;
 
 beforeAll(() => {
   const proto = HTMLCanvasElement.prototype as unknown as {

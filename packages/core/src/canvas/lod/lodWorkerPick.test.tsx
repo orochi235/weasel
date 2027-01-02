@@ -41,9 +41,10 @@ async function mounted(worker?: () => Worker) {
   scene.add({ id: asNodeId('m'), kind: 'mark', layer: 'main', parent: g, pose: { x: 0, y: 0, width: 10, height: 10 }, data: { shape: 'rect', fill } });
   let ctx!: PresetBuildContext;
   const spy: FeaturePreset = { id: 'spy', build: (c) => { ctx = c; return {}; } };
+  const painting: { worker: () => Worker } | { worker?: undefined } = worker ? { worker } : {};
   render(
     <SceneCanvas scene={scene as never} width={100} height={100} dpr={1} features={[spy]}
-      layers={{ scene: { lod: { collapseBelowPx: 24 } } } as never} {...(worker ? { worker } : {})} />,
+      layers={{ scene: { lod: { collapseBelowPx: 24 } } } as never} {...painting} />,
   );
   await act(() => new Promise<void>((r) => requestAnimationFrame(() => r())));
   return { pick: ctx.pick, scene };

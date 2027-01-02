@@ -7,8 +7,9 @@
  * is cut content to carry, never a transform.
  */
 import { nodeAsShown } from 'core/scene/nodeState/nodeAsShown';
+import { scenePaintPathAt } from '../nodeDraw/derivedPath';
 import { sceneClipOf } from '../nodeDraw/sceneOutlineClip';
-import { multiply, boundsOfPath, meanScale, type Affine, type Path } from '@weasel-js/geom';
+import { multiply, boundsOfPath, meanScale, poseFrameOf, type Affine, type Path } from '@weasel-js/geom';
 import { axisAlignedBounds, unionAabb } from 'core/geometry/unionBounds';
 import type { Node, NodeId, Scene } from 'core/scene/types';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
@@ -17,8 +18,9 @@ import { ownCopiesOf } from './copiesAbove';
 import { scaleInPlane } from './drawnBounds';
 import { clipCarrier, copyCarrier } from '../picking/planeClips';
 
-/** The most places a box is carried to one by one: a symmetry group's own copies, at their most. */
-const MAX_PLACES = 4096;
+import { carriedBounds, carriedUpright, MAX_COPY_PLACES as MAX_PLACES } from 'core/geometry/copyBounds';
+
+export { carriedBounds } from 'core/geometry/copyBounds';
 
 /** What a container puts on its content, with what the containers above it do up to the nearest clip. */
 export interface ContentLevel {
@@ -56,7 +58,7 @@ export class ContentLevels<TData, TLayer extends string, TPose> {
 
   constructor(
     private readonly scene: Scene<TData, TLayer, TPose>,
-    private readonly poseOf: (node: Node<TData, TLayer, TPose>) => TPose,
+    private readonly poseOf: ((node: Node<TData, TLayer, TPose>) => TPose) | undefined,
     private readonly reads: Pick<ContentBoundsOptions, 'scale' | 'planeOf' | 'clips'>,
   ) {}
 
@@ -85,14 +87,21 @@ export class ContentLevels<TData, TLayer extends string, TPose> {
 
   private clipBoxOf(node: Node<TData, TLayer, TPose>): Bounds | null {
     const { planeOf } = this.reads;
-    const pose = this.poseOf(node);
+    const pose = this.poseOf ? this.poseOf(node) : node.pose;
     const scale = scaleInPlane(this.reads, node.layer);
-    const clip = (this.readClip ??= sceneClipOf(this.scene))(node, pose, typeof scale === 'object' ? meanScale(scale) : scale);
+    const clip = (this.readClip ??= this.outlineReader())(node, pose, typeof scale === 'object' ? meanScale(scale) : scale);
     return clipBox(clip, planeOf, node.layer);
   }
 
+  private outlineReader(): ReturnType<typeof sceneClipOf<TData, TLayer, TPose>> {
+    const { scene, poseOf } = this;
+    if (!poseOf) return sceneClipOf(scene);
+    let pathOf: ReturnType<typeof scenePaintPathAt<TData, TLayer, TPose>> | undefined;
+    return sceneClipOf(scene, undefined, (node, pose) => (pathOf ??= scenePaintPathAt(scene, poseOf))(node, pose));
+  }
+
   private copiesOf(node: Node<TData, TLayer, TPose>): readonly Affine[] {
-    const own = ownCopiesOf<TPose>(nodeAsShown(this.scene.overrides, node) as never, this.poseOf(node));
+    const own = ownCopiesOf<TPose>(nodeAsShown(this.scene.overrides, node) as never, this.poseOf ? this.poseOf(node) : node.pose);
     const { planeOf } = this.reads;
     if (!planeOf) return own;
     const carry = copyCarrier(planeOf);
@@ -123,8 +132,11 @@ export function carryThrough(b: Bounds, level: ContentLevel | null, out: (Bounds
   if (level === null || level.places === 1) return;
   if (level.places - 1 <= MAX_PLACES) {
     const composed = composedOf(level);
-    const upright = axisAlignedBounds(b);
-    for (let i = 1; i < composed.length; i++) out.push(carriedUpright(upright, composed[i]!));
+    const frame = poseFrameOf(b);
+    for (let i = 1; i < composed.length; i++) {
+      const copy = composed[i]!;
+      out.push(carriedUpright(b, frame === null ? copy : multiply(copy, frame)));
+    }
     return;
   }
   let box: Bounds | null = b;
@@ -133,6 +145,12 @@ export function carryThrough(b: Bounds, level: ContentLevel | null, out: (Bounds
     box = unionAabb([held, ...at.own.map((m) => carriedBounds(held, m))]);
   }
   out.push(box);
+}
+
+/** Whether a bounded set of copies can tighten its bounds by carrying each member separately. */
+export function copiesMixAxes(level: ContentLevel | null): boolean {
+  if (level === null || level.places > MAX_PLACES) return false;
+  return composedOf(level).some(([a, b, c, d]) => (a !== 0 || d !== 0) && (b !== 0 || c !== 0));
 }
 
 /** {@link carryThrough} for boxes a clip is to cut, each carried by itself so that each is cut by itself; as one box
@@ -158,26 +176,4 @@ export function cutEach(boxes: readonly (Bounds | null)[], clip: Bounds): Bounds
     }
   }
   return out;
-}
-
-/** The axis-aligned box `b` covers once carried through `m`: where a copy drawn under `m` lands. */
-export function carriedBounds(b: Bounds, m: Affine): Bounds | null {
-  return carriedUpright(axisAlignedBounds(b), m);
-}
-
-/** {@link carriedBounds} for a box already upright. A selection asks this for every copy of every node in it, so the
- *  corners are never put in an array; one that is not a number is passed over, as `boundsOfCoords` does. */
-function carriedUpright({ x, y, width, height }: Bounds, m: Affine): Bounds | null {
-  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-  for (let corner = 0; corner < 4; corner++) {
-    const cx = (corner & 1) === 0 ? x : x + width;
-    const cy = (corner & 2) === 0 ? y : y + height;
-    const px = m[0] * cx + m[2] * cy + m[4];
-    const py = m[1] * cx + m[3] * cy + m[5];
-    if (px < minX) minX = px;
-    if (px > maxX) maxX = px;
-    if (py < minY) minY = py;
-    if (py > maxY) maxY = py;
-  }
-  return minX <= maxX && minY <= maxY ? { x: minX, y: minY, width: maxX - minX, height: maxY - minY } : null;
 }

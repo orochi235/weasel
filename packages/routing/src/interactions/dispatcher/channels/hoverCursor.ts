@@ -4,6 +4,7 @@
  * a press there would do.
  */
 import { createCursorSink, resolveCursor, type CursorSink, type CursorSpec, type PaintedCursorState } from '@weasel-js/cursor';
+import { reportsButtons } from '@weasel-js/gestures';
 import { actionCursor } from '../../actions/action';
 import type { DispatchCore } from '../dispatchCore';
 import { capturedHoverOver, capturedMoveOf, releasedOver } from '../surface/pointerHit';
@@ -331,6 +332,10 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
     moved(e) {
       if (core.disposed() || stillOutside(e)) return;
       const captured = capturedMoveOf(core.canvas, e);
+      if (reportsButtons(e) && pointersHeld() === 0) {
+        leave(e.pointerId, e);
+        return;
+      }
       if (captured === 'outside') {
         leave(e.pointerId, e);
         outside.add(e.pointerId);

@@ -27,7 +27,7 @@ export function overlayFromPlane(ov: OngoingOverlay, m: PlaneMap): OngoingOverla
         extras: insertExtrasFromPlane(ov.shape, ov.extras, m),
         ...(lands ? { lands: rectFromPlane(m, lands) } : {}),
         ...(ov.anchorPoint ? { anchorPoint: pt(ov.anchorPoint) } : {}),
-        ...(ov.copies ? { copies: ov.copies.map((a) => affineFromPlane(m, a)) } : {}),
+        ...(ov.copyLevels ? { copyLevels: ov.copyLevels.map((level) => level.map((a) => affineFromPlane(m, a))) } : {}),
       };
     }
   }

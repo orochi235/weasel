@@ -10,8 +10,9 @@ import { Canvas as CanvasSurface } from '../canvas/surface/Canvas';
 import type { CanvasExtensionApi } from '../canvas/extension/canvasExtension';
 import { useCanvasView } from '../canvas/viewWiring/useCanvasView';
 
-export type BareCanvasProps<TPose = unknown> =
-  Omit<CanvasProps<TPose>, 'viewState'> & CameraProps;
+type WithoutViewState<P> = P extends unknown ? Omit<P, 'viewState'> : never;
+
+export type BareCanvasProps<TPose = unknown> = WithoutViewState<CanvasProps<TPose>> & CameraProps;
 
 function BareCanvas<TPose>(
   props: BareCanvasProps<TPose>,

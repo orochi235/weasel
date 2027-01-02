@@ -7,6 +7,7 @@
  * reads, and both size them through `insertPreviewExtent`, so the reported
  * bounds and the drawn preview can't disagree.
  */
+import { copyBoundsAtLevels } from 'core/geometry/copyBounds';
 import { createEmitter } from '@weasel-js/registry';
 import { overlaysOf, type Dispatcher } from '@weasel-js/routing';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
@@ -55,12 +56,12 @@ export function dispatcherInsertBounds(dispatcher: Dispatcher | null | undefined
       if (!isInsertPreviewDrawn(extent)) continue;
       const b = extent.bounds;
       out.push({ x: b.x, y: b.y, width: b.width, height: b.height });
-      if (ov.copies?.length) {
+      if (ov.copyLevels?.length) {
         const path = insertPreviewPath(extent);
-        for (const m of ov.copies) {
-          const { x, y, width, height } = boundsOfPath(transformPath(path, m));
-          out.push({ x, y, width, height });
-        }
+        out.push(...copyBoundsAtLevels(b, ov.copyLevels, (copy) => {
+          const { x, y, width, height } = boundsOfPath(transformPath(path, copy));
+          return { x, y, width, height };
+        }));
       }
     }
   }

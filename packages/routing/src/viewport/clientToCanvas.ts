@@ -176,7 +176,8 @@ export function canvasToClient(
   return pointFromBox(contentBoxOf(canvas), x, y);
 }
 
-function pointFromBox({ left, top, scale, axes }: LayoutBox, x: number, y: number): [number, number] {
+/** A point in `box`'s own CSS pixels as client coords: the inverse of {@link clientToCanvasRect}. */
+export function pointFromBox({ left, top, scale, axes }: LayoutBox, x: number, y: number): [number, number] {
   if (!axes) return [left + x * scale.x, top + y * scale.y];
   const [a, b, c, d] = axes;
   return [left + a * x + c * y, top + b * x + d * y];

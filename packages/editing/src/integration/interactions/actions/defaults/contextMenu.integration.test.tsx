@@ -35,7 +35,8 @@ type Seed = (scene: ReturnType<typeof createScene<D, 'main', P>>) => void;
 
 function setup(
   declare = true, menus: unknown[] = defs, seed?: Seed, pickEvery?: (p: { x: number; y: number }) => string[],
-  maps?: Pick<CanvasProps, 'clientToWorld' | 'worldToClient'>,
+  maps: Pick<Extract<CanvasProps, { clientToWorld: unknown }>, 'clientToWorld' | 'worldToClient'>
+    | { clientToWorld?: undefined; worldToClient?: undefined } = {},
 ) {
   const scene = createScene<D, 'main', P>({ systemLayers: [{ id: 'main' }] });
   const ids = {} as Record<'a' | 'b', NodeId>;

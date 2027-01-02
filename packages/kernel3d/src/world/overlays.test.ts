@@ -44,7 +44,7 @@ describe('collectOverlayBoxes', () => {
         kind: 'insertPreview',
         shape: 'rect',
         bounds: { x: 100, y: 60, width: 30, height: 20 },
-        copies: [[1, 0, 0, 1, 100, 0], [0, 1, -1, 0, 200, 0]],
+        copyLevels: [[[1, 0, 0, 1, 100, 0], [0, 1, -1, 0, 200, 0]]],
         extras: undefined,
       } as OngoingOverlay)],
       ORIGIN,

@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
-import { heldPointers } from '@weasel-js/gestures';
+import { heldPointers, isInControlWithin, pressedElementOf, reportsButtons } from '@weasel-js/gestures';
+import { landedNestedIn, pressedNestedIn } from '@weasel-js/routing/internal';
 import { useLatest } from '@weasel-js/react';
 
 /** What a surface does with the input its element receives. */
@@ -49,15 +50,30 @@ export function useSurfaceInput(
 
 function listen(element: HTMLElement, live: { readonly current: SurfaceInputHandlers }): () => void {
   const held = heldPointers(element);
+  let hovering = false;
   const listeners: Record<string, (event: Event) => void> = {
-    pointerdown: () => {
-      // A focus a press gives is a pointer's, so it draws no keyboard focus ring.
-      if (live.current.focusOnPress) element.focus({ focusVisible: false });
+    pointerdown: (event) => {
+      if (!live.current.focusOnPress) return;
+      const target = pressedElementOf(event);
+      if (isInControlWithin(target, element) || pressedNestedIn(element, target)) return;
+      element.focus({ focusVisible: false });
     },
     pointermove: (event) => {
-      if (held.count() === 0) live.current.onHover(element, event as PointerEvent);
+      const move = event as PointerEvent;
+      if (held.count() > 0 || reportsButtons(move) || landedNestedIn(element, move)) {
+        if (hovering) {
+          hovering = false;
+          live.current.onLeave();
+        }
+        return;
+      }
+      hovering = true;
+      live.current.onHover(element, move);
     },
-    pointerleave: () => live.current.onLeave(),
+    pointerleave: () => {
+      hovering = false;
+      live.current.onLeave();
+    },
     contextmenu: (event) => event.preventDefault(),
     focus: (event) => live.current.onFocus?.(event as FocusEvent),
     blur: (event) => live.current.onBlur?.(event as FocusEvent),

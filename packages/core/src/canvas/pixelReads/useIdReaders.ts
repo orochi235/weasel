@@ -1,4 +1,4 @@
-import { useInsertionEffect, useMemo } from 'react';
+import { useInsertionEffect, useMemo, useRef } from 'react';
 import { viewToMat3, type DrawCommand, type WeaselRenderer } from '@weasel-js/renderer';
 import type { Rect } from '@weasel-js/geom';
 import type { View } from 'core/viewport/view';
@@ -30,6 +30,8 @@ export function idFramesReadable(
   return true;
 }
 
+const NO_READERS: IdReaders = { readIds: () => Promise.resolve(null), readIdsSync: () => null };
+
 /**
  * Publish the canvas's id reads of `lastRef`'s frame into `readIdsRef`: the ids the canvas last painted. A frame whose
  * commands are not built yet would build them from inputs an edit may have moved since, so when a redraw is pending
@@ -38,9 +40,9 @@ export function idFramesReadable(
  */
 export function useIdReaders(
   lastRef: { readonly current: IdFrame | null },
-  readIdsRef: { current: IdReaders },
   loop: Pick<FrameLoop, 'paintNow' | 'contentPending'>,
-): void {
+): { readonly current: IdReaders } {
+  const readIdsRef = useRef<IdReaders>(NO_READERS);
   const { paintNow, contentPending } = loop;
   const readers = useMemo<IdReaders>(() => {
     const live = () => {
@@ -66,4 +68,5 @@ export function useIdReaders(
   useInsertionEffect(() => {
     readIdsRef.current = readers;
   });
+  return readIdsRef;
 }

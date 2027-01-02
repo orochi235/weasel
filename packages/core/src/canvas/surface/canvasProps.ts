@@ -39,11 +39,11 @@ export interface CanvasRetainOptions {
 }
 
 /**
- * Props for `<Canvas>`. Canvas is scene-agnostic: it owns the GL surface, view state, hover
+ * Props for `<Canvas>` apart from its placement and coordinate overrides. Canvas is scene-agnostic: it owns the GL surface, view state, hover
  * delivery, and slot composition, and not gesture dispatch, selection state, picking logic,
  * kind registries, or scene-aware overlays.
  */
-export interface CanvasProps<TPose = unknown> extends SurfaceSizeProps {
+export interface CanvasPropsBase<TPose = unknown> extends SurfaceSizeProps {
   /** Drawing-buffer density (device pixels per CSS pixel). When omitted the
    *  canvas reads `window.devicePixelRatio` per paint. */
   dpr?: number;
@@ -60,11 +60,6 @@ export interface CanvasProps<TPose = unknown> extends SurfaceSizeProps {
    *  an image's mipmaps the first time a frame draws it at half size or less;
    *  `'linear'`, one tap, aliases it. Changing it re-uploads every image. */
   imageMinification?: ImageMinification;
-
-  /** The GPU API the canvas paints with; see `CanvasBackend`. Read once, when
-   *  its first renderer is built. Default the nearest `CanvasBackendProvider`'s,
-   *  else `'webgl2'`. */
-  backend?: CanvasBackend;
 
   /** Which unchanged layers the renderer keeps as pixels between frames and
    *  composites as one quad, instead of drawing their commands again — see
@@ -135,41 +130,6 @@ export interface CanvasProps<TPose = unknown> extends SurfaceSizeProps {
   /** Bounds of `id` drawn at an in-flight pose — how chrome boxes a preview.
    *  Defaults to the `poseDescriptor`'s box of that pose. */
   boundsOfPose?: (id: string, pose: TPose) => Bounds | null;
-  /**
-   * Custom pointer-to-world coordinate transform, overriding the default canvas-rect
-   * calculation. Useful for consumers that apply an additional CSS transform to the canvas
-   * element. Null means the client point is nowhere in the canvas's world just now, as while a transform flattens the
-   * canvas: a hover or move there is skipped, and a gesture keeps its last point.
-   */
-  clientToWorld?: (canvas: HTMLElement, cx: number, cy: number) => [number, number] | null;
-  /** The exact inverse of `clientToWorld`. Provide both overrides together.
-   *  Return null if the world point has no client position. */
-  worldToClient?: (canvas: HTMLElement, wx: number, wy: number) => [number, number] | null;
-
-  /**
-   * Paint into a caller-owned canvas at a rect on it, instead of an element
-   * this component creates. `x`/`y` are the rect's top-left in that canvas's
-   * CSS pixels; the rect's size is the existing `width`/`height` props, which
-   * it requires: a pane has no element of its own to measure.
-   *
-   * Requires `inputElement`: with no element of its own there is nowhere for
-   * pointer input, focus or the cursor to live, and nothing renders.
-   *
-   * N canvases can then share one GL context and one buffer.
-   */
-  paintInto?: { canvas: HTMLCanvasElement | null; x: number; y: number };
-  /**
-   * The element pointer input, focus and the cursor come from, and the element
-   * every client→world conversion measures. Only read alongside `paintInto`;
-   * an attached canvas uses the one it renders.
-   *
-   * While the canvas holds it, the element carries `data-wzl-input`, so the
-   * kit's zero-specificity `touch-action: none` keeps a finger's drag from
-   * the page as it does on a rendered canvas. The mark comes off when the last
-   * canvas holding the element lets go, unless it was there before.
-   */
-  inputElement?: HTMLElement | null;
-
   /** Class for the `<canvas>` this component renders. Under `paintInto` it
    *  renders none, and the input element is the caller's to style. In worker
    *  mode it goes on the box around the stack of canvases, which takes the lone
@@ -319,7 +279,72 @@ export interface CanvasProps<TPose = unknown> extends SurfaceSizeProps {
    * {@link LayerGroup}.
    */
   layerGroups?: readonly LayerGroup[];
+}
+
+/** A canvas's coordinate overrides: both directions, or neither. */
+export type CanvasCoordinateMapping = { clientToWorld?: undefined; worldToClient?: undefined } | {
+  /**
+   * Custom pointer-to-world coordinate transform, overriding the default canvas-rect
+   * calculation. Useful for consumers that apply an additional CSS transform to the canvas
+   * element. Null means the client point is nowhere in the canvas's world just now, as while a transform flattens the
+   * canvas: a hover or move there is skipped, and a gesture keeps its last point.
+   */
+  clientToWorld: (canvas: HTMLElement, cx: number, cy: number) => [number, number] | null;
+  /** The exact inverse of `clientToWorld`. Provide both overrides together.
+   *  Return null if the world point has no client position. */
+  worldToClient: (canvas: HTMLElement, wx: number, wy: number) => [number, number] | null;
+};
+
+/** A canvas that renders its own element, and so takes neither a target canvas nor an input element. */
+export interface CanvasAttached {
+  paintInto?: undefined;
+  inputElement?: undefined;
+}
+
+/** Where a canvas painted on the page draws: an element of its own, or a rect of a caller's canvas. */
+export type CanvasPagePlacement = (CanvasAttached | {
+  /**
+   * Paint into a caller-owned canvas at a rect on it, instead of an element
+   * this component creates. `x`/`y` are the rect's top-left in that canvas's
+   * CSS pixels; the rect's size is the existing `width`/`height` props, which
+   * it requires: a pane has no element of its own to measure.
+   *
+   * Requires `inputElement`: with no element of its own there is nowhere for
+   * pointer input, focus or the cursor to live, and nothing renders.
+   *
+   * N canvases can then share one GL context and one buffer.
+   */
+  paintInto: { canvas: HTMLCanvasElement | null; x: number; y: number };
+  /**
+   * The element pointer input, focus and the cursor come from, and the element
+   * every client→world conversion measures. Only read alongside `paintInto`;
+   * an attached canvas uses the one it renders.
+   *
+   * While the canvas holds it, the element carries `data-wzl-input`, so the
+   * kit's zero-specificity `touch-action: none` keeps a finger's drag from
+   * the page as it does on a rendered canvas. The mark comes off when the last
+   * canvas holding the element lets go, unless it was there before.
+   */
+  inputElement: HTMLElement | null;
+  width: number;
+  height: number;
+}) & {
+  /** The GPU API the canvas paints with; see `CanvasBackend`. Read once, when
+   *  its first renderer is built. Default the nearest `CanvasBackendProvider`'s,
+   *  else `'webgl2'`. */
+  backend?: CanvasBackend;
+};
+
+/** A canvas that paints some of its layers from a render worker, always on an element of its own. */
+export interface CanvasWorkerPlacement extends CanvasAttached {
+  backend?: undefined;
   /** Paint the layers `paints` names from a render worker, the rest on the page, each run of
    *  them its own canvas stacked under this one. `<SceneCanvas worker>` sets it. */
-  worker?: CanvasWorkerSurface;
+  worker: CanvasWorkerSurface;
 }
+
+/** Props for the canvas surface, with paired coordinate overrides and placement-specific requirements. */
+export type CanvasProps<TPose = unknown> = CanvasPropsBase<TPose> & CanvasCoordinateMapping & (
+  | (CanvasPagePlacement & { worker?: undefined })
+  | CanvasWorkerPlacement
+);

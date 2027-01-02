@@ -164,7 +164,7 @@ describe('editing a node on a parallax plane', () => {
       kind: 'insertPreview', shape: 'rect', extras: { kind: 'rect' },
       bounds: { x: 20, y: 20, width: 20, height: 40 },
       lands: { x: 20, y: 20, width: 20, height: 40 },
-      copies: [[1, 0, 0, 1, 40, 0]],
+      copyLevels: [[[1, 0, 0, 1, 40, 0]]],
     };
     const action = inPlane({
       id: 'previewOnly', label: 'Preview only',
@@ -174,7 +174,7 @@ describe('editing a node on a parallax plane', () => {
     const out = handle.overlay!() as Extract<OngoingOverlay, { kind: 'insertPreview' }>;
     expect(out.lands).toEqual({ x: 60, y: 10, width: 10, height: 20 });
     // 40 of the sky's units are 20 of the camera's.
-    expect(out.copies).toEqual([[1, 0, 0, 1, 20, 0]]);
+    expect(out.copyLevels).toEqual([[[1, 0, 0, 1, 20, 0]]]);
   });
 
   it('carries each end of a line preview into the camera\'s world, even when only one is given', () => {

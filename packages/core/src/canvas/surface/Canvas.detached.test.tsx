@@ -153,6 +153,29 @@ describe('<Canvas> detached client→world', () => {
 });
 
 describe('<Canvas> detached focus', () => {
+  it.each(['attached', 'detached', 'late input'])('reports focus taken by the ref with %s', (mode) => {
+    const input = document.createElement('div');
+    input.tabIndex = 0;
+    document.body.append(input);
+    const onFocus = vi.fn();
+    const ref = (api: CanvasExtensionApi | null) => { api?.element?.focus(); };
+    const pane = (element: HTMLElement | null) => (
+      <Canvas ref={ref} width={200} height={200} layers={{}} onFocus={onFocus}
+        paintInto={{ canvas: null, x: 0, y: 0 }} inputElement={element} />
+    );
+    try {
+      if (mode === 'attached') {
+        render(<Canvas ref={ref} width={200} height={200} layers={{}} onFocus={onFocus} />);
+      } else {
+        const { rerender } = render(pane(mode === 'late input' ? null : input));
+        if (mode === 'late input') rerender(pane(input));
+      }
+      expect(onFocus).toHaveBeenCalledTimes(1);
+    } finally {
+      input.remove();
+    }
+  });
+
   it('reports focus and blur of the input element', async () => {
     const shared = document.createElement('canvas');
     const input = document.createElement('div');

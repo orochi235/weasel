@@ -14,9 +14,8 @@ export interface ComposingAdapter<TPose> {
 }
 
 /**
- * `id`'s parent: `getParent` where the adapter has it, else the node's `parent` field, else
- * where `getChildren` lists it, which is all the paint walk reads. That index is checked
- * against `getChildren` on every answer and rebuilt when the tree moved.
+ * `id`'s parent: `getParent` where the adapter has it, else where `getChildren` lists it.
+ * The node's `parent` field and the index are hints checked against the current tree.
  */
 export function createAdapterParentLookup(adapter: ComposingAdapter<unknown>): (id: string) => string | null {
   if (typeof adapter.getParent === 'function') return (id) => adapter.getParent!(id);
@@ -35,7 +34,7 @@ export function createAdapterParentLookup(adapter: ComposingAdapter<unknown>): (
   };
   return (id) => {
     const field = (adapter.getNode(id) as { parent?: string | null } | null | undefined)?.parent;
-    if (field !== undefined) return field;
+    if (field !== undefined && adapter.getChildren(field).includes(id)) return field;
     const known = index.get(id);
     if (known !== undefined && adapter.getChildren(known).includes(id)) return known;
     rebuild();
@@ -56,6 +55,7 @@ export function composedReads<TPose>(
   };
   const compose = adapter.composePose?.bind(adapter);
   if (compose === undefined) return reads;
+  const childFrame = adapter.childFrame?.bind(adapter);
   const frames: PoseAdapter<TPose> = {
     getPose,
     getParent: createAdapterParentLookup(adapter),
@@ -63,7 +63,10 @@ export function composedReads<TPose>(
       const obj = adapter.getNode(id);
       return obj == null || definesFrame(obj as never);
     },
-    ...(adapter.childFrame ? { childFrame: adapter.childFrame.bind(adapter) } : {}),
+    childFrame: childFrame && ((id, world, child) => {
+      const node = child === undefined ? undefined : adapter.getNode(child) as { scrollWithParent?: boolean } | null | undefined;
+      return node?.scrollWithParent === false ? world : childFrame(id, world, child);
+    }),
   };
   return { ...reads, getWorldPose: (id) => composeWorldPose(frames, id, compose) };
 }

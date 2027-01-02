@@ -1,4 +1,4 @@
-import { useCallback, useImperativeHandle, useRef } from 'react';
+import { useCallback, useImperativeHandle } from 'react';
 import type React from 'react';
 import type { View } from 'core/viewport/view';
 import type { Dims } from 'core/layers/render';
@@ -10,8 +10,6 @@ import type { WorkerCanvasHandle } from '../renderWorker/stack/WorkerSceneView';
 
 /** How the handle reads the ids of the canvas's last frame; the paint publishes them. */
 export type IdReaders = Pick<CanvasExtensionApi, 'readIds' | 'readIdsSync'>;
-
-const NO_READERS: IdReaders = { readIds: () => Promise.resolve(null), readIdsSync: () => null };
 
 /** The handle's members the canvas builds elsewhere. */
 export type CanvasHandleApi = Omit<
@@ -33,15 +31,15 @@ export interface CanvasHandleTarget
   paintCanvas: HTMLCanvasElement | null | undefined;
 }
 
-/** The bare canvas's imperative handle. Its own-frame members answer against `frame`.
- *  Returns where the paint publishes the handle's `readIds`, which needs its last frame. */
+/** The bare canvas's imperative handle. Its own-frame members answer against `frame`. */
 export function useCanvasHandle(
   ref: React.ForwardedRef<CanvasExtensionApi>,
   target: CanvasHandleTarget,
   frame: SurfaceFrame,
   api: CanvasHandleApi,
+  readIdsRef: { readonly current: IdReaders },
   worker: CanvasHandleWorker | null = null,
-): { current: IdReaders } {
+): void {
   const { canvasRef, ownCanvasRef, detached, paintRectRef, inputElement, paintCanvas } = target;
   const { viewRef, dimsRef, helpersRef } = frame;
   const {
@@ -49,7 +47,6 @@ export function useCanvasHandle(
     subscribeResume, registerLayer, isLayerPainted, getView, setView, subscribeView,
     getPaintedVersion, paintedCursor, cursorSink, getDebug, canvasKey,
   } = api;
-  const readIdsRef = useRef<IdReaders>(NO_READERS);
   const hasArea = useCallback(() => {
     const { width, height } = dimsRef.current;
     return width > 0 && height > 0;
@@ -57,9 +54,9 @@ export function useCanvasHandle(
   const readIds = useCallback<CanvasExtensionApi['readIds']>((rect, options) => {
     if (!hasArea()) return Promise.resolve(null);
     return worker ? worker.readIds(rect, options) : readIdsRef.current.readIds(rect, options);
-  }, [worker, hasArea]);
+  }, [worker, hasArea, readIdsRef]);
   const readIdsSync = useCallback<CanvasExtensionApi['readIdsSync']>(
-    (rect, options) => (worker || !hasArea() ? null : readIdsRef.current.readIdsSync(rect, options)), [worker, hasArea]);
+    (rect, options) => (worker || !hasArea() ? null : readIdsRef.current.readIdsSync(rect, options)), [worker, hasArea, readIdsRef]);
   const pickAt = useCallback<CanvasExtensionApi['pickAt']>(
     async (x, y, options) => {
       const ids = await readIds({ x, y, width: 0, height: 0 }, options);
@@ -107,5 +104,4 @@ export function useCanvasHandle(
        registerLayer, isLayerPainted,
        hitTestExtras, getView, setView, subscribeView, getPaintedVersion,
        paintedCursor, cursorSink, getDebug, canvasKey, pickAt, readIds, readIdsSync]);
-  return readIdsRef;
 }

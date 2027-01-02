@@ -6,7 +6,7 @@ import { hiddenLayerIds, partsGate, type GateSource } from 'core/scene/nodeState
 import type { Node, NodeId, Scene } from 'core/scene/types';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { PlaneMap } from 'core/viewport/parallax';
-import { carryEach, carryThrough, ContentLevels, cutEach, mayClip, type ClipLevel } from './contentLevels';
+import { carryEach, carryThrough, copiesMixAxes, ContentLevels, cutEach, mayClip, type ClipLevel } from './contentLevels';
 
 export { carriedBounds } from './contentLevels';
 
@@ -59,7 +59,7 @@ export interface ContentBoundsOptions {
 export function sceneContentBounds<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
   boxOf: (id: NodeId) => Bounds | null,
-  poseOf: (node: Node<TData, TLayer, TPose>) => TPose = (node) => node.pose,
+  poseOf?: (node: Node<TData, TLayer, TPose>) => TPose,
   opts: ContentBoundsOptions = {},
 ): Bounds | null {
   const draws = opts.layerDraws ?? shownLayers(scene);
@@ -177,7 +177,12 @@ class ContentFold<TData, TLayer extends string, TPose> {
     } else if (this.opts.ownBoxOf && (own & DRAWS_CHILDREN) !== 0 && (cut || this.opts.layerDraws || this.clipsUnder(node.id))) {
       out.push(this.opts.ownBoxOf(node.id, this.clipOf(node) !== null));
       this.boxesUnder(node, cut, out);
-    } else out.push(this.boxOf(node.id));
+    } else {
+      out.push(this.boxOf(node.id));
+      if (!this.opts.ownBoxOf && (own & DRAWS_CHILDREN) !== 0 && this.clipsUnder(node.id)) {
+        this.boxesUnder(node, cut, out);
+      }
+    }
   }
 
   /** The copies drawn by the containers met whose nearest clip above is `clip`, which are then let go. */
@@ -228,8 +233,9 @@ class ContentFold<TData, TLayer extends string, TPose> {
     const level = clip === null ? this.levels.of(node.id) : clip.outside;
     if (level === this.levels.of(node.parent)) return;
     const held: Boxes = [];
-    this.boxesUnder(node, cut, held);
-    if (cut) { carryEach(held, level, out); return; }
+    const separate = cut || copiesMixAxes(level);
+    this.boxesUnder(node, separate, held);
+    if (separate) { carryEach(held, level, out); return; }
     const box = unionAabb(held);
     if (box) carryThrough(box, level, out);
   }

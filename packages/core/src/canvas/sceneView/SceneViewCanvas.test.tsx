@@ -230,7 +230,7 @@ describe('<SceneViewCanvas>', () => {
     expect(lastAfter.children[lastAfter.children.length - 1]).toBe(extraB[0]);
   });
 
-  it('sets the drawing-buffer size on the underlying <canvas>', () => {
+  it('lays the <canvas> out at its size and sizes the drawing buffer through the renderer', () => {
     const scene = makeScene();
     const ref = createRef<HTMLCanvasElement>();
 
@@ -246,8 +246,10 @@ describe('<SceneViewCanvas>', () => {
     );
 
     expect(ref.current).toBeInstanceOf(HTMLCanvasElement);
-    expect(ref.current!.width).toBe(123);
-    expect(ref.current!.height).toBe(77);
+    expect(ref.current!.style.getPropertyValue('--wzl-surface-width')).toBe('123px');
+    expect(ref.current!.style.getPropertyValue('--wzl-surface-height')).toBe('77px');
+    expect(ctorSpy).toHaveBeenCalledOnce();
+    expect(ctorSpy).toHaveBeenCalledWith(expect.objectContaining({ width: 123, height: 77, dpr: 1 }));
   });
 
   it('forwards canvasRef to the underlying <canvas> (object ref)', () => {

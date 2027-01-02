@@ -1,6 +1,8 @@
 import type { CanvasProps } from '../surface/canvasProps';
 import type { SceneCanvasProps } from './props';
 
+type PassedProps<P> = P extends unknown ? Omit<P, (typeof OWN_PROPS)[number]> : never;
+
 type Props = SceneCanvasProps<unknown, string, unknown>;
 
 /** Every prop `<SceneCanvas>` reads itself instead of handing to `<Canvas>`. */
@@ -21,8 +23,8 @@ const OWN_PROPS = [
 ] as const satisfies readonly (keyof Props | keyof CanvasProps<unknown>)[];
 
 /** The props `<SceneCanvas>` passes through to its `<Canvas>`: all but its own. */
-export function canvasPassThrough<P extends object>(props: P): Omit<P, (typeof OWN_PROPS)[number]> {
+export function canvasPassThrough<P extends object>(props: P): PassedProps<P> {
   const rest = { ...props } as Record<string, unknown>;
   for (const key of OWN_PROPS) delete rest[key];
-  return rest as Omit<P, (typeof OWN_PROPS)[number]>;
+  return rest as PassedProps<P>;
 }

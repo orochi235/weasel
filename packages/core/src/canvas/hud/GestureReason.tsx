@@ -5,11 +5,11 @@
  * as text.
  */
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
-import { canvasToClient, overlaysOf, type Dispatcher } from '@weasel-js/routing';
+import { overlaysOf, type Dispatcher } from '@weasel-js/routing';
 import { type View } from 'core/viewport/view';
 import { viewScreenToWorld } from '@weasel-js/geom';
 import type { CanvasProps } from '../surface/canvasProps';
-import { surfaceWorldToClient } from '../deps/surface';
+import { surfaceCanvasToClient, surfaceWorldToClient } from '../deps/surface';
 import { resolveOverlays } from 'interactions/actions/previews/resolveOverlays';
 import type { CanvasExtensionApi } from '../extension/canvasExtension';
 import { useOptionalViewRegistry } from '../subviews/viewRegistry';
@@ -29,8 +29,9 @@ export interface GestureReasonProps {
   viewRef: RefObject<View>;
   /** The canvas whose paints re-place the tag, so it follows a camera that moves with no gesture
    *  publishing: the surface's or a `<CanvasView>`'s. */
-  canvasApi?: Pick<CanvasExtensionApi, 'subscribeFrame'> | null;
+  canvasApi?: (Pick<CanvasExtensionApi, 'subscribeFrame'> & Partial<Pick<CanvasExtensionApi, 'surface' | 'getSurfaceRect'>>) | null;
   worldToClient?: CanvasProps['worldToClient'];
+  detached?: boolean;
 }
 
 /** The pointer's client point, and what to say there. */
@@ -41,16 +42,17 @@ interface Source { dispatcher: Dispatcher; toClient: (canvas: HTMLElement, x: nu
 
 /** The first `reason` overlay of the in-flight gestures, shown beside the pointer: the surface's, then each
  *  `<CanvasView>`'s, each placed through the camera of the view it runs in. */
-export function GestureReason({ dispatcher, canvasRef, viewRef, canvasApi, worldToClient }: GestureReasonProps) {
+export function GestureReason({ dispatcher, canvasRef, viewRef, canvasApi, worldToClient, detached }: GestureReasonProps) {
   const [shown, setShown] = useState<Shown | null>(null);
   const registry = useOptionalViewRegistry();
   const views = useSyncExternalStore(registry?.subscribe ?? NO_SUBSCRIBE, registry?.getVersion ?? NO_VERSION);
   useEffect(() => {
     const sources: Source[] = [];
+    const attached = detached ? null : canvasApi;
     if (dispatcher) {
       sources.push({
         dispatcher,
-        toClient: (canvas, x, y) => surfaceWorldToClient(canvas, viewRef.current, x, y, worldToClient),
+        toClient: (canvas, x, y) => surfaceWorldToClient(canvas, viewRef.current, x, y, worldToClient, attached),
       });
     }
     for (const r of registry?.list() ?? []) {
@@ -58,7 +60,7 @@ export function GestureReason({ dispatcher, canvasRef, viewRef, canvasApi, world
         dispatcher: r.target.dispatcher,
         toClient: (canvas, x, y) => {
           const at = r.worldToCanvas(x, y);
-          if (!worldToClient) return canvasToClient(canvas, at.x, at.y);
+          if (!worldToClient) return surfaceCanvasToClient(canvas, at.x, at.y, attached);
           const world = viewScreenToWorld(viewRef.current, at);
           return worldToClient(canvas, world.x, world.y);
         },
@@ -90,7 +92,7 @@ export function GestureReason({ dispatcher, canvasRef, viewRef, canvasApi, world
       for (const off of offs) off();
       setShown(null);
     };
-  }, [dispatcher, canvasRef, viewRef, registry, views, canvasApi, worldToClient]);
+  }, [dispatcher, canvasRef, viewRef, registry, views, canvasApi, worldToClient, detached]);
   const tagRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (tagRef.current && shown) placeFixedAt(tagRef.current, shown.x, shown.y);

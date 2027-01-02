@@ -104,6 +104,24 @@ describe('sceneContentBounds under clips', () => {
     expect(read()).toEqual(box(0, 0, 200, 100));
   });
 
+  it('derives an outline clip from the supplied drawing poses', () => {
+    const scene = make();
+    const driver = mark(scene, undefined, box(0, 0, 40, 40));
+    const clipper = scene.add({
+      kind: 'mark', layer: 'main', pose: box(0, 0, 0, 0), data: {}, clip: 'outline',
+      dependsOn: [driver],
+      derivePath: (_node, deps) => {
+        const at = deps[0]?.pose;
+        return at ? { kind: 'rect', ...at } : null;
+      },
+    });
+    const child = mark(scene, clipper, box(10, 10, 20, 20));
+    const moved = box(110, 10, 20, 20);
+    expect(sceneContentBounds(scene, () => moved, (node) => ({
+      ...node.pose, x: node.pose.x + 100,
+    }), { of: [child] })).toEqual(moved);
+  });
+
   it('takes no clip from `clipFromPose` answering null', () => {
     const scene = make();
     const g = add(scene, { at: box(0, 0, 100, 100), clip: null });
@@ -172,6 +190,18 @@ describe('sceneContentBounds under clips', () => {
     const reads = drawnBoundsScene(scene);
     const boxOf = (id: NodeId) => drawnAabbOf(reads, id, scene.get(id)!.pose, { descriptor: AUTO_POSE_DESCRIPTOR });
     expect(sceneContentBounds(scene, boxOf)).toEqual(box(0, 0, 400, 105));
+  });
+
+  it('counts copies below nested clips with only whole boxes', () => {
+    const scene = make();
+    const root = add(scene, { at: box(10, 10, 10, 10) });
+    const outer = add(scene, { at: box(10, 10, 10, 10), in: root, clip: rect(0, 0, 200, 100) });
+    const inner = add(scene, { at: box(10, 10, 10, 10), in: outer, clip: rect(0, 0, 115, 100) });
+    const copier = add(scene, { at: box(10, 10, 10, 10), in: inner, copies: [[100, 0]] });
+    mark(scene, copier, box(10, 10, 10, 10));
+    const read = (of?: readonly NodeId[]) => sceneContentBounds(scene, (id) => scene.get(id)?.pose ?? null, undefined, { of });
+    expect(read()).toEqual(box(10, 10, 105, 10));
+    expect(read([root])).toEqual(box(10, 10, 105, 10));
   });
 
   it('past 4,096 places carries a clipped group\'s pieces as one box', () => {

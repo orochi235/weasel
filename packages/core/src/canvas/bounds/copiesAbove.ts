@@ -6,7 +6,7 @@
  *
  * A copy is an `Affine`: it places paint in the scene's plane, which a 3D host has none of.
  */
-import { mat3, multiply, type Affine } from '@weasel-js/geom';
+import { mat3, type Affine } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { Node, NodeId, Scene } from 'core/scene/types';
 import type { PlaneMap } from 'core/viewport/parallax';
@@ -42,26 +42,9 @@ export function copyLevels<TData, TLayer extends string, TPose>(
   return levels;
 }
 
-/** Every transform `levels` draw what is under them all by, the identity left out. `carry` takes a copy from the world of
- *  the layer it was made in to the one the answer is read in; absent, they are one world. */
-export function composedCopies(
-  levels: readonly CopyLevel[],
-  carry: (copy: Affine, layer: string) => Affine = (copy) => copy,
-): Affine[] {
-  let all: Affine[] = [[1, 0, 0, 1, 0, 0]];
-  for (const { layer, copies } of levels) {
-    // A copy at an outer level carries everything inside it, inner copies included.
-    all = all.flatMap((m) => [m, ...copies.map((c) => multiply(m, carry(c, layer)))]);
-  }
-  return all.slice(1);
-}
-
 /**
- * Every transform content placed in `container` is drawn under besides as
- * authored: the `copiesFromPose` of the container and of each container above
- * it, composed outermost first, the identity left out. Empty for the top of
- * the tree, or when nothing there draws copies. `poseOf` is the pose a
- * container is painted at, which is what its copies are computed from.
+ * The copy levels that draw content placed in `container`, outermost first. Each level lists only
+ * its additional placements. `poseOf` answers each container's painted pose.
  *
  * A container makes its copies in its own layer's plane. `planeOf` maps the
  * world the answer is read in into a layer's (an `inPlane` action's
@@ -73,12 +56,22 @@ export function copiesWithin<TData, TLayer extends string, TPose>(
   container: NodeId | null,
   poseOf: (node: Node<TData, TLayer, TPose>) => TPose,
   planeOf: ((layer: string) => PlaneMap | null) | null = null,
-): Affine[] {
+): Affine[][] {
   const carry = copyCarrier(planeOf);
-  return composedCopies(copyLevels(scene, container, poseOf), (copy, layer) => carry(copy, layer, undefined));
+  return copyLevels(scene, container, poseOf).map(({ layer, copies }) => copies.map((copy) => carry(copy, layer, undefined)));
 }
 
 /** `content` once under each of `copies`, as a container draws its copies of what it holds. */
 export function contentUnderCopies(copies: readonly Affine[], content: DrawCommand[]): DrawCommand[] {
   return copies.map((m) => ({ kind: 'group', transform: mat3.fromAffine(m), children: content }));
+}
+
+/** Layer copy groups share each inner level's drawn content. */
+export function contentAtCopyLevels(content: DrawCommand[], levels: readonly (readonly Affine[])[]): DrawCommand[] {
+  let inside = content;
+  for (let i = levels.length - 1; i >= 0; i--) {
+    const original: DrawCommand[] = inside === content ? content : [{ kind: 'group', children: inside }];
+    inside = [...original, ...contentUnderCopies(levels[i]!, inside)];
+  }
+  return inside;
 }

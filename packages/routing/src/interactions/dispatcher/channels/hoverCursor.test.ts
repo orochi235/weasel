@@ -11,13 +11,14 @@ function setup(painted?: ReturnType<typeof createPaintedCursorState>) {
   let routed = 'A';
   let showHandle = true;
   let onDispatch: (() => void) | undefined;
+  const actions: unknown[] = [];
   const setLive = vi.fn();
   const sent: { view: string; event: InputEvent }[] = [];
   const dispatcher = { inFlight: () => new Map(), inFlightCursor: () => null, resolveOnly: () => null };
   const core = {
     canvas,
     dispatcherNow: () => dispatcher,
-    ctxNow: () => ({ actions: { list: () => [] }, entriesById: new Map(), hotkeyStack: [], trace: { recording: () => true, setLive } }),
+    ctxNow: () => ({ actions: { list: () => actions }, entriesById: new Map(), hotkeyStack: [], trace: { recording: () => true, setLive } }),
     target: () => ({
       id: routed, dispatcher,
       affordanceAt: () => showHandle ? { kind: 'handle:min-min', cursor: 'copy' } : null,
@@ -48,7 +49,13 @@ function setup(painted?: ReturnType<typeof createPaintedCursorState>) {
     hideHandle: () => { showHandle = false; },
     handleHover: (run: () => void) => { onDispatch = run; },
     route: (view: string) => { routed = view; },
-
+    /** Binds an action to a hover under a press. */
+    hearHeld: () => {
+      actions.push({
+        id: 'held', label: 'Held', defaultBinding: [{ spec: { kind: 'hover', held: true } }],
+        invoker: { timing: 'instant', run: () => {} },
+      });
+    },
   };
 }
 
@@ -191,7 +198,8 @@ describe('hoverCursorInput', () => {
   });
 
   it('keeps the resting hover while a held pointer that left moves outside, and hears that one again once back', () => {
-    const { canvas, input, sent, pointer } = setup();
+    const { canvas, input, sent, pointer, begin, hearHeld } = setup();
+    hearHeld();
     document.body.append(canvas);
     const move = (on: Element, clientX: number): void => {
       on.addEventListener('pointermove', (e) => { input.moved(e as PointerEvent); }, { once: true });
@@ -199,6 +207,7 @@ describe('hoverCursorInput', () => {
     };
     try {
       input.moved(pointer('pointermove', 10, 2));
+      begin();
       input.onLeave(new PointerEvent('pointerleave', { clientX: 130, pointerId: 1, buttons: 1 }));
       const before = sent.length;
       move(document.body, 150);

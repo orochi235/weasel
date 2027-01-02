@@ -135,6 +135,9 @@ export {
 } from '../canvas/SceneCanvas/defaultNodeProperties';
 export { registerPaintStandIn, type KeepPaint, type PaintStandIn } from '../canvas/nodeDraw/paintStandIns';
 export type { CanvasProps, CanvasRetainOptions } from '../canvas/surface/Canvas';
+export type {
+  CanvasAttached, CanvasCoordinateMapping, CanvasPagePlacement, CanvasPropsBase, CanvasWorkerPlacement,
+} from '../canvas/surface/canvasProps';
 export type { CanvasWorkerSurface } from '../canvas/renderWorker/stack/workerStack';
 export { canvasPaintsWith, type CanvasBackend } from '../canvas/backend/canvasBackend';
 export { CanvasBackendProvider } from '../canvas/backend/canvasBackendContext';

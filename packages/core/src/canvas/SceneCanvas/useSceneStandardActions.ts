@@ -47,7 +47,7 @@ import { useViewportActions, viewportZoomOption, VIEWPORT_ACTION_IDS } from './u
 export type StandardActionsProps = Pick<
   SceneCanvasProps<unknown, string, unknown>,
   | 'actions' | 'tune' | 'bindingOverrides' | 'geometry' | 'viewport'
-  | 'reflowTransition' | 'ingestion' | 'snap' | 'modes' | 'pathEdit' | 'worldToClient'
+  | 'reflowTransition' | 'ingestion' | 'snap' | 'modes' | 'pathEdit' | 'worldToClient' | 'paintInto'
 >;
 
 /** What `<SceneCanvas>` hands {@link useSceneStandardActions}. */
@@ -170,7 +170,8 @@ export function useSceneStandardActions(inputs: SceneStandardActionsInputs): voi
     viewFor: (id: string | null) => id === null ? view : viewRegistry?.get(id)?.target.deps?.().view,
   }), [view, viewRegistry]);
   useDepSource('rootView', () => rootView);
-  useSurfaceDepSources(canvasRef, currentViewRef, props.worldToClient);
+  const attachedApi = props.paintInto ? undefined : canvasApiRef;
+  useSurfaceDepSources(canvasRef, currentViewRef, props.worldToClient, attachedApi);
   useDepSource('actionParams', () => registry?.paramsOf);
 
   // viewport.pan / viewport.zoom are SceneCanvas-coupled (need the `view` dep
@@ -215,7 +216,7 @@ export function useSceneStandardActions(inputs: SceneStandardActionsInputs): voi
   useDebugDepSource(canvasApiRef);
   usePreviewPathsDepSource(canvasApiRef);
   useDepChangeNotices(editAnchorsExternalState, props.modes, props.pathEdit);
-  useIngestionDepSource(canvasRef, () => currentViewRef.current, ingestion?.resolveSrc, ingestion?.svg, ingestionClipboard, ingestionHandlers);
+  useIngestionDepSource(canvasRef, () => currentViewRef.current, ingestion?.resolveSrc, ingestion?.svg, ingestionClipboard, ingestionHandlers, attachedApi);
   useEditAnchorsDepSource(scene, selection, adapter, editAnchorsExternalState, tune);
   useSelectionSnapshotDepSource();
   useDispatcherDepSource(dispatcher);

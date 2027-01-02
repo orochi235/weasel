@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { asNodeId, createScene, type RectPose } from '@weasel-js/core';
+import { loadFontOutlines, registerFontOutlines, unregisterFontOutlines } from '@weasel-js/font';
 import { solidFill } from '@weasel-js/paint';
 import { plainScene } from './testing/plainScene';
 import { selectionRegion, selectionRegionSource, selectionRegionsSource } from './selectionRegion';
@@ -72,6 +73,40 @@ describe('selectionRegion frames what the selection draws, and only that', () =>
     scene.add({ id: 'b', kind: 'mark', layer: 'off', parent: null, pose: rect(0, 0, 10, 10), data: red, consumesChildren: true } as never);
     scene.add({ id: 'o', kind: 'mark', layer: 'main', parent: 'b', pose: rect(50, 50, 10, 10), data: red } as never);
     expect(selectionRegion(scene, ['b'])).toBeNull();
+  });
+
+  it('omits a consuming mark whose derived path is empty', () => {
+    const scene = layered();
+    const driver = scene.add({ kind: 'mark', layer: 'main', pose: rect(0, 0, 10, 10), data: red });
+    const id = scene.add({
+      kind: 'mark', layer: 'main', pose: rect(0, 0, 100, 100), data: {},
+      dependsOn: [driver], derivePath: () => null, consumesChildren: true,
+    });
+    expect(selectionRegion(scene, [id])).toBeNull();
+  });
+
+  it.each([false, true])('frames a label whose derived path is empty (clipped: %s)', async (clipped) => {
+    registerFontOutlines('sans-serif', {}, new ArrayBuffer(4), {
+      parser: () => ({ unitsPerEm: 1000, ascender: 0.8, advanceOf: () => 0.5, kernOf: () => 0, glyphD: () => '' }),
+    });
+    try {
+      await loadFontOutlines('sans-serif');
+      const scene = layered();
+      const parent = scene.add({
+        kind: 'group', layer: 'main', pose: rect(0, 0, 100, 100), data: {},
+        ...(clipped ? { clip: 'outline' as const } : {}),
+      });
+      const driver = scene.add({ kind: 'mark', layer: 'main', pose: rect(0, 0, 10, 10), data: red });
+      const id = scene.add({
+        kind: 'mark', layer: 'main', parent, pose: rect(10, 10, 5, 5), data: { label: 'Name' },
+        dependsOn: [driver], derivePath: () => null,
+      });
+      const region = selectionRegion(scene, [id]);
+      expect(region?.width).toBeGreaterThan(5);
+      expect(region?.x).toBeGreaterThan(10);
+    } finally {
+      unregisterFontOutlines('sans-serif');
+    }
   });
 
   it('answers null for a box with no area, which no format can write', () => {

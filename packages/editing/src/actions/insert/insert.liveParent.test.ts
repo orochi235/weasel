@@ -66,8 +66,8 @@ describe('insert: the container changing mid-drag', () => {
     const parent = lands(r);
     r.handle.onMove!(r.at(342, 51));
     const x = parent === null ? 0 : r.scene.get(parent)!.pose.x;
-    const preview = r.handle.overlay!() as { copies?: unknown[]; lands?: { x: number } };
-    expect(preview.copies).toEqual(parent === null ? undefined : [translate(x, 0)]);
+    const preview = r.handle.overlay!() as { copyLevels?: unknown[][]; lands?: { x: number } };
+    expect(preview.copyLevels).toEqual(parent === null ? undefined : [[translate(x, 0)]]);
     // The grid rounds the x stored under the container.
     expect(preview.lands?.x).toBeCloseTo(x + Math.round((301 - x) / 10) * 10, 9);
     expect(r.begun.at(-1)!.parent).toBe(parent ?? undefined);

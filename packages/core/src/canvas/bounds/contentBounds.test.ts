@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { translate } from '@weasel-js/geom';
+import { multiply, rotate, translate } from '@weasel-js/geom';
 import { createScene } from 'core/scene/scene';
 import type { RectPose } from 'core/scene/posing/composePose';
 import type { NodeId, Scene } from 'core/scene/types';
@@ -58,6 +58,19 @@ describe('sceneContentBounds', () => {
     const inner = scene.add({ kind: 'group', layer: 'main', pose: BOX, data: {}, parent: outer, copiesFromPose: () => [translate(0, 50)] });
     scene.add({ kind: 'mark', layer: 'main', pose: box(0, 0, 10, 10), data: {}, parent: inner });
     expect(sceneContentBounds(scene, boxOf(scene))).toEqual(box(0, 0, 110, 60));
+  });
+
+  it('carries separated children individually through a rotated copy', () => {
+    const scene = make();
+    const group = scene.add({ kind: 'group', layer: 'main', pose: BOX, data: {},
+      copiesFromPose: () => [rotate(-Math.PI / 4)] });
+    for (const center of [-100, 100]) {
+      scene.add({ kind: 'mark', layer: 'main', pose: box(center - 1, center - 1, 2, 2), data: {}, parent: group });
+    }
+    const bounds = sceneContentBounds(scene, boxOf(scene))!;
+    expect(bounds.y).toBeCloseTo(-101);
+    expect(bounds.height).toBeCloseTo(202);
+    expect(bounds.width).toBeCloseTo(202 * Math.SQRT2);
   });
 
   it('leaves out the copies of a hidden group', () => {
@@ -144,6 +157,18 @@ describe('sceneContentBounds of some nodes', () => {
     expect(of(beside)).toEqual(box(20, 0, 110, 10));
     expect(of(leaf, beside)).toEqual(box(0, 0, 130, 60));
     expect(of()).toBeNull();
+  });
+
+  it('carries a turned selection through a copy that cancels its turn', () => {
+    const scene = make();
+    const turn = Math.PI / 4;
+    const group = scene.add({ kind: 'group', layer: 'main', pose: BOX, data: {},
+      copiesFromPose: () => [multiply(translate(200, 0), rotate(-turn))] });
+    const pose = { ...box(-50, -5, 100, 10), rotation: turn };
+    const child = scene.add({ kind: 'mark', layer: 'main', pose, data: {}, parent: group });
+    const bounds = sceneContentBounds(scene, () => pose, undefined, { of: [child] })!;
+    expect(bounds.x + bounds.width).toBeCloseTo(250);
+    expect(bounds.height).toBeCloseTo(110 / Math.SQRT2);
   });
 
   it('answers null for an operand, and for what is under a hidden node', () => {

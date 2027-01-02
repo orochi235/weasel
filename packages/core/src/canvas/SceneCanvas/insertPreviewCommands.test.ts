@@ -63,7 +63,7 @@ describe('insertPreviewCommands image under the view and copies', () => {
   const imagePreview = (v: View, copies?: [number, number, number, number, number, number][]) => insertPreviewCommands({
     kind: 'insertPreview', visibilityId: 'action.insert-preview', shape: 'image',
     bounds: { x: 0, y: 0, width: 20, height: 10 }, geometry: { kind: 'box' }, extras: { src: 'loaded.png' },
-    ...(copies ? { copies } : {}),
+    ...(copies ? { copyLevels: [copies] } : {}),
   }, v, style);
   const imageIn = (cmds: DrawCommand[]) => cmds.find((c): c is ImageDrawCommand => c.kind === 'image');
 
@@ -81,12 +81,30 @@ describe('insertPreviewCommands image under the view and copies', () => {
 });
 
 describe('insertPreviewCommands copies far from the origin', () => {
+  it('shares the commands of each inner level across its enclosing copies', () => {
+    const copies = Array.from({ length: 99 }, (_, i) => [1, 0, 0, 1, i + 1, 0] as const);
+    const cmds = insertPreviewCommands({
+      kind: 'insertPreview', visibilityId: 'action.insert-preview', shape: 'rect',
+      bounds: { x: 0, y: 0, width: 2, height: 2 }, geometry: { kind: 'box' }, extras: {},
+      copyLevels: Array.from({ length: 5 }, () => copies),
+    }, view(1, 1), style);
+    let level = cmds;
+    for (let depth = 0; depth < 5; depth++) {
+      expect(level).toHaveLength(100);
+      const firstCopy = level.at(1) as GroupDrawCommand;
+      const lastCopy = level.at(-1) as GroupDrawCommand;
+      expect(lastCopy.children).toBe(firstCopy.children);
+      level = firstCopy.children;
+    }
+    expect(level.map((cmd) => cmd.kind)).toEqual(['path']);
+  });
+
   it('keeps an unmoved copy exactly on the original', () => {
     const v: View = { x: 1e9, y: 1e9, scale: { x: 1e5, y: 1e5 } };
     const cmds = insertPreviewCommands({
       kind: 'insertPreview', visibilityId: 'action.insert-preview', shape: 'rect',
       bounds: { x: 1e9 + 0.15, y: 1e9 + 0.15, width: 0.2, height: 0.2 }, geometry: { kind: 'box' }, extras: {},
-      copies: [[1, 0, 0, 1, 0, 0]],
+      copyLevels: [[[1, 0, 0, 1, 0, 0]]],
     }, v, style);
     const copy = cmds.find((c): c is GroupDrawCommand => c.kind === 'group');
     expect(Array.from(copy?.transform ?? [])).toEqual([1, 0, 0, 0, 1, 0, 0, 0, 1]);
@@ -97,7 +115,7 @@ describe('insertPreviewCommands copies far from the origin', () => {
     const cmds = insertPreviewCommands({
       kind: 'insertPreview', visibilityId: 'action.insert-preview', shape: 'rect',
       bounds: { x: 0, y: 0, width: 2, height: 2 }, geometry: { kind: 'box' }, extras: {},
-      copies: [[-1, 0, 0, 1, 20, 0]],
+      copyLevels: [[[-1, 0, 0, 1, 20, 0]]],
     }, { x: 4, y: 0, scale: { x: 2, y: 3 } }, style);
     const copy = cmds.find((c): c is GroupDrawCommand => c.kind === 'group');
     expect(Array.from(copy?.transform ?? [])).toEqual([-1, 0, 0, 0, 1, 0, 24, 0, 1]);

@@ -156,6 +156,10 @@ function SceneCanvasInner<TData, TLayer extends string, TPose>(
     descriptor: descriptor as PoseDescriptor<unknown>, chromeCaps: chrome.chromeCaps, rotationBadge: layered.rotationBadge, policy: layered.policy, sampling,
   });
 
+  const passed = canvasPassThrough(props);
+  const surface = workerSurface === undefined ? passed : {
+    ...passed, worker: workerSurface, paintInto: undefined, inputElement: undefined, backend: undefined,
+  };
   return (
     <CanvasKitProviders viewInputs={viewInputs}>
       <Canvas<TPose>
@@ -171,8 +175,8 @@ function SceneCanvasInner<TData, TLayer extends string, TPose>(
         previewPoseExtra={previewPoseExtra} drawnNow={picking.drawnNow}
         {...(debug !== undefined ? { debug: canvasDebug(debug) } : {})}
         contentVersion={scene.getVersion} layerVisibility={props.layerVisibility} layerOrder={props.layerOrder}
-        viewState={viewState} redrawOn={redrawOn} worker={workerSurface}
-        {...canvasPassThrough(props)}
+        viewState={viewState} redrawOn={redrawOn}
+        {...surface}
       />
       <DevHuds
         cursorCoords={props.cursorCoordsHud} pick={props.pickHud} modality={props.modalityHud}
@@ -180,7 +184,7 @@ function SceneCanvasInner<TData, TLayer extends string, TPose>(
         detachedInput={props.paintInto ? props.inputElement ?? null : undefined}
         viewRef={viewRef} pickEvery={picking.pickEveryIn} pickBest={picking.pickBestIn} version={scene.getVersion}
       />
-      <GestureReason dispatcher={dispatcher} canvasRef={internalCanvasRef} viewRef={viewRef} canvasApi={canvasReady ? canvasApiRef.current : null} worldToClient={props.worldToClient} />
+      <GestureReason dispatcher={dispatcher} canvasRef={internalCanvasRef} viewRef={viewRef} canvasApi={canvasReady ? canvasApiRef.current : null} worldToClient={props.worldToClient} detached={!!props.paintInto} />
       <SceneCanvasInput
         props={{ ...props, ...traits.props } as SceneCanvasInputOptions} scene={scene as Scene<unknown, string, unknown>}
         selection={selection} descriptor={descriptor as PoseDescriptor<unknown>}

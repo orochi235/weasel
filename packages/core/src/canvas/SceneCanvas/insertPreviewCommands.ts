@@ -1,4 +1,5 @@
-import { boundsOfPath, ellipsePath, mat3, transformPath, type Affine } from '@weasel-js/geom';
+import { boundsOfPath, ellipsePath, transformPath, type Affine } from '@weasel-js/geom';
+import { contentAtCopyLevels } from '../bounds/copiesAbove';
 import { insertPreviewPath } from '../previews/insertPreviewExtent';
 import { getImageBitmap, type DrawCommand } from '@weasel-js/renderer';
 import type { View } from 'core/viewport/view';
@@ -29,7 +30,7 @@ export function insertPreviewCommands(
   // stretched view draws the preview as it draws the node the drag inserts.
   const fromCorner: Affine = [1, 0, 0, 1, -view.x, -view.y];
   const scaled: Affine = [view.scale.x, 0, 0, view.scale.y, 0, 0];
-  const out: DrawCommand[] = [];
+  let out: DrawCommand[] = [];
   const pathCmd = transformPath(transformPath(insertPreviewPath(ov), fromCorner), scaled);
   if (ov.geometry.kind === 'box' && ov.shape === 'image') {
     const e = (typeof ov.extras === 'object' && ov.extras !== null ? ov.extras : {}) as Partial<{ src: string; preview: string }>;
@@ -57,13 +58,8 @@ export function insertPreviewCommands(
       : { paint: { color: cfg.fill } },
     stroke: { paint: { color: cfg.stroke }, width: cfg.lineWidth, dash: cfg.dash },
   });
-  // Each copy the shape will be drawn in, its image included, carried into screen space.
-  if (ov.copies && ov.copies.length > 0) {
-    const content = out.slice();
-    for (const m of ov.copies) {
-      const s = copyToScreen(m, view);
-      if (s) out.push({ kind: 'group', transform: mat3.fromAffine(s), children: content });
-    }
+  if (ov.copyLevels?.length && view.scale.x !== 0 && view.scale.y !== 0) {
+    out = contentAtCopyLevels(out, ov.copyLevels.map((level) => level.map((copy) => copyToScreen(copy, view))));
   }
   // Anchor dot at the drag's click point: for radial shapes no
   // vertex sits at the AABB corner, and in center mode the dot marks
@@ -91,9 +87,8 @@ export function insertPreviewCommands(
  * World copy `m` as a screen-space map: `S·m·S⁻¹` for the view's map `S`. Its translation is taken as
  * `S·(m(v) − v)` around the view's corner `v`, so a copy far from the origin keeps its fraction of a pixel.
  */
-function copyToScreen(m: Affine, view: View): Affine | null {
+function copyToScreen(m: Affine, view: View): Affine {
   const sx = view.scale.x, sy = view.scale.y;
-  if (sx === 0 || sy === 0) return null;
   const [a, b, c, d, e, f] = m;
   const vx = view.x, vy = view.y;
   const dx = (a - 1) * vx + c * vy + e;

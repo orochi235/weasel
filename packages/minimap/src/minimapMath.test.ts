@@ -162,6 +162,15 @@ describe('computeFitView — fit="scene"', () => {
     expect(view.x + 100 / view.scale.x).toBeCloseTo(1150, 6);
     expect(view.y + 100 / view.scale.y).toBeCloseTo(600, 6);
   });
+
+  it('frames a painted parent by its own box, not by its child at its local pose', () => {
+    const scene = makeScene();
+    const parent = scene.add({ kind: 'mark', layer: 'bg', pose: { x: 1000, y: 500, width: 100, height: 100 }, data: { label: 'parent' } });
+    scene.add({ kind: 'mark', layer: 'bg', pose: { x: 10, y: 10, width: 20, height: 20 }, data: { label: 'child' }, parent });
+    const view = computeFitView(scene, { width: 200, height: 200 }, 'scene', identityPoseBounds);
+    expect(view.scale.x).toBeCloseTo(184 / 100, 6);
+    expect(view.x + 100 / view.scale.x).toBeCloseTo(1050, 6);
+  });
 });
 
 describe('computeFitView — copies and hidden nodes', () => {

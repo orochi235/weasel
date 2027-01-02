@@ -185,7 +185,7 @@ export { eventTaken, takeEvent } from '@weasel-js/gestures';
 /** Whether `event` landed in another dispatcher's surface nested inside `surface`. */
 export function landedNestedIn(surface: Element | null, event: Event): boolean {
   const landed = innermostSurface(pressedElementOf(event), SURFACES);
-  return landed !== null && landed !== surface;
+  return landed !== null && landed !== surface && (surface === null || !containsComposed(landed, surface));
 }
 
 // Presses a surface took as they went down to what they landed on, ahead of every surface inside it.

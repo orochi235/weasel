@@ -68,6 +68,7 @@ export type {
 } from 'canvas/hitTargets/nestedHit';
 
 // ─── Groups: union the bounds of a node set ─────────────────────────────────
+export { copyBoundsAtLevels } from '../core/geometry/copyBounds';
 export { unionBounds, unionAabb, axisAlignedBounds, positiveBox } from '../core/geometry/unionBounds';
 export type { RectPose } from '../core/geometry/unionBounds';
 

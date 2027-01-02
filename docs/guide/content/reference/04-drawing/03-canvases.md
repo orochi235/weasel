@@ -239,7 +239,7 @@ rather than from props: `getView()` is the value the next paint uses.
 | `getPaintedVersion()` | The `contentVersion` the current pixels came from: on `<SceneCanvas>`, the scene version. 0 before the first paint. [§4.4](04-the-paint-loop.md). |
 | `paintedCursor`, `cursorSink` | The painted cursor tier, and where the cursor is written ([§5.17](../05-input/17-cursors.md)). |
 | `getDebug()` | The debug overlay's sink, or `null` while it is off. |
-| `pickAt(x, y, options?)` | `Promise<number | null>`: the `pickId` last painted at a point, CSS pixels from the surface's top-left. 0 where nothing carrying one painted; `null` with no frame to read. |
+| `pickAt(x, y, options?)` | `Promise<number | null>`: the `pickId` last painted at a point, in CSS pixels from the top-left of the rectangle this canvas paints. On a shared surface, subtract the x and y from `getSurfaceRect()` first. 0 where nothing carrying one painted; `null` with no frame to read. |
 | `readIds(rect, options?)`, `readIdsSync(rect, options?)` | The same for an area, as an `IdBuffer`. `readIdsSync` is `null` on WebGPU and in worker mode. `CanvasIdReadOptions` is `{ minAlpha?, exclude? }`. |
 | `worker` | The render worker's handle, or `null` when the page paints everything. |
 | `registerLayer(layer)` | Adds an outside `RenderLayer` to the stack; registering again moves it to the top. Returns a release. |

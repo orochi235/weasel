@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { loadFontOutlines, registerFontOutlines, unregisterFontOutlines } from '@weasel-js/font';
 import type { Stroke } from '@weasel-js/paint';
 import { PATH_L, PATH_M, PATH_Z, type Scale2 } from '@weasel-js/geom';
+import { outsetBox } from 'core/geometry/inkExtents';
 import { createScene } from 'core/scene/scene';
 import { asNodeId, type RectPose } from 'core/scene/types';
 import { polylineFromPoints, type Path } from '@weasel-js/geom';
-import { drawnBoundsOf, contentBoxes, inkExtentsOf } from './drawnBounds';
+import { drawnAabbOf, drawnBoundsOf, contentBoxes, inkExtentsOf, scaleInPlane } from './drawnBounds';
 import { drawnBoundsScene } from '../nodeDraw/derivedPath';
 
 const RED = { kind: 'solid', color: '#f00' } as const;
@@ -59,6 +60,20 @@ describe('drawnBoundsOf', () => {
     expect(boxOf({ shape: 'rect', stroke: stroke() }, BOX, { includeStroke: false })).toEqual(BOX);
   });
 
+  it.each([false, true])('includes member geometry without strokes (derived: %s)', (derived) => {
+    const group = asNodeId('g');
+    const scene = sceneWith([
+      { id: group, kind: derived ? 'mark' : 'group', data: {}, pose: BOX },
+      { id: 'child', parent: group, data: { shape: 'rect', stroke: stroke() }, pose: { ...BOX, x: 200 } },
+    ]);
+    const reader = {
+      get: scene.get,
+      childrenOf: scene.childrenOf,
+      derivedPathOf: (id: string): Path | undefined => derived && id === group ? { kind: 'rect', ...BOX } : undefined,
+    };
+    expect(drawnBoundsOf(reader, group, BOX, { includeStroke: false })).toEqual({ ...BOX, width: 300 });
+  });
+
   it('keeps a turned node oriented, grown in its own frame', () => {
     const turned = { ...BOX, rotation: Math.PI / 4 };
     expect(boxOf({ shape: 'rect', stroke: stroke() }, turned))
@@ -92,6 +107,44 @@ describe('drawnBoundsOf', () => {
   });
 });
 
+it.each([undefined, Math.PI / 4])('omits members without a pose (rotation: %s)', (rotation) => {
+  const group = asNodeId('g');
+  const valid = asNodeId('valid');
+  const invalid = asNodeId('invalid');
+  const groupPose = { ...BOX, rotation };
+  const validPose = { ...BOX, x: 200 };
+  const scene = sceneWith([
+    { id: group, kind: 'group', data: {}, pose: groupPose },
+    { id: valid, parent: group, data: { shape: 'rect' }, pose: validPose },
+    { id: invalid, parent: group, data: { shape: 'rect' }, pose: BOX },
+  ]);
+  const reference = sceneWith([
+    { id: group, kind: 'group', data: {}, pose: groupPose },
+    { id: valid, parent: group, data: { shape: 'rect' }, pose: validPose },
+  ]);
+  const withoutInvalid = contentBoxes(reference, (id) => reference.get(id)?.pose);
+  const boxes = contentBoxes(scene, (id) => id === invalid ? undefined : scene.get(id)?.pose);
+  expect(boxes.boxOf(group)).toEqual(withoutInvalid.boxOf(group));
+  expect(boxes.childrenBoxOf(group)).toEqual(validPose);
+});
+
+it.each([false, true])('includes world-space children of a singular container (nested: %s)', (nested) => {
+  const singular = { ...BOX, transform: [0, 0, 0, 1] as const };
+  const child = { ...BOX, x: 200 };
+  const group = asNodeId('group');
+  const scene = sceneWith([
+    ...(nested ? [{ id: 'outer', kind: 'group' as const, data: {}, pose: BOX }] : []),
+    { id: group, kind: 'group', data: {}, pose: singular, parent: nested ? 'outer' : undefined },
+    { id: 'child', parent: group, data: { shape: 'rect' }, pose: child },
+  ]);
+  const root = asNodeId(nested ? 'outer' : group);
+  const expected = { ...BOX, x: nested ? 0 : 50, width: nested ? 300 : 250 };
+  expect(drawnAabbOf(scene, root, scene.get(root)!.pose)).toEqual(expected);
+  const boxes = contentBoxes(scene, (id) => scene.get(id)?.pose);
+  expect(boxes.boxOf(root)).toEqual(expected);
+  expect(boxes.childrenBoxOf(group)).toEqual(child);
+});
+
 describe('drawnBoundsOf, a { px } stroke on screen', () => {
   const STRETCH = { x: 4, y: 1 };
 
@@ -107,6 +160,21 @@ describe('drawnBoundsOf, a { px } stroke on screen', () => {
     expect(b.x).toBeCloseTo(-5 * Math.SQRT2, 9);
     expect(b.width).toBeCloseTo(100 + 10 * Math.SQRT2, 9);
     expect(b).toMatchObject({ y: -5, height: 110, transform: [1, 0, 1, 1] });
+  });
+
+  it('measures equivalent view scales alike on a transformed pose', () => {
+    const transformed = { ...BOX, rotation: 0.4, transform: [2, 0, 1, 1] as const };
+    const data = { shape: 'rect', stroke: stroke({ width: { px: 10 } }) };
+    const perAxis = boxOf(data, transformed, { scale: { x: 1, y: 1 } });
+    expect(boxOf(data, transformed, { scale: 1 })).toEqual(perAxis);
+    expect(boxOf(data, transformed)).toEqual(perAxis);
+  });
+
+  it('converts the default view scale to the layer plane', () => {
+    const planeOf = () => ({ scale: { x: 2, y: 4 }, offset: { x: 0, y: 0 } });
+    const perAxis = { x: 0.5, y: 0.25 };
+    expect(scaleInPlane({ planeOf, scale: 1 }, 'far')).toEqual(perAxis);
+    expect(scaleInPlane({ planeOf }, 'far')).toEqual(perAxis);
   });
 
   it('builds a path\'s ribbon in screen space', () => {
@@ -160,6 +228,19 @@ describe('drawnBoundsOf a node showing a derived path', () => {
     expect(box.x).toBeGreaterThan(290);
     expect(box.y + box.height).toBeGreaterThan(260);
     expect(box.y + box.height).toBeLessThan(270);
+  });
+
+  it.each([0, Math.PI / 3])('measures ink extents from the derived path (rotation: %s)', (rotation) => {
+    const { scene, edge } = edgeScene({ stroke: stroke({ width: 4 }) });
+    const reader = drawnBoundsScene(scene);
+    const pose = { ...scene.get(edge)!.pose, rotation };
+    const bare = drawnBoundsOf(reader, edge, pose, { includeStroke: false });
+    const grown = outsetBox(bare, inkExtentsOf(reader, edge, pose));
+    const drawn = drawnBoundsOf(reader, edge, pose);
+    expect(grown.x).toBeCloseTo(drawn.x, 9);
+    expect(grown.y).toBeCloseTo(drawn.y, 9);
+    expect(grown.width).toBeCloseTo(drawn.width, 9);
+    expect(grown.height).toBeCloseTo(drawn.height, 9);
   });
 
   it('turns the path box by the node\'s own frame, about its pose box, as painting does', () => {

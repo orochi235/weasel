@@ -160,8 +160,7 @@ prop does on the page.
 ## Resize, density, context loss, teardown
 
 Size and density cross with the frame that changes them; the worker resizes its renderer, which
-sizes the `OffscreenCanvas`. The element takes no `width`/`height` attributes
-(`SurfaceCanvas buffer="worker"`): a transferred canvas cannot be resized from the page. The worker
+sizes the `OffscreenCanvas`. `SurfaceCanvas` uses CSS for layout and leaves the drawing buffer size to the renderer. The worker
 sets `globalThis.devicePixelRatio` to the page's density, which `defaultDrawOne` reads.
 
 A lost context skips frames; the renderer rebuilds itself on restore, and the worker sends `dirty`.

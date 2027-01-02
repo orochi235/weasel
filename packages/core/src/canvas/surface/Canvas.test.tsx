@@ -13,10 +13,37 @@ describe('<Canvas>', () => {
     const { container } = render(<Canvas width={123} height={45} layers={{}} />);
     const canvas = container.querySelector('canvas');
     expect(canvas).not.toBeNull();
-    // jsdom reports the bare attribute, dpr-multiplied isn't asserted here
-    expect(canvas!.getAttribute('width')).toBe('123');
-    expect(canvas!.getAttribute('height')).toBe('45');
+    expect(canvas!.style.getPropertyValue('--wzl-surface-width')).toBe('123px');
+    expect(canvas!.style.getPropertyValue('--wzl-surface-height')).toBe('45px');
     expect(canvas!.getAttribute('tabindex')).toBe('0');
+  });
+
+  it('leaves drawing buffer dimensions to the renderer when a size starts filling', () => {
+    const { container, rerender } = render(<Canvas width={200} height={100} layers={{}} />);
+    const canvas = container.querySelector('canvas')!;
+    canvas.width = 400;
+    canvas.height = 200;
+    rerender(<Canvas height={100} layers={{}} />);
+    expect([canvas.width, canvas.height]).toEqual([400, 200]);
+  });
+
+  it('reports only committed dimensions when the filling axis changes', () => {
+    const layout = vi.spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLCanvasElement) {
+      const width = Number.parseFloat(this.style.getPropertyValue('--wzl-surface-width')) || 300;
+      const height = Number.parseFloat(this.style.getPropertyValue('--wzl-surface-height')) || 200;
+      return new DOMRect(0, 0, width, height);
+    });
+    const onResize = vi.fn();
+    try {
+      const { rerender } = render(<Canvas width={100} layers={{}} onResize={onResize} />);
+      rerender(<Canvas height={50} layers={{}} onResize={onResize} />);
+      rerender(<Canvas width={100} layers={{}} onResize={onResize} />);
+      expect(onResize.mock.calls.map(([size]) => size)).toEqual([
+        { width: 100, height: 200 }, { width: 300, height: 50 }, { width: 100, height: 200 },
+      ]);
+    } finally {
+      layout.mockRestore();
+    }
   });
 
   it('forwards a ref exposing CanvasExtensionApi', () => {
@@ -32,6 +59,15 @@ describe('<Canvas>', () => {
   // Select's own behavior — applyClick on a body press, topmost collapse,
   // modifier hand-through — is covered directly in
   // `@weasel-js/editing`'s `tools/select/useSelectTool.*.test.tsx`.
+
+  it('maps input into the painted frame when CSS stretches the canvas', () => {
+    const ref = createRef<CanvasExtensionApi>();
+    const { container } = render(<Canvas ref={ref} width={400} height={200} layers={{}}
+      style={{ width: 200, height: 300 }} />);
+    const canvas = container.querySelector('canvas')!;
+    vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(new DOMRect(20, 30, 200, 300));
+    expect(ref.current!.clientToWorld(120, 180)).toEqual([200, 100]);
+  });
 
   it('passes className and style through', () => {
     const { container } = render(

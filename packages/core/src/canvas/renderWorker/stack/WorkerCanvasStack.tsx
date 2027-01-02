@@ -2,9 +2,8 @@
  * The DOM of a canvas painted partly by a worker: one box sized as a lone canvas would be, and
  * inside it a canvas per run of layers, bottom first, with the input canvas on top.
  */
-import { useCallback, type CSSProperties, type ReactElement } from 'react';
-import { adoptCssOnce } from '@weasel-js/react';
-import { SURFACE_RULE } from '../../surface/SurfaceCanvas';
+import type { CSSProperties, ReactElement } from 'react';
+import { useSurfaceRuleRef } from '../../surface/SurfaceCanvas';
 import { runsKey } from './layerRuns';
 import type { WorkerStack } from './useWorkerStack';
 
@@ -25,12 +24,7 @@ export interface WorkerCanvasStackProps {
 }
 
 export function WorkerCanvasStack({ stack, width, height, className, style, top }: WorkerCanvasStackProps) {
-  const adopt = useCallback((el: HTMLDivElement | null) => {
-    if (el) {
-      adoptCssOnce(el, SURFACE_RULE);
-      adoptCssOnce(el, STACK_RULE);
-    }
-  }, []);
+  const adopt = useSurfaceRuleRef<HTMLDivElement>(undefined, STACK_RULE);
   const sized = {
     ...style,
     ...(width !== undefined ? { '--wzl-surface-width': `${width}px` } : {}),

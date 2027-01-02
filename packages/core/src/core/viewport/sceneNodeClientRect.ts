@@ -1,6 +1,9 @@
 import type { Bounds } from './fitViewToBounds';
 import type { View } from './view';
-import { canvasToClient } from '@weasel-js/routing';
+import { drawnRectOf } from '@weasel-js/routing';
+import { pointFromBox } from '@weasel-js/routing/internal';
+import { surfaceClientBox } from './surfaceClientBox';
+import type { CanvasSize } from './clampView';
 import { poseFrameOf, viewWorldToScreen, type Rect } from '@weasel-js/geom';
 import { axisAlignedBounds } from 'core/geometry/unionBounds';
 
@@ -20,6 +23,8 @@ export interface SceneNodeClientRectOptions {
   view: View;
   /** The canvas element — supplies the client-coordinate origin. */
   canvas: Element;
+  /** Logical frame dimensions when CSS gives the canvas a different size. */
+  paintedSize?: CanvasSize;
 }
 
 /** Client-coordinate rect (viewport space) — the shape `Callout`'s `anchorRect` expects. */
@@ -36,17 +41,12 @@ export function sceneNodeClientRect(opts: SceneNodeClientRectOptions): NodeClien
   if (found === null) return null;
   const bounds = poseFrameOf(found) ? axisAlignedBounds(found) : found;
   const { x: x0, y: y0 } = viewWorldToScreen(opts.view, bounds);
-  // The extent is scaled on its own: far from the origin, x + width can round away the width.
-  const x1 = x0 + bounds.width * opts.view.scale.x;
-  const y1 = y0 + bounds.height * opts.view.scale.y;
-  // Through the canvas's own scale, which an ancestor transform sets.
-  const [cx0, cy0] = canvasToClient(opts.canvas, x0, y0);
-  const [cx1, cy1] = canvasToClient(opts.canvas, x1, y1);
-  // A flipped (y-up) axis draws the box's far world edge first on screen.
-  return {
-    x: Math.min(cx0, cx1),
-    y: Math.min(cy0, cy1),
-    width: Math.abs(cx1 - cx0),
-    height: Math.abs(cy1 - cy0),
-  };
+  const box = surfaceClientBox(opts.canvas, opts.paintedSize);
+  const [left, top] = pointFromBox(box, x0, y0);
+  box.left = left;
+  box.top = top;
+  box.width = bounds.width * opts.view.scale.x;
+  box.height = bounds.height * opts.view.scale.y;
+  const rect = drawnRectOf(box);
+  return { x: rect.left, y: rect.top, width: rect.width, height: rect.height };
 }

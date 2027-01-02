@@ -1,6 +1,8 @@
 import { describe, expect, it, vi, beforeAll } from 'vitest';
 import { render, fireEvent } from '@testing-library/react';
 import { Canvas } from '@weasel-js/core/testing/BareCanvas';
+import { SceneCanvas } from '../SceneCanvas/SceneCanvas';
+import { createScene } from 'core/scene/scene';
 import { gateLayer } from 'core/layers/gateLayer';
 import type { RenderLayer } from 'core/layers/render';
 import { stubCanvasContext } from '../testing/stubCanvasContext';
@@ -50,6 +52,68 @@ describe('hover on a layer nobody can see', () => {
     input.dispatchEvent(new PointerEvent('pointermove', { clientX: 10, clientY: 20, bubbles: true }));
     expect(moveSpy).not.toHaveBeenCalled();
     input.remove();
+  });
+});
+
+describe('input ownership in a detached host', () => {
+  function setup() {
+    const input = document.createElement('div');
+    input.tabIndex = 0;
+    document.body.append(input);
+    const canvas = document.createElement('canvas');
+    const move = vi.fn();
+    const leave = vi.fn();
+    const layer: RenderLayer<unknown> = {
+      id: 'tracker', label: 'tracker', space: 'screen', draw: () => [],
+      onUncapturedMove: move, onUncapturedLeave: leave,
+    };
+    const pane = render(<Canvas width={100} height={100} layers={{ tracker: { layer } }}
+      paintInto={{ canvas, x: 0, y: 0 }} inputElement={input} />);
+    return { input, move, leave, cleanup: () => { pane.unmount(); input.remove(); } };
+  }
+
+  it('keeps focus in a shadowed text input during a press', () => {
+    const host = setup();
+    try {
+      const shadowHost = document.createElement('div');
+      host.input.append(shadowHost);
+      const shadow = shadowHost.attachShadow({ mode: 'open' });
+      const field = document.createElement('input');
+      shadow.append(field);
+      field.focus();
+      fireEvent.pointerDown(field, { bubbles: true, composed: true, buttons: 1 });
+      expect(shadow.activeElement).toBe(field);
+    } finally {
+      host.cleanup();
+    }
+  });
+
+  it('clears layer hover when the pointer enters a nested scene canvas', () => {
+    const host = setup();
+    try {
+      const scene = createScene({ systemLayers: [{ id: 'main' }] });
+      const nested = render(<SceneCanvas scene={scene} width={100} height={100} />, { container: host.input });
+      fireEvent.pointerMove(host.input, { clientX: 10, clientY: 20 });
+      expect(host.move).toHaveBeenCalledOnce();
+      fireEvent.pointerMove(nested.container.querySelector('canvas')!, { clientX: 10, clientY: 20 });
+      expect(host.move).toHaveBeenCalledOnce();
+      expect(host.leave).toHaveBeenCalledOnce();
+    } finally {
+      host.cleanup();
+    }
+  });
+
+  it('clears layer hover when a move arrives with a button held', () => {
+    const host = setup();
+    try {
+      fireEvent.pointerMove(host.input, { clientX: 10, clientY: 20 });
+      expect(host.move).toHaveBeenCalledOnce();
+      fireEvent.pointerMove(host.input, { clientX: 10, clientY: 20, buttons: 1 });
+      expect(host.move).toHaveBeenCalledOnce();
+      expect(host.leave).toHaveBeenCalledOnce();
+    } finally {
+      host.cleanup();
+    }
   });
 });
 

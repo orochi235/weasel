@@ -107,7 +107,7 @@ function CanvasInner<TPose>(
     adoptControlled, announceControlled, clearSubscribers,
   } = viewState;
 
-  const toWorld = useClientToWorld(canvasRef, props.clientToWorld, viewRef);
+  const toWorld = useClientToWorld(canvasRef, props.clientToWorld, viewRef, detached ? undefined : dimsRef);
 
   useMountedCanvas(canvasRef, getView);
 
@@ -160,11 +160,14 @@ function CanvasInner<TPose>(
   const { stack, stackRef, handleWorker } = useCanvasWorker(props.worker, layersWithDebug, layerOrder, {
     top: { canvas: ownCanvasRef, lease }, viewRef, dims: () => dimsRef.current, requestRedraw, subscribeResume, paintNow, contentPending,
   });
-  const readIdsRef = useCanvasHandle(ref, { ...elements, inputElement, paintCanvas: paintInto?.canvas }, frame, {
-    hitTestExtrasIn, clientToWorld: toWorld, requestRedraw, subscribeFrame, subscribeBeforePaint,
-    subscribeResume, registerLayer, isLayerPainted, getView, setView, subscribeView,
-    getPaintedVersion, paintedCursor, cursorSink, getDebug, canvasKey,
-  }, handleWorker);
+  // A callback ref can focus the element as soon as the handle is published.
+  const hover = useLayerHover(layersWithDebug, { viewRef, toWorld, layerVisibility, layerOrder, dims: { width, height } });
+  useSurfaceInput(canvasRef, {
+    focusOnPress: props.autoFocusOnPointerDown ?? true,
+    onFocus: props.onFocus,
+    onBlur: props.onBlur,
+    ...hover,
+  });
 
   // Everything the paint, hit-testing and the view registry read that a React
   // render owns. `useLatest` and the insertion effect below publish committed
@@ -185,18 +188,15 @@ function CanvasInner<TPose>(
     announceControlled();
   });
 
-  useCanvasPaint(paintRef, lease, elements, { ...frame, inputsRef: paintInputsRef, gateRef }, markPainted, { repaint, paintNow, contentPending }, readIdsRef, stackRef);
+  const readIdsRef = useCanvasPaint(paintRef, lease, elements, { ...frame, inputsRef: paintInputsRef, gateRef }, markPainted, { repaint, paintNow, contentPending }, stackRef);
+  useCanvasHandle(ref, { ...elements, inputElement, paintCanvas: paintInto?.canvas }, frame, {
+    hitTestExtrasIn, clientToWorld: toWorld, requestRedraw, subscribeFrame, subscribeBeforePaint,
+    subscribeResume, registerLayer, isLayerPainted, getView, setView, subscribeView,
+    getPaintedVersion, paintedCursor, cursorSink, getDebug, canvasKey,
+  }, readIdsRef, handleWorker);
   useEffect(() => clearSubscribers, [clearSubscribers]);
 
-  useToolCursor(cursorSink, tools, canvasRef, style?.cursor, cursorLayerPainted);
-
-  const hover = useLayerHover(layersWithDebug, { viewRef, toWorld, layerVisibility, layerOrder, dims: { width, height } });
-  useSurfaceInput(canvasRef, {
-    focusOnPress: props.autoFocusOnPointerDown ?? true,
-    onFocus: props.onFocus,
-    onBlur: props.onBlur,
-    ...hover,
-  });
+  useToolCursor(cursorSink, tools, canvasRef, detached ? null : style?.cursor, cursorLayerPainted);
 
   if (detached) return null;
   return <CanvasSurface {...props} stack={stack} setCanvas={elements.setOwnCanvas} />;

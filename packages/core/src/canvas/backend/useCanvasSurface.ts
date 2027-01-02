@@ -22,9 +22,8 @@ export interface CanvasSurfaceOptions extends FrameLoopOptions {
    *  first commit in place, in the caller's stack, so the first frame shown is
    *  the content and not a blank canvas. */
   onCommit?: 'redraw' | 'paint';
-  /** The size the surface paints at. A commit that changes it paints in place: React has written the element's
-   *  new size, which clears its buffer, and a resize committed from a `ResizeObserver` callback has no frame
-   *  left before the browser paints. */
+  /** The size the surface paints at. A commit that changes it paints in place because a resize committed
+   *  from a `ResizeObserver` callback has no frame left before the browser paints. */
   size?: { width: number; height: number };
   /** The GPU API the surface paints with; see `CanvasProps.backend`. */
   backend?: CanvasBackend;

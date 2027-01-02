@@ -33,7 +33,7 @@ export type TrialSceneCanvasProps<TData, TLayer extends string, TPose> = (SceneC
   TLayer,
   TPose
 > extends infer P
-  ? P extends unknown
+  ? P extends { paintInto?: undefined }
     ? Omit<P, 'width' | 'height' | 'scene'>
     : never
   : never) & {

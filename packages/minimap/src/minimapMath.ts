@@ -102,11 +102,12 @@ function sceneLeafBounds<TData, TLayer extends string, TPose>(
   const layerDraws = (layer: string) => !unpainted.has(layer);
   // The node as the painter draws it: shown data and paths, a computed path turned as painting turns it.
   const drawn = drawnBoundsScene(read);
+  const leaves = { ...drawn, childrenOf: () => [] };
   const ownBoxOf = (id: NodeId): Bounds | null => {
     const node = drawn.get(id);
     if (!node || (node.kind === 'group' && !paintsGroupBox(node.data, worldPose(id)))) return null;
     // Strokes stay out of the fit, and so do members: this is the node's own box.
-    const b = drawnAabbOf(drawn, id, worldPose(id), { descriptor: descriptor as PoseDescriptor<unknown>, includeStroke: false });
+    const b = drawnAabbOf(leaves, id, worldPose(id), { descriptor: descriptor as PoseDescriptor<unknown>, includeStroke: false });
     return [b.x, b.y, b.width, b.height].every(Number.isFinite) ? b : null;
   };
   const boxOf = (id: NodeId): Bounds | null => {
