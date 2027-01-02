@@ -3,6 +3,7 @@ import { render } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { fontFamilies } from '@weasel-js/font';
 import { actSettled } from '@weasel-js/react/testing/renderSettled';
+import { composedParent } from './composedParent';
 import { shown } from './shown';
 import { withIcons } from './withIcons';
 
@@ -43,7 +44,7 @@ const facesOf = (el: Element) => fontFamilies(getComputedStyle(el).fontFamily);
 
 /** The nearest root at or above `el`: one of {@link ROOTS}, or an element whose own inline style sets a face. */
 function rootOf(el: Element): Element | null {
-  for (let at: Element | null = el; at; at = at.parentElement) {
+  for (let at: Element | null = el; at; at = composedParent(at)) {
     if (at.matches(ROOTS) || ((at as Partial<ElementCSSInlineStyle>).style?.fontFamily ?? '') !== '') return at;
   }
   return null;
@@ -160,7 +161,7 @@ export function strays(root: Node, kit: Kit): string[] {
     out.push(`${faces.join(', ')}  ${JSON.stringify(what.slice(0, 40))} in <${el.localName} class="${el.getAttribute('class') ?? ''}">`);
   };
   for (const node of textsUnder(root)) {
-    const el = node.parentElement;
+    const el = composedParent(node as Text);
     if (!el || !node.textContent?.trim() || el.closest('style, script, template, noscript')) continue;
     judge(el, node.textContent.trim(), kitMade(el, kit) || portaledByKit(node, kit));
   }

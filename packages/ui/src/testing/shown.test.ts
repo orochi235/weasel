@@ -52,3 +52,10 @@ describe('shown', () => {
     expect(shown(el)).toBe(true);
   });
 });
+
+it('hides text in a shadow root beneath a hidden host', () => {
+  const host = sized('<div id="text" style="display: none"></div>', {});
+  const span = host.attachShadow({ mode: 'open' }).appendChild(document.createElement('span'));
+  span.style.display = 'inline';
+  expect(shown(span)).toBe(false);
+});
