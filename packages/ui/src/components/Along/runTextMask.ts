@@ -64,6 +64,8 @@ export function unmaskNode(mask: NodeMask, parent: Element, last: boolean, doc: 
 interface MaskProperty { property: string; hidden: string; inherited: string }
 interface Saved { value: string; priority: string }
 
+// Not parts: each holds the inline value a source had when it was masked, overwritten when the consumer writes over the
+// mask and deleted when the value is given back.
 const shadowStyles = new WeakMap<Element, Saved>();
 const fillStyles = new WeakMap<Element, Saved>();
 
