@@ -1,7 +1,7 @@
 /**
  * The scene slot: an adapter's tree as render layers, one per scene layer.
  */
-import { getOwn } from '@weasel-js/registry';
+import { createPart, getOwn } from '@weasel-js/registry';
 import type { NodeShapes } from '../shapeTrait/nodeShapeRegistry';
 import type { Path } from '@weasel-js/geom';
 import type { Dims, LayerDims, RenderLayer } from 'core/layers/render';
@@ -70,7 +70,8 @@ export interface SceneSlotConfig<TNode extends { id: string }, TPose> {
    * Commands are world-space — `drawLayers` applies the view transform afterward. Clip
    * nesting is capped at 7 levels; a wrapping group with `clip` consumes one. The
    * preview ghost (drag preview) is not post-processed. Keep this callback stable
-   * for tiled layers: replacing it invalidates every tile.
+   * for tiled layers: replacing it invalidates every tile. Each bake walks the full layer before
+   * trimming the processed commands, since this callback can move paint anywhere.
    */
   postProcess?: (cmds: DrawCommand[], view: View, dims: Dims) => DrawCommand[];
   /**
@@ -105,7 +106,8 @@ export interface SceneSlotConfig<TNode extends { id: string }, TPose> {
    *  tiles at power-of-two scales and drawn from them, its tiles staled by the boxes each edit moves.
    *  A parallax layer's are kept in its plane's world, which its view of the camera slides. A layer holding a
    *  node clipped or copied by a container on another plane, a node a gesture would add included, draws live:
-   *  its picture moves with the camera. */
+   *  its picture moves with the camera. With `postProcess`, edits stale the whole layer, and the floor
+   *  is pinned only when you provide `bounds`. */
   tiles?: Readonly<Record<string, TileOptions>>;
   /**
    * Keep each scene layer's commands while nothing it paints from changed, so a layer that holds
@@ -169,7 +171,8 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
   const finish = (cmds: DrawCommand[], view: View, dims: LayerDims): DrawCommand[] => (culls(dims)
     ? cullDrawCommands(cmds, viewToMat3(view), { x: 0, y: 0, width: dims.width, height: dims.height }, dims.dpr)
     : cmds);
-  const paintBoundsIn = (dims: LayerDims) => (culls(dims) ? cfg.paintBounds : undefined);
+  const paintBoundsIn = (dims: LayerDims) =>
+    culls(dims) && !(dims.bake && postProcess !== undefined) ? cfg.paintBounds : undefined;
   const culledIn = (view: View, dims: LayerDims) => {
     const paintBounds = paintBoundsIn(dims);
     return paintBounds ? paintMissesView(paintBounds, view, { x: 0, y: 0, width: dims.width, height: dims.height }) : undefined;
@@ -262,6 +265,26 @@ function recordDebug(sink: DebugSink, id: string, pose: unknown, b: Bounds | nul
   });
 }
 
+const wholeLayerDamage = createPart((damage: TileDamage): TileDamage => ({
+  since() {
+    const hit = damage.since();
+    return hit === 'all' || hit.length > 0 ? 'all' : hit;
+  },
+}));
+
+function addOverlay(
+  custom: TileOptions['over'], proposed: TileOptions['over'],
+): TileOptions['over'] {
+  if (!custom || !proposed) return custom ?? proposed;
+  return (view, dims) => {
+    const a = custom(view, dims);
+    if (a === 'all') return a;
+    const b = proposed(view, dims);
+    if (b === 'all' || a.length === 0) return b;
+    return b.length === 0 ? a : [...a, ...b];
+  };
+}
+
 /**
  * The scene slot as one canvas layer **per scene layer** — keyed `scene:<layerId>` — so
  * consumers can interleave custom layers *between* scene layers via the standard slot
@@ -289,12 +312,17 @@ export function buildSceneLayers<TNode extends { id: string }, TPose>(
       // scene does go in, by value: another collapse size draws every tile differently.
       const bakeDeps = [cfg.lod?.collapseBelowPx, cfg.postProcess, cfg.drawnPoseKey ?? cfg.drawnPose, cfg.shapes];
       layer.deps = () => bakeDeps;
-      const sceneDamage = source?.damage;
+      const unbounded = cfg.postProcess !== undefined;
+      const sceneDamage = unbounded && source ? wholeLayerDamage(source.damage) : source?.damage;
+      const bounds = opts.bounds ?? (source && !unbounded ? () => source.bounds() : undefined);
+      const over = addOverlay(opts.over, cfg.proposed
+        ? (view, dims) => proposedBoxes(cfg, walk, id, hideIds(), view, dims)
+        : undefined);
       layer.tiles = {
         ...opts,
-        ...(opts.bounds ?? source ? { bounds: opts.bounds ?? (() => source!.bounds()) } : {}),
+        ...(bounds ? { bounds } : {}),
         ...(sceneDamage ? opts.damage ? { [SCENE_TILE_DAMAGE]: sceneDamage } : { damage: sceneDamage } : {}),
-        ...(opts.over ?? cfg.proposed ? { over: opts.over ?? ((view, dims) => proposedBoxes(cfg, walk, id, hideIds(), view, dims)) } : {}),
+        ...(over ? { over } : {}),
         // While a debug sink records each node as it is painted, which kept tiles would skip, the frame draws it live.
         live: (data) => opts.live?.(data) === true || debugRecordsNodes(data),
         plane: opts.plane ?? ((view) => {
