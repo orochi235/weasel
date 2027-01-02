@@ -178,6 +178,15 @@ it('keeps two adjacent wide participant boxes clear of each other', () => {
   expect(a!.box.x + a!.box.width).toBeLessThanOrEqual(b!.box.x);
 });
 
+it('sizes a number badge for the height of the number', () => {
+  const font = { fontFamily: 'sans-serif', fontSize: 24 };
+  const l = sequenceLayout({
+    participants: [{ id: 'a' }, { id: 'b' }], steps: [msg('m', 'a', 'b')], autonumber: 1,
+  }, { font });
+  const text = seqMeasure(undefined, font).text('1', { fontSize: 22 });
+  expect(l.messages[0]!.number!.box.height).toBeGreaterThanOrEqual(text.height + 6);
+});
+
 it('keeps the number badge clear of a self-message label', () => {
   const layout = sequenceLayout({ participants: [{ id: 'a' }], autonumber: 100, steps: [msg('m', 'a', 'a', 'retry')] });
   const { number, text } = layout.messages[0]!;

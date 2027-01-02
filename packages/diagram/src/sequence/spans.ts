@@ -73,8 +73,8 @@ export function stepSpans(data: SequenceData, m: SeqMeasure): StepSpans {
       text: (s.text ?? '') === '' ? null : m.text(s.text!),
     };
     if (number !== undefined) {
-      const { width } = m.text(String(number), { fontSize: Math.max(8, m.font.fontSize - 2) });
-      span.number = { n: number, width: Math.max(16, width + 6) };
+      const { width, height } = m.text(String(number), { fontSize: Math.max(8, m.font.fontSize - 2) });
+      span.number = { n: number, width: Math.max(16, Math.max(width, height) + 6) };
       number++;
     }
     if (s.deactivate !== undefined) close(s[s.deactivate]);
