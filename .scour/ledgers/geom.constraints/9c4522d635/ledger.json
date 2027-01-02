@@ -4,6 +4,7 @@
  "files": [
   "packages/geom/src/constraints/check.ts",
   "packages/geom/src/constraints/conflicts.ts",
+  "packages/geom/src/constraints/excess.ts",
   "packages/geom/src/constraints/groups.ts",
   "packages/geom/src/constraints/index.ts",
   "packages/geom/src/constraints/meetings.ts",
@@ -500,6 +501,74 @@
    "at": "2026-12-29T06:27:01.762Z",
    "matcher": "claude-opus-5-6",
    "findings": 3
+  },
+  {
+   "n": 43,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/43-codex.md",
+   "costUsd": 0.5692153,
+   "minutes": 2.9026,
+   "at": "2027-01-01T03:21:33.011Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 44,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/44-codex.md",
+   "costUsd": 0.6174164,
+   "minutes": 3.1154333333333333,
+   "at": "2027-01-01T03:24:46.260Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 45,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/45-codex.md",
+   "costUsd": 0.5461581,
+   "minutes": 3.080983333333333,
+   "at": "2027-01-01T03:28:01.024Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 46,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/46-codex.md",
+   "costUsd": 0.5037311,
+   "minutes": 2.8117666666666667,
+   "at": "2027-01-01T03:30:58.810Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -1031,7 +1100,8 @@
     17,
     19,
     20,
-    22
+    22,
+    45
    ],
    "sources": {
     "codex": [
@@ -1039,12 +1109,14 @@
      17,
      19,
      20,
-     22
+     22,
+     45
     ]
    },
    "fix": [
     "packages/geom/src/constraints/pathsEdit.ts",
-    "packages/geom/src/constraints/pathConstraints.ts"
+    "packages/geom/src/constraints/pathConstraints.ts",
+    "packages/geom/src/paths/anchorWrite.ts"
    ],
    "size": "design"
   },
@@ -2939,6 +3011,178 @@
      42
     ]
    }
+  },
+  {
+   "id": "D104",
+   "claim": "Conflict checking discards the reference of a fixed anchor in a repeated path slot",
+   "where": "packages/geom/src/constraints/pathsCheck.ts:80 (preparePathConstraints)",
+   "severity": "medium",
+   "scenario": "Pass [line, line] for two views of one two-anchor path, with the first anchor at (0,0). Fix anchor 2 with reference (0,10) and require horizontal [0,1], with anchor 1 fixed at (10,0). The fixed constraint is rewritten to anchor 0 but the reference array is unchanged. The solver pins it at (0,0) and reports no conflict, although the reference for slot 2 makes the horizontal constraint impossible.",
+   "size": "design",
+   "cause": "anchor aliases are applied to constraint indices but omitted from per-anchor reference handling",
+   "confidence": "sure",
+   "firstOccasion": 43,
+   "sightings": [
+    43,
+    44,
+    45,
+    46
+   ],
+   "sources": {
+    "codex": [
+     43,
+     44,
+     45,
+     46
+    ]
+   },
+   "fix": [
+    "packages/geom/src/constraints/solve.ts",
+    "packages/geom/src/constraints/check.ts",
+    "packages/geom/src/constraints/pathsCheck.ts"
+   ]
+  },
+  {
+   "id": "D105",
+   "claim": "A tangent that already held with a zero handle can be blamed for flattening the other handle",
+   "where": "packages/geom/src/constraints/check.ts:62 (collapsedBy)",
+   "severity": "medium",
+   "scenario": "Pin A at (0,0), B at (10,0), and a probe at (5,0). Give A an in handle at A and an out handle at (0,10), with a tangent on A. Bind the probe on A→B, projecting A's x to zero (unit y scale). The probe can only lie on this cubic at an interior parameter, and the solve can put it there by bringing the out handle's y to zero. The tangent held throughout because the in handle was already zero, yet it is reported as a collapse and the otherwise feasible solve fails.",
+   "size": "line",
+   "cause": "the two shrink tests do not check whether the other handle was already degenerate",
+   "confidence": "likely",
+   "firstOccasion": 43,
+   "sightings": [
+    43
+   ],
+   "sources": {
+    "codex": [
+     43
+    ]
+   }
+  },
+  {
+   "id": "D106",
+   "claim": "A shared snap point makes a large coincidence solve allocate and factor a dense matrix",
+   "where": "packages/geom/src/constraints/sparse.ts:67 (NormalSystem constructor)",
+   "severity": "medium",
+   "scenario": "Constrain 2,000 endpoints of a generated drawing to one movable junction with one coincidence per endpoint, then move one endpoint off the junction. The 4,000 residual rows are all registered as readers of both junction coordinates, so the constructor builds a full adjacency clique and stores on the order of 16 million product records for those coordinates alone. The dense envelope then takes on the order of 10 billion Cholesky inner-loop iterations for one step. This can stall an interactive edit or exhaust memory even though the junction is a simple star of constraints.",
+   "fix": [
+    "packages/geom/src/constraints/system.ts",
+    "packages/geom/src/constraints/sparse.ts"
+   ],
+   "size": "design",
+   "cause": "forming the row normal matrix expands a high-degree coordinate into a dense clique",
+   "confidence": "sure",
+   "recurs": "D40",
+   "firstOccasion": 43,
+   "sightings": [
+    43,
+    46
+   ],
+   "sources": {
+    "codex": [
+     43,
+     46
+    ]
+   }
+  },
+  {
+   "id": "D107",
+   "claim": "The on-path checker can miss a point within its own rounding allowance",
+   "where": "packages/geom/src/constraints/check.ts:154 (unsatisfiedConstraints)",
+   "severity": "medium",
+   "scenario": "With storage origin (0,0), check a probe at (1050000,0) against the straight segment from (1049999,-0.00255) to (1050001,0.00545). The Euclidean nearest point misses by about 0.00145 in y. The weighted nearest point still misses by about 0.00116 in y, so both checks reject. At x=1049999.88 the segment misses by only 0.00097 in y and 0.12 in x, within the 0.001 tolerance after the roughly 0.125 x allowance. The check should accept this parameter.",
+   "fix": [
+    "packages/geom/src/constraints/residuals.ts",
+    "packages/geom/src/constraints/check.ts"
+   ],
+   "size": "design",
+   "cause": "weighted Euclidean minimization does not minimize the residual after per-axis rounding allowances",
+   "confidence": "sure",
+   "recurs": "D99",
+   "firstOccasion": 43,
+   "sightings": [
+    43,
+    44,
+    45,
+    46
+   ],
+   "sources": {
+    "codex": [
+     43,
+     44,
+     45,
+     46
+    ]
+   }
+  },
+  {
+   "id": "D108",
+   "claim": "Rebasing unchanged geometry can invalidate an on-path constraint that already passed within the rounding allowance",
+   "where": "packages/geom/src/constraints/check.ts:150 (unsatisfiedConstraints)",
+   "severity": "medium",
+   "scenario": "Use the existing anisotropic rounding test's origin-zero path, with the diagonal from (99999, -1) to (100001, 1) and the stored probe at (100000, 0.0035). The pre-edit check accepts it through the weighted search. Re-encode the same world points with origin (100000, 0) and pass it to constrainPathsEdit as a locked edit, as in the existing locked rebase test. The current rounding is small and the ordinary miss is about 0.00247. The reference branch also tests only the ordinary nearest point, whose y miss exceeds 0.001 even under the old rounding, so it reports a failed edit despite every measured point retaining its position.",
+   "fix": [
+    "packages/geom/src/constraints/check.ts"
+   ],
+   "size": "function",
+   "cause": "reference acceptance omits the weighted parameter search used by the ordinary checker",
+   "confidence": "sure",
+   "firstOccasion": 44,
+   "sightings": [
+    44
+   ],
+   "sources": {
+    "codex": [
+     44
+    ]
+   }
+  },
+  {
+   "id": "D109",
+   "claim": "A stored handle drag can lose its held priority",
+   "where": "packages/geom/src/constraints/pathsEdit.ts:107 (handlesMoved)",
+   "severity": "low",
+   "scenario": "Take a smooth cubic join at (0, 1000000), with handles at (-10, 1000000) and (10, 1000000), and an explicit origin of (0, 0). Drag just the outgoing handle up by 0.125 with moveHandleTo. The coordinate changes by two representable float32 steps while the anchor and storage origin stay fixed. The four half-ULPs sum to 0.125, so the edit counts the outgoing handle as unchanged. The tangent solve is free to move both handles and pulls the dragged one back roughly halfway. It could keep the dragged handle exactly where the edit put it by turning the incoming handle alone.",
+   "fix": [
+    "packages/geom/src/constraints/rounding.ts"
+   ],
+   "size": "function",
+   "cause": "rounding allowance for a translated offset also masks an actual drag with unchanged anchor and origin",
+   "confidence": "sure",
+   "recurs": "D31",
+   "firstOccasion": 44,
+   "sightings": [
+    44
+   ],
+   "sources": {
+    "codex": [
+     44
+    ]
+   }
+  },
+  {
+   "id": "D110",
+   "claim": "Supplying an extra destination anchor throws before the path-length check can report the mismatch",
+   "where": "packages/geom/src/constraints/pathConstraints.ts:87 (withAnchorPoints)",
+   "severity": "low",
+   "scenario": "Read a line's two anchors with pathAnchorPoints and append a new destination point to that array when calling withAnchorPoints. The extra entry reaches moved with an undefined source and throws a TypeError reading inHandle. The explicit guard for a destination with no corresponding path anchor should report a RangeError.",
+   "fix": [
+    "packages/geom/src/constraints/pathConstraints.ts"
+   ],
+   "size": "line",
+   "cause": "destination indices dereferenced before length validation",
+   "confidence": "sure",
+   "firstOccasion": 46,
+   "sightings": [
+    46
+   ],
+   "sources": {
+    "codex": [
+     46
+    ]
+   }
   }
  ],
  "lines": 1448,
@@ -3082,9 +3326,18 @@
    "from": "a81792d105eea9590dff1c2d39a63590b8be7cc4",
    "to": "a81792d105eea9590dff1c2d39a63590b8be7cc4",
    "changed": false
+  },
+  {
+   "id": "D92",
+   "run": null,
+   "verdict": "fixed",
+   "after": 42,
+   "from": "8a47d7da26ef8193ed2e2fea0d9854cc5683bfa8",
+   "to": "8a47d7da26ef8193ed2e2fea0d9854cc5683bfa8",
+   "changed": false
   }
  ],
- "reviewAt": "8eaa2d561d5245bb9dc3c96697e438decb1bc6de",
+ "reviewAt": "cf38cdb3e6ae9b35133e1f374c0da7b9707f5f0a",
  "fixMoves": [
   {
    "run": 727,
@@ -3098,6 +3351,13 @@
    "after": 36,
    "from": "c74aec2e528a625f55a01b88dba6f8e4618f1302",
    "to": "a81792d105eea9590dff1c2d39a63590b8be7cc4",
+   "changed": true
+  },
+  {
+   "run": 2527,
+   "after": 42,
+   "from": "8eaa2d561d5245bb9dc3c96697e438decb1bc6de",
+   "to": "8a47d7da26ef8193ed2e2fea0d9854cc5683bfa8",
    "changed": true
   }
  ],
@@ -3127,6 +3387,12 @@
    "after": 36,
    "from": "a81792d105eea9590dff1c2d39a63590b8be7cc4",
    "to": "8eaa2d561d5245bb9dc3c96697e438decb1bc6de",
+   "kept": 1
+  },
+  {
+   "after": 42,
+   "from": "8a47d7da26ef8193ed2e2fea0d9854cc5683bfa8",
+   "to": "cf38cdb3e6ae9b35133e1f374c0da7b9707f5f0a",
    "kept": 1
   }
  ]

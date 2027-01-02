@@ -65,6 +65,66 @@
    "at": "2026-12-26T20:12:17.908Z",
    "matcher": "claude-opus-5-6",
    "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.43247599999999997,
+   "minutes": 1.7511,
+   "at": "2026-12-30T00:25:09.519Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3855327,
+   "minutes": 1.5539833333333335,
+   "at": "2026-12-30T00:26:48.901Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4836733,
+   "minutes": 2.0741833333333335,
+   "at": "2026-12-30T00:28:59.551Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.45155599999999996,
+   "minutes": 2.205166666666667,
+   "at": "2026-12-30T00:31:30.062Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4321046,
+   "minutes": 2.2573499999999997,
+   "at": "2026-12-30T00:34:04.225Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -183,6 +243,10 @@
      20,
      22
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D184"
    }
   },
   {
@@ -634,6 +698,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D185"
    }
   },
   {
@@ -704,6 +772,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D186"
    }
   },
   {
@@ -786,6 +858,338 @@
     "codex": [
      4
     ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "The first input after the canvas is adopted into another document is lost from the paste routing position",
+   "where": "packages/routing/src/interactions/dispatcher/attachInput.ts:87 (rehome)",
+   "severity": "medium",
+   "scenario": "Adopt a multi-view surface into an iframe as in the pointer-over test. The initial pointerover lands on a secondary view, then a paste is offered to this surface before any subsequent pointer or wheel event. With the default pointer channel on, replaying pointerover establishes keyboard reach but leaves the dispatch route at the root. The paste channel's last-input-point store missed that pointerover, so it sends the paste to the root view instead of the secondary view.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/lastInputPoint.ts",
+    "packages/gestures/src/ui/heldPointers.ts"
+   ],
+   "size": "function",
+   "cause": "listener added after the triggering event's capture listeners were selected",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A press that triggers the adoption rebinding can be missing from held-pointer tracking",
+   "where": "packages/routing/src/interactions/dispatcher/attachInput.ts:84 (rehome)",
+   "severity": "medium",
+   "scenario": "With the dispatcher as the only held-pointer tracker reader, adopt its element into an iframe and press on it before any pointer movement or focus change there, as can happen with a mouse already over the element's new position. The old tracker is released during capture and its newly attached replacement misses that capture phase. The pointer channel still gets the press in its later phase, but the hover cursor's held-pointer count stays zero throughout the press. It should see the hold until release.",
+   "fix": [
+    "packages/gestures/src/ui/heldPointers.ts",
+    "packages/routing/src/interactions/dispatcher/channels/lastInputPoint.ts"
+   ],
+   "size": "function",
+   "cause": "capture-phase rebind removes the press observer before it runs",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Safari pinch listeners stay on the old document after the canvas is adopted into another document",
+   "where": "packages/routing/src/interactions/dispatcher/attachInput.ts:91 (attachInput)",
+   "severity": "medium",
+   "scenario": "Adopt a surface into another window and start a Safari trackpad pinch there without first moving the pointer, focusing the surface, or scrolling. The element's gesture handlers still run, but the page-level start and end handlers are on the old document and the pinch stream is still keyed to that document. Successive pinches can retain the prior pinned view or claim instead of clearing it at the new document's gesture boundaries.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/webkitPinch.ts"
+   ],
+   "size": "function",
+   "cause": "gesture events do not trigger document rebinding",
+   "confidence": "sure",
+   "recurs": "D27",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "An OS drop can run on the old listener set after the canvas is adopted into another document",
+   "where": "packages/routing/src/interactions/dispatcher/attachInput.ts:91 (attachInput)",
+   "severity": "low",
+   "scenario": "Adopt a mounted canvas into an iframe without a React commit, then drag a file into it from the OS. Drag enter, drag over, and drop still reach the element's old listeners, but none triggers rehoming. Paste and window blur continue listening on the original window even after the user has interacted with the canvas in the iframe.",
+   "size": "function",
+   "cause": "rehome triggers omit ingest events",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "After the canvas is adopted into another document, keyboard routing stays on the old window until a watched event triggers the rebinding",
+   "where": "packages/routing/src/interactions/dispatcher/attachInput.ts:91 (attachInput)",
+   "severity": "medium",
+   "scenario": "Move a live canvas with `claimKeys` into an iframe without rendering the hook again, then press a shortcut in the iframe with focus on its body and the pointer outside the canvas. The canvas never receives a rehome trigger, so its window key listener still listens in the old window and misses the shortcut. The same gap affects a paste before any watched event reaches the canvas.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/useGestureDispatcher.tsx"
+   ],
+   "size": "design",
+   "cause": "document changes are discovered only by selected surface events or a render",
+   "confidence": "sure",
+   "recurs": "D27",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A hover-only surface ignores a button release physically over it when a nested surface captured the pointer",
+   "where": "packages/routing/src/interactions/dispatcher/attachInput.ts:283 (listenHover)",
+   "severity": "medium",
+   "scenario": "A nested canvas captures a mouse drag. Move over the surrounding hover-only canvas and release, leaving the mouse there. The release targets the nested captor, so the outer listener calls `onLeave` and never reaches `hover.released` for that point. The outer idle cursor fails to restore on release even though the physical hit is on its surface. `hover.released` already uses `releasedOver` to hit-test a captured release and apply the nested-surface policy.",
+   "size": "line",
+   "cause": "event target short-circuits the capture-aware hit test",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "After rehoming, a root wheel listener can handle a wheel event without preventing its default",
+   "where": "packages/routing/src/interactions/dispatcher/attachInput.ts:92 (attachInput)",
+   "severity": "low",
+   "scenario": "Use the receiving iframe's body as the dispatcher surface by adopting an existing body element, then deliver a cancelable wheel as the first event after adoption. Browsers with passive-by-default root wheel listeners run the rehome capture callback passively. Its manual `wheel.capture` dispatch runs the wheel action and stops propagation, but `preventDefault` is ignored and the browser also scrolls or zooms. The ordinary wheel capture listener explicitly opts out of passive mode.",
+   "size": "line",
+   "cause": "wheel replay runs in a listener with implicit passive mode",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A dispatch record can show a shortcut that cannot explain the recorded match",
+   "where": "packages/routing/src/interactions/dispatcher/buildDispatchRecord.ts:36 (candidateOf)",
+   "severity": "low",
+   "scenario": "On a layout where an Alt chord on the 0 key reports a different character, the viewport zoom shortcut in packages/core/src/interactions/actions/defaults/viewportZoom.ts can match by code Digit0. The dispatch record displays only the logical key 0 route because routesForSpec round-trips the key alone. The Fallthrough Diagram then shows a binding that appears unable to match the input listed in the same record. The candidate needs to expose its physical alternative or indicate that the route form is incomplete.",
+   "fix": [
+    "packages/routing/src/tools/routing/reflection/registry.ts",
+    "packages/routing/src/interactions/dispatcher/dispatchRecord.ts",
+    "packages/devtools/src/views/FallthroughDiagram.tsx"
+   ],
+   "size": "design",
+   "cause": "text projection discards the physical-key alternative",
+   "confidence": "sure",
+   "recurs": "D28",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "id": "D187"
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Prediction reports an ordinary wheel binding for a wheel event claimed by a running drag.",
+   "where": "packages/routing/src/interactions/dispatcher/dispatcherApi.ts:200 (Dispatcher.resolveOnly)",
+   "severity": "low",
+   "scenario": "A live drag claims the wheel in `onWheel`, and the surface also binds wheel to zoom. The prediction shows zoom as the winner, while live dispatch consumes the wheel before it ranks candidates. The public prediction contract lists an empty start as a divergence and promises a prediction of the dispatched event.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/dispatcher.ts",
+    "packages/routing/src/interactions/dispatcher/predict.ts"
+   ],
+   "size": "design",
+   "cause": "prediction only walks bindings and cannot see runtime wheel claims",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D16",
+    "sightings": [
+     3
+    ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.contract",
+    "id": "D1"
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "resolveAll promises claim-barred matches that it omits",
+   "where": "packages/routing/src/interactions/dispatcher/dispatcherApi.ts:217 (Dispatcher.resolveAll)",
+   "severity": "low",
+   "scenario": "A press matches a general drag and a resize binding that reads an exclusive affordance claim. A caller enumerating matches with resolveAll sees only the resize binding because prediction ranks with collectBarred disabled and verdictsOf walks only the surviving ordered list. The API says every matching binding is returned and nothing is dropped, so callers cannot tell the general drag was barred by the claim.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/predict.ts",
+    "packages/routing/src/interactions/dispatcher/walk.ts"
+   ],
+   "size": "design",
+   "cause": "claim-barred matches are outside the result's verdict model",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D43",
+    "sightings": [
+     7
+    ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.contract",
+    "id": "D2"
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "The hover channel switch is documented as independent but ignored with pointer enabled",
+   "where": "packages/routing/src/interactions/dispatcher/gestureDispatcherOptions.ts:311 (UseGestureDispatcherOptions.channels)",
+   "severity": "low",
+   "scenario": "Mount a surface with channels.hover false to keep press and drag bindings while disabling hover bindings and cursor updates. The options contract says a false channel leaves its listeners unattached, but attachInput installs the full pointer and hover pump whenever pointer is true. Hover actions still run. The public options need to express that dependency or honor the independent switch.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/attachInput.ts"
+   ],
+   "size": "design",
+   "cause": "hover switch only gates the hover-only listener set",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D75",
+    "sightings": [
+     16
+    ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.contract",
+    "id": "D3"
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Channel switches promise to remove listeners that still activate keyboard scope",
+   "where": "packages/routing/src/interactions/dispatcher/gestureDispatcherOptions.ts:311 (UseGestureDispatcherOptions.channels)",
+   "severity": "low",
+   "scenario": "Mount a dispatcher with pointer, hover, wheel, pinch, contextMenu, ingest and carry all false and leave keyboard enabled. Clicking the canvas still gives it the keys because attachInput installs scope-activation pointerdown and pointer-over listeners independently of the gesture channel switches. A caller relying on the channels documentation expects those listeners to be unattached and the previous canvas to keep the keys. The options should describe scope activation and pointer tracking independently of gesture dispatch.",
+   "size": "line",
+   "cause": "channel documentation conflates gesture listeners with scope tracking",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D79",
+    "sightings": [
+     17
+    ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.contract",
+    "id": "D4"
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "The clientToLocal option's documentation describes a different default mapping than the dispatcher uses",
+   "where": "packages/routing/src/interactions/dispatcher/gestureDispatcherOptions.ts:258 (UseGestureDispatcherOptions.clientToLocal)",
+   "severity": "low",
+   "scenario": "Omit clientToLocal on a surface under a 2× CSS scale. The documentation says the fallback subtracts the element rect and is wrong under a transform. For the wheel anchor and painted cursor, createDispatchCore actually calls clientToCanvas, which divides out the scale and uses the content-box origin. A caller working from the documented fallback can supply an unnecessary rect-only mapper that makes those coordinates wrong.",
+   "size": "line",
+   "cause": "stale documentation for the default coordinate mapping",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "routing.interactions.dispatcher.gestures",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D95",
+    "sightings": [
+     23,
+     24
+    ]
+   },
+   "movedTo": {
+    "area": "routing.interactions.dispatcher.contract",
+    "id": "D5"
    }
   }
  ],
@@ -1239,13 +1643,20 @@
    }
   ]
  },
- "reviewAt": "48b1954833a214aaae54e1eeb7fbce908f665959",
+ "reviewAt": "7c0eff7068bad414128eff217b2de17f2e92093f",
  "fixMoves": [
   {
    "run": 461,
    "after": 0,
    "from": "652223b240e3fd6122ddf45244e1dade3369d5bf",
    "to": "ab11b20f2f30f67212845a8a1abac5ebe9cee83c",
+   "changed": true
+  },
+  {
+   "run": 2394,
+   "after": 5,
+   "from": "48b1954833a214aaae54e1eeb7fbce908f665959",
+   "to": "39f15be75bf5ee617b41e8fea68b44257609c3c7",
    "changed": true
   }
  ],
@@ -1255,8 +1666,25 @@
    "from": "ab11b20f2f30f67212845a8a1abac5ebe9cee83c",
    "to": "48b1954833a214aaae54e1eeb7fbce908f665959",
    "kept": 0.882
+  },
+  {
+   "after": 5,
+   "from": "39f15be75bf5ee617b41e8fea68b44257609c3c7",
+   "to": "7c0eff7068bad414128eff217b2de17f2e92093f",
+   "kept": 0.879
   }
  ],
  "lines": 393,
+ "spotFixes": [
+  {
+   "id": "D23",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "39f15be75bf5ee617b41e8fea68b44257609c3c7",
+   "to": "39f15be75bf5ee617b41e8fea68b44257609c3c7",
+   "changed": false
+  }
+ ],
  "firstArea": "routing.interactions.dispatcher_1"
 }
