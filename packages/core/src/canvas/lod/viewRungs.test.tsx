@@ -14,7 +14,7 @@ import { hostSceneRender, type RenderPort } from '../renderWorker/worker/serveSc
 import { startSceneRenderWorker } from '../renderWorker/page/startSceneRenderWorker';
 import { fakeCanvas, fakeWorker } from '../renderWorker/testing/fakeWorker';
 import { SceneViewCanvas } from '../sceneView/SceneViewCanvas';
-import { createLodSkips, createLodSkipsDiff, joinLodSkips } from './lodSkips';
+import { createLodSkips, createLodSkipsDiff, createLodSkipsJoiner, joinLodSkips } from './lodSkips';
 import { createLodState } from './lodState';
 import type { LodOptions } from './lodWalk';
 import { rungsNow } from './rungsNow';
@@ -143,7 +143,7 @@ describe('a render worker’s level of detail', () => {
 
   it('publishes no rung from a frame that failed to paint, and the change with the next that paints', () => {
     const frame = hosted();
-    frame(8);
+    expect(frame(8).lod).toEqual({ replace: true });
     vi.mocked(WeaselRenderer.prototype.render).mockImplementationOnce(() => { throw new Error('bad node'); });
     expect(frame(1).lod).toBeUndefined();
     expect(frame(1).lod).toEqual({ enter: [['g', 'box', true], ['n', 'none', true]] });
@@ -246,4 +246,22 @@ describe('the collapsed nodes a worker reports', () => {
     const both = joinLodSkips([one, two])!;
     expect(['a', 'b', 'c'].map((id) => both.rungOf(id))).toEqual(['box', 'none', undefined]);
   });
+});
+
+it('invalidates a joined generation when workers are added, moved, or removed', () => {
+  const join = createLodSkipsJoiner();
+  const one = createLodSkips();
+  const two = createLodSkips();
+  one.apply({ enter: [['g', 'box', true]] });
+  two.apply({ enter: [['g', 'none', true]] });
+  const alone = join([two])!;
+  const both = join([one, two])!;
+  const bothGeneration = both.generation();
+  expect(both.rungOf('g')).toBe('box');
+  expect(bothGeneration).not.toBe(alone.generation());
+  expect(join([one, two])?.generation()).toBe(bothGeneration);
+  const reversed = join([two, one])!;
+  expect(reversed.generation()).not.toBe(bothGeneration);
+  expect(reversed.rungOf('g')).toBe('none');
+  expect(join([two])?.generation()).not.toBe(reversed.generation());
 });

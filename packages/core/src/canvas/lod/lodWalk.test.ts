@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { View } from 'core/viewport/view';
 import { createNodeShapes } from '../shapeTrait/nodeShapeRegistry';
 import type { NodeShapeEntry } from '../shapeTrait/nodeShapeTypes';
-import type { Ladder } from './ladder';
-import { createLodState, readingLodState } from './lodState';
+import { rungIndexAt, type Ladder } from './ladder';
+import { createLodState, readingLodState, viewKeyOf } from './lodState';
 import { createLodWalk, type LadderNode } from './lodWalk';
 
 const view = (scale: number): View => ({ x: 0, y: 0, scale: { x: scale, y: scale } });
@@ -118,4 +118,58 @@ describe('createLodWalk', () => {
     const walk = createLodWalk<LadderNode, unknown>({ shapes, dpr: 1 });
     expect(walk.pick({ id: 'g', kind: 'group' }, pose(500), view(1))).toEqual({ rung: 'full', skip: true, keeps });
   });
+});
+
+it('settles at a fixed size across overlapping hysteresis margins', () => {
+  for (const threshold of [10, 100, 170]) {
+    for (const up of [0.5, 0.8, 1.5]) {
+      for (const down of [0.4, 0.9, 1.8]) {
+        const from = [0, threshold, 2 * threshold];
+        for (const size of [0, threshold * up, threshold, 2 * threshold]) {
+          for (const previous of [0, 1, 2]) {
+            const result = rungIndexAt(from, size, previous, { up, down });
+            expect(rungIndexAt(from, size, result, { up, down })).toBe(result);
+          }
+        }
+      }
+    }
+  }
+});
+
+it('replays an inset without pruning or replacing its live record', () => {
+  const state = createLodState();
+  const inset = state.within!('inset');
+  const record = inset.begin('scene');
+  record.record('node', { rung: 'box', skip: true });
+  record.end();
+  const replay = readingLodState(state);
+  const generation = inset.generation?.();
+  replay.keep([]);
+  replay.keepWithin?.([]);
+  const copy = replay.within!('inset');
+  copy.keep([]);
+  expect(viewKeyOf(copy)).toBe(inset);
+  expect(copy.rungOf('node')).toBe('box');
+  expect(inset.generation?.()).toBe(generation);
+});
+
+it('retains a full pick measured at infinity and replays it at a different size', () => {
+  const state = createLodState();
+  const node: LadderNode = { id: 'n', lod: [{ as: 'box', fromPx: 0 }, { as: 'full', fromPx: 100 }] };
+  const walk = createLodWalk<LadderNode, unknown>({ dpr: 1, state });
+  expect(walk.pick(node, {}, view(1))?.rung).toBe('full');
+  walk.end();
+  const replay = createLodWalk<LadderNode, unknown>({ dpr: 1, state: readingLodState(state) });
+  expect(replay.pick(node, pose(1), view(1))?.rung).toBe('full');
+  const next = createLodWalk<LadderNode, unknown>({ dpr: 1, state });
+  expect(next.pick(node, pose(80), view(1))?.rung).toBe('full');
+});
+
+it('measures each projected pose edge on its own view axes', () => {
+  const walk = createLodWalk<LadderNode, unknown>({ dpr: 1, options: { collapseBelowPx: 20 } });
+  const group = { id: 'g', kind: 'group' };
+  const stretched = { ...view(1), scale: { x: 10, y: 0.01 } };
+  expect(walk.pick(group, { ...pose(100), width: 0.1 }, stretched)?.rung).toBe('none');
+  expect(walk.pick(group, { ...pose(100), width: 0.1, rotation: Math.PI / 2 }, stretched)?.rung).toBe('full');
+  expect(walk.pick(group, { ...pose(10), transform: [-10, 0, 0, 1] }, view(1))?.rung).toBe('full');
 });
