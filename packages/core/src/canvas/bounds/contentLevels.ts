@@ -9,7 +9,7 @@
 import { nodeAsShown } from 'core/scene/nodeState/nodeAsShown';
 import { scenePaintPathAt } from '../nodeDraw/derivedPath';
 import { sceneClipOf } from '../nodeDraw/sceneOutlineClip';
-import { multiply, boundsOfPath, meanScale, type Affine, type Path } from '@weasel-js/geom';
+import { multiply, boundsOfPath, meanScale, poseFrameOf, type Affine, type Path } from '@weasel-js/geom';
 import { axisAlignedBounds, unionAabb } from 'core/geometry/unionBounds';
 import type { Node, NodeId, Scene } from 'core/scene/types';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
@@ -131,8 +131,11 @@ export function carryThrough(b: Bounds, level: ContentLevel | null, out: (Bounds
   if (level === null || level.places === 1) return;
   if (level.places - 1 <= MAX_PLACES) {
     const composed = composedOf(level);
-    const upright = axisAlignedBounds(b);
-    for (let i = 1; i < composed.length; i++) out.push(carriedUpright(upright, composed[i]!));
+    const frame = poseFrameOf(b);
+    for (let i = 1; i < composed.length; i++) {
+      const copy = composed[i]!;
+      out.push(carriedUpright(b, frame === null ? copy : multiply(copy, frame)));
+    }
     return;
   }
   let box: Bounds | null = b;
@@ -141,6 +144,12 @@ export function carryThrough(b: Bounds, level: ContentLevel | null, out: (Bounds
     box = unionAabb([held, ...at.own.map((m) => carriedBounds(held, m))]);
   }
   out.push(box);
+}
+
+/** Whether a bounded set of copies can tighten its bounds by carrying each member separately. */
+export function copiesMixAxes(level: ContentLevel | null): boolean {
+  if (level === null || level.places > MAX_PLACES) return false;
+  return composedOf(level).some(([a, b, c, d]) => (a !== 0 || d !== 0) && (b !== 0 || c !== 0));
 }
 
 /** {@link carryThrough} for boxes a clip is to cut, each carried by itself so that each is cut by itself; as one box
@@ -170,7 +179,8 @@ export function cutEach(boxes: readonly (Bounds | null)[], clip: Bounds): Bounds
 
 /** The axis-aligned box `b` covers once carried through `m`: where a copy drawn under `m` lands. */
 export function carriedBounds(b: Bounds, m: Affine): Bounds | null {
-  return carriedUpright(axisAlignedBounds(b), m);
+  const frame = poseFrameOf(b);
+  return carriedUpright(b, frame === null ? m : multiply(m, frame));
 }
 
 /** {@link carriedBounds} for a box already upright. A selection asks this for every copy of every node in it, so the

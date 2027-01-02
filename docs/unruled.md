@@ -13271,3 +13271,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2027-01-02 (scour fix 2746, core.canvas.surface D21): ID reads take CSS coordinates relative to the
   rectangle the canvas paints. Subtract the origin returned by `getSurfaceRect()` from shared-surface
   coordinates before reading IDs.
+
+## Bounds of turned copies
+
+- 2027-01-02 (scour fix 2746, core.canvas.bounds D7 and D22): Copy bounds transform the corners of
+  each framed box before taking its upright bounds. Copies that mix axes carry member boxes separately
+  within the existing placement limit. Copies that preserve axes can carry their upright union.

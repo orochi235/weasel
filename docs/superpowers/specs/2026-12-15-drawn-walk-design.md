@@ -276,8 +276,9 @@ export function sceneContentBounds<TData, TLayer extends string, TPose>(
 ```
 
 `boxOf` keeps its contract: a node's box with everything under it, copies left out. The fold decides which nodes count
-and adds the copies. A container's children are boxed together and that box is carried through the composed copies, as
-now. Copies compose up to the nearest clip above: there what is held is cut to the clip, and what is left is carried on
+and adds the copies. It carries the children's union when copies preserve the box axes and carries individual boxes
+when copies mix the axes, within the 4,096-place limit. Each copy transforms the corners in the box's own frame
+before taking an upright box. Copies compose up to the nearest clip above: there what is held is cut to the clip, and what is left is carried on
 through that container's own copies and those above it (`canvas/contentLevels.ts`). Under a clip each child is boxed and cut by
 itself. Past 4,096 composed copies it carries the box one level at a time instead, which can only give a larger box.
 Symmetry's `reachFrom` already bounds nested wallpapers this way.

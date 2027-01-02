@@ -6,7 +6,7 @@ import { hiddenLayerIds, partsGate, type GateSource } from 'core/scene/nodeState
 import type { Node, NodeId, Scene } from 'core/scene/types';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { PlaneMap } from 'core/viewport/parallax';
-import { carryEach, carryThrough, ContentLevels, cutEach, mayClip, type ClipLevel } from './contentLevels';
+import { carryEach, carryThrough, copiesMixAxes, ContentLevels, cutEach, mayClip, type ClipLevel } from './contentLevels';
 
 export { carriedBounds } from './contentLevels';
 
@@ -233,8 +233,9 @@ class ContentFold<TData, TLayer extends string, TPose> {
     const level = clip === null ? this.levels.of(node.id) : clip.outside;
     if (level === this.levels.of(node.parent)) return;
     const held: Boxes = [];
-    this.boxesUnder(node, cut, held);
-    if (cut) { carryEach(held, level, out); return; }
+    const separate = cut || copiesMixAxes(level);
+    this.boxesUnder(node, separate, held);
+    if (separate) { carryEach(held, level, out); return; }
     const box = unionAabb(held);
     if (box) carryThrough(box, level, out);
   }
