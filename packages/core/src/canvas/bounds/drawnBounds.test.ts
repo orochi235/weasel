@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { loadFontOutlines, registerFontOutlines, unregisterFontOutlines } from '@weasel-js/font';
 import type { Stroke } from '@weasel-js/paint';
 import { PATH_L, PATH_M, PATH_Z, type Scale2 } from '@weasel-js/geom';
+import { outsetBox } from 'core/geometry/inkExtents';
 import { createScene } from 'core/scene/scene';
 import { asNodeId, type RectPose } from 'core/scene/types';
 import { polylineFromPoints, type Path } from '@weasel-js/geom';
@@ -210,6 +211,19 @@ describe('drawnBoundsOf a node showing a derived path', () => {
     expect(box.x).toBeGreaterThan(290);
     expect(box.y + box.height).toBeGreaterThan(260);
     expect(box.y + box.height).toBeLessThan(270);
+  });
+
+  it.each([0, Math.PI / 3])('measures ink extents from the derived path (rotation: %s)', (rotation) => {
+    const { scene, edge } = edgeScene({ stroke: stroke({ width: 4 }) });
+    const reader = drawnBoundsScene(scene);
+    const pose = { ...scene.get(edge)!.pose, rotation };
+    const bare = drawnBoundsOf(reader, edge, pose, { includeStroke: false });
+    const grown = outsetBox(bare, inkExtentsOf(reader, edge, pose));
+    const drawn = drawnBoundsOf(reader, edge, pose);
+    expect(grown.x).toBeCloseTo(drawn.x, 9);
+    expect(grown.y).toBeCloseTo(drawn.y, 9);
+    expect(grown.width).toBeCloseTo(drawn.width, 9);
+    expect(grown.height).toBeCloseTo(drawn.height, 9);
   });
 
   it('turns the path box by the node\'s own frame, about its pose box, as painting does', () => {

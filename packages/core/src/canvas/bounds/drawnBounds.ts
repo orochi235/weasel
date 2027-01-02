@@ -13,7 +13,7 @@ import {
   type InkExtents,
 } from 'core/geometry/inkExtents';
 import { localToWorld, targetCorners, targetTransformOf, worldToLocal } from 'core/geometry/targetFrame';
-import { axisAlignedBounds, unionAabb, unionBounds } from 'core/geometry/unionBounds';
+import { axisAlignedBounds, unionAabb } from 'core/geometry/unionBounds';
 import type { Node, NodeId } from 'core/scene/types';
 import { DRAWS_CHILDREN, DRAWS_SELF, drawnParts } from 'core/scene/nodeFields/drawnParts';
 import { hiddenLayerIds, type GatedLayer } from 'core/scene/nodeState/nodeGates';
@@ -85,33 +85,52 @@ function drawnBoundsWithPath(
   scene: DrawnBoundsScene, id: NodeId, pose: unknown, opts: DrawnBoundsOptions, derived: Path | null | undefined,
 ): Bounds {
   const box = derived != null
-    ? derivedBoundsOf(scene, id, pose, derived, opts)
-    : outsetBox(framedBounds(pose, descriptorFor(scene, id, opts)), inkExtentsOf(scene, id, pose, opts));
+    ? measureDerived(scene, id, pose, derived, opts, outsetBox)
+    : poseBoundsWithInk(scene, id, pose, derived, opts);
   const node = (opts as ContentReaderOptions).includeLabels ? scene.get(id) : undefined;
   const label = node && defaultLabelBounds(node, pose, scene.shapes);
   return label ? unionAabb([box, label]) ?? box : box;
 }
 
-/** How far `id`'s ink at `pose` reaches past its pose box on each side, in
- *  the box's own frame: what {@link drawnBoundsOf} grows the pose box by. */
+/** How far the ink reaches past the bare pose or derived path box, in that box's own frame. */
 export function inkExtentsOf(
   scene: DrawnBoundsScene,
   id: NodeId,
   pose: unknown,
   opts: DrawnBoundsOptions = {},
 ): InkExtents {
+  const path = scene.derivedPathOf?.(id, pose);
+  if (path != null) return measureDerived(scene, id, pose, path, opts, justExtents);
+  const own = framedBounds(pose, descriptorFor(scene, id, opts));
+  return poseExtents(scene, id, pose, path, own, opts);
+}
+
+const justExtents = (_box: Bounds, extents: InkExtents): InkExtents => extents;
+
+function poseBoundsWithInk(
+  scene: DrawnBoundsScene, id: NodeId, pose: unknown, path: null | undefined, opts: DrawnBoundsOptions,
+): Bounds {
+  const own = framedBounds(pose, descriptorFor(scene, id, opts));
+  return outsetBox(own, poseExtents(scene, id, pose, path, own, opts));
+}
+
+function poseExtents(
+  scene: DrawnBoundsScene, id: NodeId, pose: unknown, path: null | undefined, own: Bounds, opts: DrawnBoundsOptions,
+): InkExtents {
   const node = scene.get(id);
   if (!node) return NO_INK_EXTENTS;
-  const own = framedBounds(pose, descriptorFor(scene, id, opts));
-  const members = (opts as ReaderOptions).alone ? NO_MEMBERS : paintedMembers(scene, node);
-  const reached = members.length > 0 ? membersExtents(scene, id, members, own, opts) : NO_INK_EXTENTS;
+  const reached = paintedMemberExtents(scene, node, own, opts);
   if (opts.includeStroke === false) return reached;
   const ctx = inkCtx(scaleInPlane(opts, node.layer), own);
   const drawn = node.kind === 'group'
     ? groupBoxDrawnBounds(node, pose, ctx)
-    : findShapeDrawnBounds(node, pose, withInherited(scene, node, ctx));
-  if (drawn === null) return reached;
-  const ink = inkExtentsBetween(own, drawn);
+    : path === null ? null : findShapeDrawnBounds(node, pose, withInherited(scene, node, ctx));
+  return drawn === null ? reached : combineExtents(inkExtentsBetween(own, drawn), reached);
+}
+
+function combineExtents(ink: InkExtents, reached: InkExtents): InkExtents {
+  if (ink === NO_INK_EXTENTS) return reached;
+  if (reached === NO_INK_EXTENTS) return ink;
   return {
     left: Math.max(ink.left, reached.left),
     top: Math.max(ink.top, reached.top),
@@ -142,23 +161,28 @@ function paintedMembers(scene: DrawnBoundsScene, node: Node<unknown, string, unk
 
 const NO_MEMBERS: readonly NodeId[] = [];
 
-/** The box of a node drawn along `path`: the path's own, grown by the stroke
- *  its painter reports and turned by the frame painting draws the path in,
- *  then grown by the members it paints, as a pose-boxed node's is. */
-function derivedBoundsOf(scene: DrawnBoundsScene, id: NodeId, pose: unknown, path: Path, opts: DrawnBoundsOptions): Bounds {
+function paintedMemberExtents(
+  scene: DrawnBoundsScene, node: Node<unknown, string, unknown>, own: Bounds, opts: DrawnBoundsOptions,
+): InkExtents {
+  const members = (opts as ReaderOptions).alone ? NO_MEMBERS : paintedMembers(scene, node);
+  return members.length > 0 ? membersExtents(scene, node.id, members, own, opts) : NO_INK_EXTENTS;
+}
+
+function measureDerived<T>(
+  scene: DrawnBoundsScene, id: NodeId, pose: unknown, path: Path, opts: DrawnBoundsOptions,
+  read: (box: Bounds, extents: InkExtents) => T,
+): T {
   const { x, y, width, height } = boundsOfPath(path);
   const own = { x, y, width, height };
   const node = scene.get(id);
   const frame = framedBounds(scene.derivedFrameOf?.(id, pose) ?? pose, descriptorFor(scene, id, opts));
-  if (!node) return turnedBy(own, frame);
-  let drawn: Bounds | null = null;
-  if (opts.includeStroke !== false) {
-    const ctx = { ...withInherited(scene, node, inkCtx(scaleInPlane(opts, node.layer), frame)), derivedPath: path };
-    drawn = findShapeDrawnBounds(node, pose, ctx);
-  }
-  const box = turnedBy(drawn === null ? own : unionBounds([own, drawn]) ?? own, frame);
-  const members = (opts as ReaderOptions).alone ? NO_MEMBERS : paintedMembers(scene, node);
-  return members.length > 0 ? outsetBox(box, membersExtents(scene, id, members, box, opts)) : box;
+  const box = turnedBy(own, frame);
+  if (!node) return read(box, NO_INK_EXTENTS);
+  const reached = paintedMemberExtents(scene, node, box, opts);
+  if (opts.includeStroke === false) return read(box, reached);
+  const ctx = { ...withInherited(scene, node, inkCtx(scaleInPlane(opts, node.layer), frame)), derivedPath: path };
+  const drawn = findShapeDrawnBounds(node, pose, ctx);
+  return read(box, drawn === null ? reached : combineExtents(inkExtentsBetween(own, drawn), reached));
 }
 
 /** `box`, an unturned box in `frame`'s parent, as `frame`'s turn about its own center
