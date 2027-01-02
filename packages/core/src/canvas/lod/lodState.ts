@@ -101,10 +101,12 @@ export interface LodWalkRecord {
   readonly replay?: boolean;
 }
 
-/** The record a reading stands in for, kept on the reading. */
-const HELD_VIEW = Symbol('weasel: existing view record');
-type ViewRecords = { [HELD_VIEW]?: ((id: string) => LodState | undefined) | undefined };
+/** The record of a view within for a reading to stand in for: one not drawn yet is set aside, out of what the state
+ *  answers, until `within` asks for it, so both name the same record. */
+const HELD_VIEW = Symbol('weasel: view record for a reading');
+type ViewRecords = { [HELD_VIEW]?: ((id: string) => LodState) | undefined };
 
+/** The record a reading stands in for, kept on the reading. */
 const READS = Symbol('weasel: the record a reading of it stands in for');
 
 /** The record that is the view's identity: `state` itself, or the record a reading of it stands in for. A painter's
@@ -165,6 +167,8 @@ function lodStateWith(owed: Emitter): LodState & ViewRecords {
   /** Those of `overs` no index boxes. */
   const loose = new Map<string, Map<string, readonly DrawCommand[]>>();
   const inner = new Map<string, LodState>();
+  /** Views only a reading has asked for. */
+  const reserved = new Map<string, LodState>();
   // A record with no walk yet answers as every such record does, so all of them may say 0.
   let generation = 0;
   const find = (id: string): LodPick | undefined => {
@@ -225,15 +229,22 @@ function lodStateWith(owed: Emitter): LodState & ViewRecords {
       for (const held of [walks, overs, loose, fades]) for (const key of [...held.keys()]) if (!kept.has(key) && held.delete(key)) generation = nextLodGeneration();
       for (const s of inner.values()) s.keep(kept);
     },
-    [HELD_VIEW]: (viewId) => inner.get(viewId),
+    [HELD_VIEW](viewId) {
+      let s = inner.get(viewId) ?? reserved.get(viewId);
+      if (s === undefined) reserved.set(viewId, s = lodStateWith(owed));
+      return s;
+    },
     within(viewId) {
       let s = inner.get(viewId);
-      if (s === undefined) inner.set(viewId, s = lodStateWith(owed));
+      if (s === undefined) {
+        inner.set(viewId, s = reserved.get(viewId) ?? lodStateWith(owed));
+        reserved.delete(viewId);
+      }
       return s;
     },
     keepWithin(viewIds) {
       const kept = new Set(viewIds);
-      for (const id of [...inner.keys()]) if (!kept.has(id)) inner.delete(id);
+      for (const held of [inner, reserved]) for (const id of [...held.keys()]) if (!kept.has(id)) held.delete(id);
     },
     snapshotPicks(ids) {
       const own = new Map<string, LodPick>();
