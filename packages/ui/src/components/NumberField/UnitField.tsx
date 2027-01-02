@@ -220,13 +220,7 @@ function UnitFieldBody({
   const spoken = typing.draft === null ? shown?.spoken
     : Number.isNaN(typing.spokenValue) ? undefined : qty(typing.spokenValue, display, locale).spoken;
   useImperativeHandle(settleRef, () => typing.settle);
-  const [baseline] = useState(valueProp);
-  useSettleOnSubmit(input, typing.settle, () => {
-    typing.cancel();
-    if (disabled || mixed || Object.is(baseline, valueProp)) return;
-    if (Number.isNaN(baseline)) onClear?.();
-    else onChange(baseline);
-  });
+  useUnitForm(input, valueProp, disabled || mixed, typing, onChange, onClear);
 
   const { 'aria-label': ariaLabel, 'aria-labelledby': ids } = field;
   const labelledBy = useLabelledByResolves(input, steppers ? ids : undefined) ? ids : undefined;
@@ -289,6 +283,23 @@ function UnitFieldBody({
       {name !== undefined && <input type="hidden" name={name} value={Number.isNaN(typing.pending) ? '' : String(typing.pending)} disabled={access.state === 'disabled'} />}
     </>
   );
+}
+
+function useUnitForm(
+  input: RefObject<HTMLInputElement | null>,
+  value: number,
+  held: boolean,
+  typing: Pick<ReturnType<typeof useUnitTyping>, 'settle' | 'cancel'>,
+  onChange: UnitFieldProps['onChange'],
+  onClear: UnitFieldProps['onClear'],
+): void {
+  const [baseline] = useState(value);
+  useSettleOnSubmit(input, typing.settle, () => {
+    typing.cancel();
+    if (held || Object.is(baseline, value)) return;
+    if (Number.isNaN(baseline)) onClear?.();
+    else onChange(baseline);
+  });
 }
 
 /** How far a wheel travels for one step: a mouse notch, three lines in Firefox and 100 px in Chrome, reaches it in one

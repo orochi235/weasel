@@ -237,3 +237,15 @@ it.each([false, true])('discards a draft on reset (composing: %s)', async (compo
   fireEvent.blur(input());
   expect(new FormData(formOf()).get('w')).toBe('20');
 });
+
+it('keeps an active draft when a reset is canceled', async () => {
+  render(<Form onSent={() => {}} />);
+  formOf().addEventListener('reset', (event) => event.preventDefault(), { once: true });
+  fireEvent.change(input(), { target: { value: '30' } });
+  await act(async () => {
+    formOf().reset();
+    await new Promise((done) => setTimeout(done, 0));
+  });
+  expect(input()).toHaveValue('30');
+  expect(new FormData(formOf()).get('w')).toBe('30');
+});
