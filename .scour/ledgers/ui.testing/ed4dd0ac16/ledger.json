@@ -2,19 +2,21 @@
  "area": "ui.testing",
  "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
  "files": [
+  "packages/ui/src/testing/argState.ts",
   "packages/ui/src/testing/badge.ts",
   "packages/ui/src/testing/composeStory.tsx",
   "packages/ui/src/testing/contextMenu.ts",
+  "packages/ui/src/testing/describeEditProtocol.fixtures.tsx",
   "packages/ui/src/testing/fontCascade.tsx",
   "packages/ui/src/testing/geometry.ts",
   "packages/ui/src/testing/icon.ts",
-  "packages/ui/src/testing/labViews.ts",
   "packages/ui/src/testing/paintedContrast.ts",
   "packages/ui/src/testing/paramsText.ts",
   "packages/ui/src/testing/prefs.ts",
   "packages/ui/src/testing/readModuleCss.ts",
   "packages/ui/src/testing/selectRow.ts",
   "packages/ui/src/testing/shown.ts",
+  "packages/ui/src/testing/storyIds.ts",
   "packages/ui/src/testing/sweep.ts",
   "packages/ui/src/testing/teardown.tsx",
   "packages/ui/src/testing/withIcons.tsx"
@@ -118,6 +120,30 @@
    "at": "2026-12-07T01:59:39.067Z",
    "matcher": "claude-opus-5-5",
    "findings": 19
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.46786720000000004,
+   "minutes": 2.1717833333333334,
+   "at": "2026-12-27T18:16:39.001Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4801743,
+   "minutes": 2.4267000000000003,
+   "at": "2026-12-27T18:19:09.306Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 14
   }
  ],
  "defects": [
@@ -1487,11 +1513,434 @@
      9
     ]
    }
+  },
+  {
+   "id": "D61",
+   "claim": "Params size checks ignore all label runs after the first",
+   "where": "packages/ui/src/testing/paramsText.ts:66 (rowText)",
+   "severity": "medium",
+   "scenario": "A row label contains normal-sized “Blend” followed by a smaller styled “Mode” span, with a normal-sized value. Both label runs are collected, but only the first size survives, so both size checks pass despite the smaller label text.",
+   "size": "design",
+   "cause": "label runs reduced to one size",
+   "confidence": "sure",
+   "recurs": "D8",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Font-cascade probe accepts a wrong fallback after a role face",
+   "where": "packages/ui/src/testing/fontCascade.tsx:159 (strays)",
+   "severity": "medium",
+   "scenario": "A kit component sets font-family to the mono role followed by Arial. The installed Probe Mono face is intentionally unavailable, so the browser draws Arial. The harness compares the full inherited stack but accepts the role solely by its first family, hiding the extra fallback.",
+   "size": "line",
+   "cause": "role exempted by first family",
+   "confidence": "sure",
+   "recurs": "D53",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "Teardown skips controls in sibling story roots",
+   "where": "packages/ui/src/testing/teardown.tsx:86 (cycle)",
+   "severity": "medium",
+   "scenario": "A story returns a fragment with a heading and a button that registers a document listener on press. Only the heading goes into poke, so both cycles can pass even if pressing the button leaves a listener behind.",
+   "size": "line",
+   "cause": "only first host child is exercised",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "Sweep can leave the pointer pressed if its last move removes the hit target",
+   "where": "packages/ui/src/testing/sweep.ts:45 (sweepAcross)",
+   "severity": "medium",
+   "scenario": "The last pointermove changes layout so its coordinates are no longer inside the page, such as a sweep that resizes the viewport containing the controls. The final hit test throws outside the recovery block and sends no pointerup to the document.",
+   "size": "function",
+   "cause": "final release requires a hit target",
+   "confidence": "sure",
+   "recurs": "D38",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "Entry fixtures test disabled and read-only even when the subject opts out",
+   "where": "packages/ui/src/testing/describeEditProtocol.fixtures.tsx:349 (entryCases)",
+   "severity": "medium",
+   "scenario": "A fixture for an entry-only control without disabled or read-only sets holds to false as documented. The harness still changes those owner props and expects the edit to cancel, so a control that correctly leaves the edit active fails.",
+   "size": "line",
+   "cause": "hold opt-out omitted for entries",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "Sticky story filters pick different stories outside Forge",
+   "where": "packages/ui/src/testing/composeStory.tsx:37 (matches)",
+   "severity": "low",
+   "scenario": "Use Forge's typed includeStories option with /Example/y and set its lastIndex to 3 before loading a module containing BadExample and Example. Forge reconstructs the filter and tests at index zero for every export, while storiesOf uses the caller's regex at its current index. It can select BadExample, omit Example, and mutate the filter during discovery.",
+   "size": "function",
+   "cause": "sticky regex state reused",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "Native composition replaces an initializer's undefined state with null",
+   "where": "packages/ui/src/testing/composeStory.tsx:99 (Trial)",
+   "severity": "medium",
+   "scenario": "A native story's initialState returns undefined for an empty selection and its render distinguishes undefined from null. Forge preserves that initial value in openingState, while storiesOf renders the null branch of the same story.",
+   "size": "line",
+   "cause": "nullish fallback applied to initializer result",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "The key fixture accepts a second commit that repeats the first value",
+   "where": "packages/ui/src/testing/describeEditProtocol.fixtures.tsx:390 (describeEditProtocol)",
+   "severity": "medium",
+   "scenario": "A stepper starts at 0, correctly commits 1 for ArrowUp, then commits 1 again because its key handler retains the initial value. The fixture clears the log and only checks that the next committed value differs from the original subject value, so it accepts the duplicate commit.",
+   "size": "function",
+   "cause": "second edit checked against original value",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "CSS assembly leaves a final relative import unresolved when it has no semicolon",
+   "where": "packages/ui/src/testing/readModuleCss.ts:126 (assemble)",
+   "severity": "low",
+   "scenario": "A test reads a stylesheet ending with @import \"./base.css\" at EOF. CSS ends the at-rule at EOF, but statementEnd returns -1 and assemble copies the unresolved import, leaving the rules from base.css absent in the test.",
+   "size": "function",
+   "cause": "EOF treated as an incomplete at-rule",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "Native select text reports the option's source text instead of its label",
+   "where": "packages/ui/src/testing/paramsText.ts:38 (controlText)",
+   "severity": "low",
+   "scenario": "A row contains a native select with <option label=\"Fit to page\">fit</option> selected. The visible label is “Fit to page,” but the harness reports “fit” in size failures because it reads the option's text property. An empty select can likewise introduce a fictitious text run from its accessible label or the literal “select.”",
+   "size": "line",
+   "cause": "DOM text and accessible name substituted for painted label",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "Function-valued args are invoked as React state initializers and updaters",
+   "where": "packages/ui/src/testing/argState.ts:8 (useArgState)",
+   "severity": "medium",
+   "scenario": "A CSF story keeps an action callback in local arg state with useArgState(args.onClick). React executes the callback twice on mount even without Strict Mode, once for each state slot, and stores its return value. The hook can repeatedly enter render-phase updates because the stored seen value never equals the function. Passing a replacement callback to the returned setter also executes it instead of storing it.",
+   "size": "function",
+   "cause": "function args passed directly to useState and its setters",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "Font-cascade probing skips kit text portaled into a shadow root",
+   "where": "packages/ui/src/testing/fontCascade.tsx:46 (rootOf)",
+   "severity": "medium",
+   "scenario": "A story supplies a connected shadow root as the portal container for a kit overlay. drawnRoots includes the overlay, but rootOf stops when parentElement reaches the shadow root, before reaching the host or the probe container. strays then accepts any font on the overlay because it found no home.",
+   "size": "function",
+   "cause": "font ancestry stops at shadow boundary",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "A throwing unmount leaves the harness container behind",
+   "where": "packages/ui/src/testing/fontCascade.tsx:287 (caseStrays)",
+   "severity": "low",
+   "scenario": "A story mounts successfully, then its effect cleanup throws on unmount. If React's act rethrows the cleanup error, host.remove is skipped in the finally block. The host remains in the body and can affect the next case. The teardown harness uses the same ordering in cycle.",
+   "fix": [
+    "packages/ui/src/testing/teardown.tsx"
+   ],
+   "size": "function",
+   "cause": "container removal follows a fallible unmount",
+   "confidence": "sure",
+   "recurs": "D7",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "The font sweep loses ownership of bare portal text behind a component",
+   "where": "packages/ui/src/testing/fontCascade.tsx:136 (portaledByKit)",
+   "severity": "medium",
+   "scenario": "A kit component portals a child component into a consumer-supplied overlay host, and that child returns a string. portalNodes finds the text through the child fiber, but portaledByKit requires the text’s immediate parent fiber to be the portal. The consumer’s host also fails kitMade, so its wrong font is never reported.",
+   "size": "function",
+   "cause": "text ownership assumes no React fibers between text and portal",
+   "confidence": "sure",
+   "recurs": "D48",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "Imported CSS asset URLs keep the wrong base after inlining",
+   "where": "packages/ui/src/testing/readModuleCss.ts:144 (assemble)",
+   "severity": "low",
+   "scenario": "A module imports '../shared/panel.css', which uses url('./icons/check.svg'). The assembled rules still point to './icons/check.svg' relative to the consuming module even though the asset is relative to shared/panel.css. A test reading the assembled sheet as the bundler’s output sees a different URL.",
+   "size": "function",
+   "cause": "imported rule URLs are copied without rebasing",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "Native story config writes turn lists into objects",
+   "where": "packages/ui/src/testing/composeStory.tsx:80 (withValueAt)",
+   "severity": "medium",
+   "scenario": "A native story has sizes: [10, 20] and calls setConfig('sizes.1', 30). The compose helper replaces the array with { '1': 30 } and loses the first size. Forge’s test runner uses withConfigValueAt, whose documented indexed write keeps [10, 30]. A whole-config write at '' likewise creates an empty-string property here instead of replacing the config.",
+   "size": "function",
+   "cause": "dotted config writer handles only plain records",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "The visibility probe counts text inside closed disclosure content as visible",
+   "where": "packages/ui/src/testing/shown.ts:8 (shown)",
+   "severity": "medium",
+   "scenario": "A closed native details contains a normal span after its summary, as in the disclosure structures tested by createDomFocusScope. The span and ancestors can have visible visibility, visible overflow and non-none display, so shown returns true and the font and size probes can flag text the browser suppresses.",
+   "size": "function",
+   "cause": "closed details paint suppression is absent from the visibility decision",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "The owner-write drag test accepts a canceled draft as a successful commit",
+   "where": "packages/ui/src/testing/describeEditProtocol.fixtures.tsx:213 (releaseCases)",
+   "severity": "medium",
+   "scenario": "A slider subject adds an unrelated thumb through elsewhere while another thumb is dragged. A broken release can emit a change carrying only the owner’s value, discarding the dragged thumb’s edit. The test passes because the final event is change, elsewhere is already applied, and the owner’s extra thumb makes the value differ from the original.",
+   "size": "function",
+   "cause": "owner change checked without checking the edited part or commit count",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "Teardown leaves its host attached if a story cleanup throws",
+   "where": "packages/ui/src/testing/teardown.tsx:89 (cycle)",
+   "severity": "medium",
+   "scenario": "An effect cleanup throws during view.unmount(). The next statement in the finally block is skipped, leaving the test’s host in document.body despite the helper’s cleanup guarantee. The same sequence in caseStrays leaves its font probe host attached.",
+   "fix": [
+    "packages/ui/src/testing/fontCascade.tsx"
+   ],
+   "size": "line",
+   "cause": "DOM removal depends on unmount returning normally",
+   "confidence": "sure",
+   "recurs": "D16",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "An edit fixture can leave a previous press active while testing the next ending",
+   "where": "packages/ui/src/testing/describeEditProtocol.fixtures.tsx:235 (interruptionCases)",
+   "severity": "medium",
+   "scenario": "A broken control retains its drag listeners when it gets Escape before movement, but cancels the old session silently when the next press starts. The test immediately presses again after Escape and checks only the eventual empty callback log, so the leaked session can pass. Sending a move and release from the original pointer before the next press would expose the stale edit.",
+   "size": "function",
+   "cause": "untouched endings are checked only through callbacks after later presses",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "Params rows with multiple selected options check only the first value",
+   "where": "packages/ui/src/testing/paramsText.ts:38 (controlText)",
+   "severity": "low",
+   "scenario": "A property row wraps a native multiple select with two selected options. Both are displayed, and an option can have its own font size, but the helper records only the first option and uses the select’s size. A wrong-sized visible selection passes the row text check.",
+   "size": "function",
+   "cause": "single collapsed select model applied to a listbox",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "target": 1600,
  "lines": 842,
- "reviewAt": "33961e2b6c0235b82e051ead629c8d998d9cdb15",
+ "reviewAt": "e73ca165d6306f6d2acbe87c7b80a59ce1c27db8",
  "fixMoves": [
   {
    "run": 326,
@@ -1506,6 +1955,13 @@
    "from": "756c92ea24ad491e671b00acb85faf677b7dd555",
    "to": "8a0339c82b7e86977e4c4d572df0564fabd6c9a4",
    "changed": true
+  },
+  {
+   "run": 741,
+   "after": 9,
+   "from": "33961e2b6c0235b82e051ead629c8d998d9cdb15",
+   "to": "bdab476575f8f116c4e4e45c7d8eb4bf8e7c0e63",
+   "changed": false
   }
  ],
  "spotFixes": [
@@ -1625,6 +2081,16 @@
    "from": "33961e2b6c0235b82e051ead629c8d998d9cdb15",
    "to": "33961e2b6c0235b82e051ead629c8d998d9cdb15",
    "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 9,
+   "from": "bdab476575f8f116c4e4e45c7d8eb4bf8e7c0e63",
+   "to": "e73ca165d6306f6d2acbe87c7b80a59ce1c27db8",
+   "kept": 0.744,
+   "gained": 3,
+   "lost": 1
   }
  ]
 }

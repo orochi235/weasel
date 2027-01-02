@@ -1,0 +1,539 @@
+{
+ "run": 2717,
+ "areas": [
+  {
+   "area": "ui.testing",
+   "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "8a431f1bba624e99ca93aa791bedb60bbdc3131a",
+     "defects": [
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/testing/fontCascade.tsx"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/testing/fontCascade.tsx"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/testing/fontCascade.tsx"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/testing/teardown.tsx"
+       ]
+      },
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/testing/fontCascade.tsx"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/testing/teardown.tsx"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/testing/describeEditProtocol.fixtures.tsx"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/testing/describeEditProtocol.fixtures.tsx"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/testing/describeEditProtocol.fixtures.tsx"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/testing/describeEditProtocol.fixtures.tsx"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/testing/paramsText.ts"
+       ]
+      },
+      {
+       "id": "D81",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/testing/paramsText.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/testing/paramsText.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/testing/composeStory.tsx"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/testing/composeStory.tsx"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/testing/argState.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/testing/readModuleCss.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/testing/readModuleCss.ts"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/testing/shown.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/testing/sweep.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] scour — Font probing stops at shadow boundaries — fixed d0974eb491.",
+       "sha": "d0974eb491"
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] scour — Bare portal text loses its rendering owner — fixed edf60cfb75.",
+       "sha": "edf60cfb75"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] scour — Font roles accept extra fallback faces — fixed 231910d04c.",
+       "sha": "231910d04c"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] scour — Throwing unmount leaves the font probe host attached — fixed 3d6934f5f2.",
+       "sha": "3d6934f5f2"
+      },
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "[D79] scour — Throwing unmount leaves the teardown host attached — fixed 3d6934f5f2.",
+       "sha": "3d6934f5f2"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] scour — Teardown skips sibling story roots — fixed b2c9700ed1.",
+       "sha": "b2c9700ed1"
+      },
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "[D78] scour — Owner-write fixture accepts a discarded drag edit — fixed 86a2e80657.",
+       "sha": "86a2e80657"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] scour — Key fixture accepts a repeated commit value — fixed 86a2e80657.",
+       "sha": "86a2e80657"
+      },
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "[D80] scour — Untouched edit endings can leave a press active — fixed a26b1aa9f7.",
+       "sha": "a26b1aa9f7"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] scour — Entry fixtures ignore the hold opt-out — fixed 6c65b0885f.",
+       "sha": "6c65b0885f"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] scour — Collapsed select checks use source text instead of its label — fixed 588629b7d9.",
+       "sha": "588629b7d9"
+      },
+      {
+       "id": "D81",
+       "verdict": "fixed",
+       "line": "[D81] scour — Listbox checks skip visible options — fixed 588629b7d9.",
+       "sha": "588629b7d9"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] scour — Size checks skip later label runs — fixed ed44649827.",
+       "sha": "ed44649827"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] scour — Sticky story filters inherit the caller’s match position — fixed 9157cd2d8c. The local loader preserves decorators that call `Story()` conditionally.",
+       "sha": "9157cd2d8c"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] scour — Native story initialization replaces `undefined` with `null` — fixed 9157cd2d8c.",
+       "sha": "9157cd2d8c"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] scour — Arg state invokes function values — fixed 4f9cc11645.",
+       "sha": "4f9cc11645"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] scour — CSS assembly skips a final import without a semicolon — fixed bbad1df50f.",
+       "sha": "bbad1df50f"
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "[D75] scour — Inlined CSS assets use the wrong directory — fixed 4f4e75b473.",
+       "sha": "4f4e75b473"
+      },
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "[D77] scour — Visibility checks include closed disclosure content — fixed 14d92ef69e.",
+       "sha": "14d92ef69e"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] scour — Sweep can lose its release when the last target disappears — fixed f9dce2e966.",
+       "sha": "f9dce2e966"
+      }
+     ],
+     "commits": 43,
+     "branch": "scour2717-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 51,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2,
+       "total": 2
+      },
+      "gui": true,
+      "flaky": [
+       "packages/core/src/canvas/renderWorker/colorAtWorker.browser.test.tsx",
+       "packages/ui/src/components/Bar/Bar.reorder.browser.test.tsx"
+      ],
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 2.5095185625,
+     "minutes": 56.35316666666666
+    }
+   ]
+  },
+  {
+   "area": "text-dom.editing",
+   "ledgerCommit": "af477767f687cfb826b8edd4558ec4706fd60cae",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "8a431f1bba624e99ca93aa791bedb60bbdc3131a",
+     "defects": [
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/editOverlay.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/overlayOpen.ts",
+        "packages/font/src/domFace.ts",
+        "packages/text-dom/src/editOverlay.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/editOverlay.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/overlayScroll.ts",
+        "packages/text-dom/src/editOverlay.ts",
+        "packages/text-dom/src/useTextEdit.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/overlayHistory.ts",
+        "packages/text-dom/src/overlayTyping.ts",
+        "packages/text-dom/src/useTextEdit.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/useTextEdit.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/overlayOpen.ts",
+        "packages/text-dom/src/overlaySelection.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/editEnd.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/overlayListeners.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/armedStyle.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] scour — A moved edit can leave a font rejection unhandled — fixed f866cced2e.",
+       "sha": "f866cced2e"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] scour — A failed outline face is reported as loaded — fixed f866cced2e.",
+       "sha": "f866cced2e"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] scour — Placement failure can leave an editor invisible — fixed 2610a8d9fd.",
+       "sha": "2610a8d9fd"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] scour — An explicit caret move can leave the caret clipped — fixed c7faaf1506.",
+       "sha": "c7faaf1506"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] scour — Moving an editor loses the composition checkpoint — fixed f8f1bf0993. The move settles composition before carrying undo and scroll state, as recorded in `docs/unruled.md`.",
+       "sha": "f8f1bf0993"
+      },
+      {
+       "id": "D40",
+       "verdict": "not a defect",
+       "line": "[D40] scour — Published selection can extend past the draft — not a defect (no longer applies). The existing selection reader clamps both endpoints before publishing.",
+       "sha": null
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] scour — Explicit end placement can land after the caret holder — fixed 3a35461bf6.",
+       "sha": "3a35461bf6"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] scour — A throwing plain-text predicate consumes the draft — fixed f849496992.",
+       "sha": "f849496992"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] scour — A shadow host can swallow an outside commit event — fixed 987fd41faa.",
+       "sha": "987fd41faa"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] scour — Toggling bold twice loses the authored weight — fixed 8bd15b4a5a.",
+       "sha": "8bd15b4a5a"
+      }
+     ],
+     "commits": 43,
+     "branch": "scour2717-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 51,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2,
+       "total": 2
+      },
+      "gui": true,
+      "flaky": [
+       "packages/core/src/canvas/renderWorker/colorAtWorker.browser.test.tsx",
+       "packages/ui/src/components/Bar/Bar.reorder.browser.test.tsx"
+      ],
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.25475928125,
+     "minutes": 28.17658333333333
+    }
+   ]
+  },
+  {
+   "area": "core.canvas.nodeShapes.outlines",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "8a431f1bba624e99ca93aa791bedb60bbdc3131a",
+     "defects": [
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/nodeShapes/strokedBounds.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/nodeShapes/strokedBounds.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] scour — Translation changes freshly measured stroke bounds — fixed 22a56d180b. Resource cost increases when a precision-limited measurement scans corner-resolved commands for curves.",
+       "sha": "22a56d180b"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] scour — Closed contours expand start and end marker bounds — fixed 48088d103c. Resource cost on a drawn-bounds cache miss with end markers grows with flattened contour vertices and curve commands.",
+       "sha": "48088d103c"
+      }
+     ],
+     "commits": 43,
+     "branch": "scour2717-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 51,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2,
+       "total": 2
+      },
+      "gui": true,
+      "flaky": [
+       "packages/core/src/canvas/renderWorker/colorAtWorker.browser.test.tsx",
+       "packages/ui/src/components/Bar/Bar.reorder.browser.test.tsx"
+      ],
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.25095185625,
+     "minutes": 5.635316666666666
+    }
+   ]
+  }
+ ],
+ "commit": "8a431f1bba624e99ca93aa791bedb60bbdc3131a",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-02T03:47:54.791Z",
+ "queuedAt": "2027-01-02T07:26:11.825Z",
+ "finished": "2027-01-02T07:26:13.090Z"
+}

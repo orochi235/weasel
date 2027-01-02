@@ -124,6 +124,23 @@
    "at": "2026-12-29T06:47:45.812Z",
    "matcher": "claude-opus-5-6",
    "findings": 10
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.44652559999999997,
+   "minutes": 1.8403833333333335,
+   "at": "2027-01-01T21:42:14.903Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -586,7 +603,8 @@
     7,
     8,
     9,
-    10
+    10,
+    11
    ],
    "sources": {
     "codex": [
@@ -596,12 +614,14 @@
      7,
      8,
      9,
-     10
+     10,
+     11
     ]
    },
    "fix": [
     "packages/core/src/canvas/NodeShape.ts",
-    "packages/core/src/canvas/nodeShapes/derivedPainter.ts"
+    "packages/core/src/canvas/nodeShapes/derivedPainter.ts",
+    "packages/core/src/canvas/shapeTrait/NodeShape.ts"
    ]
   },
   {
@@ -656,7 +676,8 @@
     7,
     8,
     9,
-    10
+    10,
+    11
    ],
    "sources": {
     "codex": [
@@ -667,7 +688,8 @@
      7,
      8,
      9,
-     10
+     10,
+     11
     ]
    },
    "fix": [
@@ -814,14 +836,16 @@
     5,
     6,
     8,
-    10
+    10,
+    11
    ],
    "sources": {
     "codex": [
      5,
      6,
      8,
-     10
+     10,
+     11
     ]
    }
   },
@@ -952,7 +976,8 @@
    "scenario": "Give an unfilled rect at (0, 0) a centered 20-unit miter stroke. At zero slop, (-8, -8) is visibly inside the miter but farther than 10 units from the outline, so the point test misses. The same miss occurs at (108, 8) on the square cap of a 20-unit horizontal stroke ending at (100, 0).",
    "fix": [
     "packages/core/src/canvas/NodeShape.ts",
-    "packages/core/src/canvas/nodeShapes/derivedPainter.ts"
+    "packages/core/src/canvas/nodeShapes/derivedPainter.ts",
+    "packages/core/src/canvas/shapeTrait/NodeShape.ts"
    ],
    "size": "design",
    "cause": "centerline distance cannot express square caps or miter joins",
@@ -960,12 +985,14 @@
    "firstOccasion": 8,
    "sightings": [
     8,
-    10
+    10,
+    11
    ],
    "sources": {
     "codex": [
      8,
-     10
+     10,
+     11
     ]
    }
   },
@@ -1056,6 +1083,45 @@
     "codex": [
      9,
      10
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Drawn bounds of closed shapes include start and end marker extents although those markers never draw on a closed outline",
+   "where": "packages/core/src/canvas/nodeShapes/strokedBounds.ts:265 (endMarkerEnvelope)",
+   "severity": "medium",
+   "scenario": "Set a large markerEnd on a rect with a thin solid stroke. With or without a trim, the renderer suppresses the end marker because the run came from a closed outline. The bounds still expand all four sides by the head's reach, changing selection chrome and alignment even though the visible rect is the same.",
+   "size": "function",
+   "cause": "envelope ignores which subpaths can place end markers",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A translated polygon path gets larger stroke bounds when measured fresh than the same path's bounds before translation",
+   "where": "packages/core/src/canvas/nodeShapes/strokedBounds.ts:77 (flattenFor)",
+   "severity": "low",
+   "scenario": "Move a 100-unit polygon line with a 1-unit butt stroke from the origin to x=100000 at view scale 100. The translated path can store the move in its origin, leaving its local Float32 geometry and stroke mesh unchanged. A fresh measurement still uses the absolute x to impose about 0.006 world units of padding on every mesh vertex, or about 0.6 screen pixels on each side. Measuring through the move cache carries the original unpadded result instead, so selection bounds depend on whether the path was already measured before the move.",
+   "size": "function",
+   "cause": "absolute world coordinates used to infer precision of rebased geometry",
+   "confidence": "sure",
+   "recurs": "D8",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
     ]
    }
   }
@@ -1282,7 +1348,7 @@
  },
  "lines": 549,
  "firstArea": "core.canvas.nodeShapes_2",
- "reviewAt": "18a102851ef62911bbd1de1680a9d3c54d95f482",
+ "reviewAt": "3bed723ec06be5d458a8d4da75fb685ea4db2c0e",
  "fixMoves": [
   {
    "run": 477,
@@ -1325,6 +1391,13 @@
    "from": "eceab2bbe9d4ada6dbc13a22527f7f373a69cfde",
    "to": "1560a1ef662a0d1c3b165315148357374daf7fbb",
    "changed": true
+  },
+  {
+   "run": 2532,
+   "after": 10,
+   "from": "18a102851ef62911bbd1de1680a9d3c54d95f482",
+   "to": "f1a0a6da7edd715ac41afe2e9cc39a8e1e9018cb",
+   "changed": true
   }
  ],
  "drifts": [
@@ -1345,6 +1418,12 @@
    "from": "1560a1ef662a0d1c3b165315148357374daf7fbb",
    "to": "18a102851ef62911bbd1de1680a9d3c54d95f482",
    "kept": 1
+  },
+  {
+   "after": 10,
+   "from": "f1a0a6da7edd715ac41afe2e9cc39a8e1e9018cb",
+   "to": "3bed723ec06be5d458a8d4da75fb685ea4db2c0e",
+   "kept": 0.866
   }
  ],
  "spotFixes": [
@@ -1391,6 +1470,15 @@
    "after": 10,
    "from": "18a102851ef62911bbd1de1680a9d3c54d95f482",
    "to": "18a102851ef62911bbd1de1680a9d3c54d95f482",
+   "changed": false
+  },
+  {
+   "id": "D27",
+   "run": null,
+   "verdict": "filed",
+   "after": 11,
+   "from": "3bed723ec06be5d458a8d4da75fb685ea4db2c0e",
+   "to": "3bed723ec06be5d458a8d4da75fb685ea4db2c0e",
    "changed": false
   }
  ]
