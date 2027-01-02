@@ -132,6 +132,7 @@ export const PART_CACHE_ALLOWED = new Map([
   ['packages/routing/src/interactions/actions/tuning.ts', ['two record what a wrap was made from, walked as a chain of reads; `RESOLVED` is set for one invocation and deleted when it returns; `PARAM_READS` is set to the observer a caller gives for one start, and read without being made', 4]],
   ['packages/routing/src/interactions/dispatcher/channels/keyPeers.ts', 'deleted when empty, and read when iterated'],
   ['packages/routing/src/interactions/dispatcher/channels/webkitPinch.ts', ['`streams` is set by the first surface to hear a pinch and deleted when it ends; `HELD_FROM_PAGE` keeps an event\'s own `preventDefault`, deleted when a widget calls it; both are read without being made', 2]],
+  ['packages/routing/src/interactions/pointerSession/pointerSession.ts', 'set to the element a release let go its capture from, and read without being made'],
   ['packages/routing/src/interactions/pointerSession/escapeTakers.ts', 'deleted when its last drag withdraws, its listener removed with it'],
   ['packages/routing/src/interactions/dispatcher/surface/heldKeyReservation.ts', 'set to one reservation under both events of a keystroke, and read without being made'],
   ['packages/routing/src/interactions/dispatcher/surface/surfaceReplay.ts', 'set to the playback holding a surface, deleted when it releases, and read without being made'],
