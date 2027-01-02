@@ -31,10 +31,10 @@ export const EXTENSION_POINTS = ['core', 'renderer'];
 export const FAMILIES = {
   diagram: {
     diagram: [
-      'animator', 'audio', 'clock', 'core', 'editing', 'font', 'geom', 'icons', 'prefs-kernel', 'prefs-schema', 'quantity', 'react',
-      'registry', 'routing', 'simulation', 'text', 'text-tools', 'ui-input',
+      'animator', 'audio', 'clock', 'core', 'cursor', 'editing', 'font', 'geom', 'gestures', 'history', 'icons', 'paint', 'prefs-kernel',
+      'prefs-schema', 'quantity', 'react', 'registry', 'renderer', 'routing', 'simulation', 'text', 'text-tools', 'ui-input',
     ],
-    'diagram-elk': ['core', 'diagram', 'geom'],
+    'diagram-elk': ['diagram', 'geom'],
     'diagram-formats': ['core', 'diagram', 'export', 'geom', 'paint', 'pdf', 'plot', 'registry', 'svg'],
   },
   prefs: {
