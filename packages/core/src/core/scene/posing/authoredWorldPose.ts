@@ -1,3 +1,5 @@
+import type { NodeId } from '../types';
+import { dependencyIdsOf } from '../derived/dependents';
 import { documentPose, type PosedNode, type PoseSource } from './effectivePose';
 import { sameValue } from './sameValue';
 import { composeWorldPose, rebaseLocalPose, type PoseAdapter, type PoseComposition } from './composeFrame';
@@ -23,4 +25,27 @@ export function authoredPoseForWorld<TPose>(
   if (candidate === null || sameValue(candidate, node.pose) || node.derivePose === undefined) return candidate;
   const derived = documentPose(source, { ...node, pose: candidate });
   return sameValue(authoredWorldPose(poses, composition, node.id, derived), shown) ? candidate : null;
+}
+
+export interface PlacementPose<TPose = unknown> {
+  readonly shown: TPose;
+  readonly authored: TPose;
+}
+
+export function settleDerivedPoses<TPose>(
+  scene: PoseSource<TPose> & { composition: PoseComposition<TPose>; setPose(id: NodeId, pose: TPose): void },
+  poses: PoseAdapter<TPose>,
+  pending: Map<NodeId, PlacementPose<TPose>>,
+): void {
+  const settle = (id: NodeId): void => {
+    const at = pending.get(id);
+    if (at === undefined) return;
+    pending.delete(id);
+    const node = scene.get(id)!;
+    if (node.parent != null) settle(node.parent);
+    for (const dep of dependencyIdsOf(node, (id) => scene.childrenOf(id))) settle(dep);
+    const local = authoredPoseForWorld(scene, poses, scene.composition, node, at.authored, at.shown);
+    if (local !== null && !sameValue(local, node.pose)) scene.setPose(id, local);
+  };
+  for (const id of pending.keys()) settle(id);
 }

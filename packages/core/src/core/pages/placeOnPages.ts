@@ -2,8 +2,7 @@
 import { poseDescriptorForNode, translatePoseViaDescriptor, visualBoundsViaDescriptor, type PoseDescriptor } from '../geometry/poseDescriptor';
 import { AUTO_POSE_DESCRIPTOR } from '../geometry/autoPoseDescriptor';
 import { composeWorldPose, rebaseLocalPose } from '../scene/posing/composePose';
-import { authoredPoseForWorld, authoredWorldPose } from '../scene/posing/authoredWorldPose';
-import { dependencyIdsOf } from '../scene/derived/dependents';
+import { authoredWorldPose, settleDerivedPoses, type PlacementPose } from '../scene/posing/authoredWorldPose';
 import { sameValue } from '../scene/posing/sameValue';
 import { scenePoseAdapter } from '../scene/store/scenePoseAdapter';
 import type { AddNodeSpec, NodeId, Scene } from '../scene/types';
@@ -118,7 +117,7 @@ export function placeOnPages<TData, TLayer extends string, TPose>(
     const followers = settledFollowerHomes(s, run, content, imported);
     const going = new Map([...followers].map(([id, home]) => [id, { page: pageIdOf(s, home), shift: STILL }]));
     moveIn(s, going, run, descriptor, derived);
-    settleDerivedPoses(s, derived);
+    settleDerivedPoses(s, scenePoseAdapter(s), derived);
   });
 }
 
@@ -193,26 +192,6 @@ function raiseOnto(s: AnyScene, root: NodeId, layer: string): void {
     const want = rank.get(own)! > rank.get(floor)! ? own : floor;
     if (s.get(id)!.layer !== want) s.setLayer(id, want);
   }
-}
-
-interface PlacementPose {
-  readonly shown: unknown;
-  readonly authored: unknown;
-}
-
-function settleDerivedPoses(scene: AnyScene, pending: Map<NodeId, PlacementPose>): void {
-  const poses = scenePoseAdapter(scene);
-  const settle = (id: NodeId): void => {
-    const at = pending.get(id);
-    if (at === undefined) return;
-    pending.delete(id);
-    const node = scene.get(id)!;
-    if (node.parent !== null) settle(node.parent);
-    for (const dep of dependencyIdsOf(node, (id) => scene.childrenOf(id))) settle(dep);
-    const local = authoredPoseForWorld(scene, poses, scene.composition, node, at.authored, at.shown);
-    if (local !== null && !sameValue(local, node.pose)) scene.setPose(id, local);
-  };
-  for (const id of pending.keys()) settle(id);
 }
 
 /** Move each root into its page, or into `run` when it has none, keeping where its subtree is in the world
