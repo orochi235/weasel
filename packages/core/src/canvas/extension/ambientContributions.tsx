@@ -12,7 +12,9 @@ const AmbientContributionsContext = createContext<readonly SurfaceContribution[]
 
 /** Props for {@link AmbientContributionsProvider}. */
 export interface AmbientContributionsProviderProps {
-  /** Installed on every `<SceneCanvas>` below. Pass a stable array: a new one reinstalls them. */
+  /** Installed on every `<SceneCanvas>` below. A stable array avoids registering
+   *  menus and actions again. A fresh array of the same entries keeps existing
+   *  attachments. Pass a new attach callback to reinstall an attachment. */
   contributions: readonly SurfaceContribution[];
   children?: ReactNode;
 }
