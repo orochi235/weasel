@@ -342,8 +342,9 @@ describe('holdPosition reads where the source stood from the record, not from th
     const h = createClock({ duration: 200 });
     const hold = holdPosition(h, at);
     expect(h.clock.elapsed).toBe(200);
-    expect(hold.pending()).toBeNull();
+    expect(hold.pending()).toBe(200);
     h.clock.loop = 3;
+    expect(hold.pending()).toBeNull();
     expect([h.clock.elapsed, h.clock.pass, h.clock.phase]).toEqual([200, 1, 0]);
   });
 
@@ -473,4 +474,57 @@ describe('positionOn', () => {
     expect(positionOn(spec, at)).toMatchObject({ at: { elapsed: 1500 }, reached: true });
     expect(positionOn({ ...spec, duration: 700 }, at)).toMatchObject({ at: { elapsed: 1500 }, reached: false });
   });
+});
+
+it('counts an origin-only move on an unseekable clock without dropping the pass end', () => {
+  const at = { elapsed: 1000, rate: 0, measured: 1000, shownOrigin: 0, pass: 0, passEnd: true } as const;
+  expect(positionOn({ duration: 1000, origin: 100, seekable: false }, at)).toEqual({
+    at: { ...at, shownOrigin: 100 },
+    reached: true,
+    moved: true,
+  });
+});
+
+it('uses the recorded loop to split a legacy position', () => {
+  const h = createClock({ duration: 1000, origin: 100, loop: 2 });
+  const hold = holdPosition(h, { elapsed: 1000, measured: 1000, shownOrigin: 0, loop: false });
+  expect(h.clock.elapsed).toBe(900);
+  expect(hold.pending()).toBeNull();
+});
+
+it('reaches a shorter pass whose duration exactly matches the recorded time', () => {
+  const at = { elapsed: 16.7, rate: 0, measured: 100, shownOrigin: 1000 };
+  const spec = { duration: 16.7, origin: 1000 };
+  expect(positionOn(spec, at).reached).toBe(true);
+  expect(holdPosition(createClock(spec), at).pending()).toBeNull();
+});
+
+it('releases a hold when a subscriber starts a ramp during its initial pause', () => {
+  const h = createClock({ duration: 1000, rate: 1 });
+  h.clock.subscribe(() => {
+    if (h.clock.rate === 0 && !h.clock.ramping) h.clock.ramp(1, 200);
+  });
+  const hold = holdAt(h, 1500);
+  expect(hold.pending()).toBeNull();
+  expect(h.clock.elapsed).toBe(0);
+});
+
+it('releases a hold when a subscriber resumes during its first placement', () => {
+  const h = createClock({ duration: 1000, loop: true });
+  h.clock.subscribe(() => {
+    if (h.clock.elapsed === 1000) h.clock.rate = 1;
+  });
+  expect(holdAt(h, 1500).pending()).toBeNull();
+  expect(h.clock.rate).toBe(1);
+});
+
+it('releases a hold when a subscriber seeks during a later placement', () => {
+  const h = createClock({ duration: 200 });
+  const hold = holdAt(h, 300);
+  h.clock.subscribe(() => {
+    if (h.clock.elapsed === 300) h.clock.seek(50);
+  });
+  h.declare({ duration: 400 });
+  expect(hold.pending()).toBeNull();
+  expect(h.clock.elapsed).toBe(50);
 });

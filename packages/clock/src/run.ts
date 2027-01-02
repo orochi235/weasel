@@ -1,6 +1,6 @@
 import type { Transport } from '@msb235/blits';
 import type { createEmitter } from '@weasel-js/registry';
-import { passesOf, passPoint, placeOf } from './place';
+import { passesOf, passPoint, placeOf, shiftOrigin } from './place';
 import type { ClockSpec } from './types';
 import { checkDuration, checkLoop, checkOrigin, checkSpeed } from './validate';
 
@@ -27,6 +27,7 @@ export interface Run {
   /** The duration last written to `Clock.duration`, or a reopened record's, which an override naming no duration and
    *  a declaration keeping its duration leave in force; null for none since the declaration. */
   written: number | null;
+  durationOverridden: boolean;
   wakeFired: boolean;
   /** `ClockSpec.seekable`: when false, nothing but running moves `elapsed`, so a new span keeps it. */
   seekable: boolean;
@@ -45,8 +46,6 @@ export interface Hub {
   wakes: ReturnType<typeof createEmitter>;
   subs: ReturnType<typeof createEmitter>;
   frames: ReturnType<typeof createEmitter<[elapsed: number, pass: number]>>;
-  /** Where a new run opens. */
-  opening: () => number;
 }
 
 export const clamp = (run: Run, ms: number): number => Math.min(Math.max(0, ms), run.span);
@@ -83,8 +82,10 @@ export const declaredSpeed = (spec: ClockSpec): number => spec.speed ?? (Math.ab
 
 /** Which pass `elapsed` falls in and how far into it, in ms; a pass's end stands as its own. */
 export function passOf(run: Run): { pass: number; into: number } {
-  const { pass } = placeOf(run.elapsed, run.duration, passesOf(run.loop), run.edge);
-  return { pass, into: pass === 0 ? run.elapsed : run.elapsed - pass * run.duration };
+  const { pass, phase } = placeOf(run.elapsed, run.duration, passesOf(run.loop), run.edge);
+  return { pass, into: phase === 1 && run.elapsed >= (pass + 1) * run.duration
+    ? run.duration
+    : run.elapsed - pass * run.duration };
 }
 
 /** Places `into` ms into pass `pass` of the run, the pass clamped to the run's last and
@@ -108,7 +109,7 @@ export function change(run: Run, hub: Hub): void {
 export function setDuration(run: Run, hub: Hub, next: number): void {
   checkDuration(next);
   run.written = next;
-  if (next === run.duration) return;
+  if (run.durationOverridden || next === run.duration) return;
   if (run.seekable && Number.isFinite(run.duration) && Number.isFinite(next)) {
     const ended = run.elapsed >= run.span;
     const pass = passAt(run);
@@ -164,7 +165,7 @@ export function applyRun(run: Run, hub: Hub, declared: Declared, override: SpanO
   const finite = Number.isFinite(run.duration) && Number.isFinite(duration);
   const { pass, into } = finite ? passOf(run) : { pass: 0, into: run.elapsed };
   // Moved by the change of origin alone, so an unchanged origin leaves the time within the pass exactly as it was.
-  const within = into + (run.origin - origin);
+  const within = shiftOrigin(into, run.origin, origin);
   const was = standing(run);
   run.duration = duration;
   run.loop = declared.loop;
@@ -180,6 +181,7 @@ export function applyRun(run: Run, hub: Hub, declared: Declared, override: SpanO
     run.refit();
     standAt(run, to, was);
   }
+  run.durationOverridden = override?.duration !== undefined;
   commit();
   change(run, hub);
   hub.subs.emit();
